@@ -246,8 +246,13 @@ def _install_mock_qiskit_runtime(
         def swap(self, u: int, v: int) -> None:
             self.data.append(_MockInst((u, v)))
 
-        def measure_all(self) -> None:
+        def measure(self, qargs: Any, cargs: Any) -> None:
             self.measured = True
+            recorded_calls["measured_via_register"] = (list(qargs), list(cargs))
+
+        def measure_all(self, add_bits: bool = True) -> None:
+            self.measured = True
+            recorded_calls["measure_all_add_bits"] = add_bits
 
         def depth(self) -> int:
             return max(len(self.data), 1)
@@ -349,7 +354,9 @@ def test_ibm_runtime_live_mock_guard_and_zero_token_leakage(
     """Verify mocked SamplerV2 live path, inspect_backend, max_shots_cap, and no secret leak."""
     secret_token = "SUPER_SECRET_IBM_TOKEN_DO_NOT_LEAK_999"
     recorded: dict[str, Any] = {}
-    mock_counts = {"0101": 600, "1010": 424}
+    # Non-palindromic little-endian Qiskit keys -> reversed to PravahaQ big-endian
+    mock_counts = {"1000": 600, "0001": 424}
+    expected_big_endian_counts = {"0001": 600, "1000": 424}
     _install_mock_qiskit_runtime(monkeypatch, recorded, mock_counts)
 
     ising = IsingSpinGlass(
@@ -386,7 +393,9 @@ def test_ibm_runtime_live_mock_guard_and_zero_token_leakage(
     assert int(res.metadata["transpiled_2q_gates"]) >= 0
     assert recorded["optimization_level"] == 3
     assert recorded["sampler_shots"] == 1024
-    assert res.bitstring_counts == mock_counts
+    assert recorded["measured_via_register"] == ([0, 1, 2, 3], [0, 1, 2, 3])
+    assert "measure_all_add_bits" not in recorded
+    assert res.bitstring_counts == expected_big_endian_counts
 
     # Token must NEVER appear in metadata, repr, or stdout/stderr
     assert secret_token not in json.dumps(res.metadata)
@@ -423,3 +432,43 @@ def test_ibm_runtime_live_mock_guard_and_zero_token_leakage(
     assert dry_payload["mode"] == "DRY_RUN"
     assert dry_payload["shots_spent"] == 0
     assert dry_payload["backend_inspection"]["backend_name"] == "ibm_fez"
+
+
+def test_mps_scaling_task_honors_requested_shots_and_seed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify `_execute_mps_scaling_task` forwards `shots` and `seed` to `sample_bitstrings`."""
+    from pravaha_q.benchmarks.gpu_scaling_harness import _execute_mps_scaling_task
+    from pravaha_q.tensor_network.mps_simulator import MPSSimulator
+
+    observed: dict[str, Any] = {}
+    orig_sample = MPSSimulator.sample_bitstrings
+
+    def _spy_sample(
+        tensors: Any,
+        shots: int = 256,
+        seed: int = 42,
+        batch_size: int = 256,
+    ) -> dict[str, int]:
+        observed["shots"] = shots
+        observed["seed"] = seed
+        observed["batch_size"] = batch_size
+        return orig_sample(tensors, shots=shots, seed=seed, batch_size=batch_size)
+
+    monkeypatch.setattr(MPSSimulator, "sample_bitstrings", staticmethod(_spy_sample))
+
+    rec = _execute_mps_scaling_task(
+        {
+            "run_key": "test::mps::shots",
+            "num_qubits": 4,
+            "max_bond_dim": 4,
+            "shots": 64,
+            "seed": 123,
+            "backend": "numpy",
+            "dtype": "complex128",
+            "device": 0,
+        }
+    )
+    assert rec["shots"] == 64
+    assert observed["shots"] == 64
+    assert observed["seed"] == 123

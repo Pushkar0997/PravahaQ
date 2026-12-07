@@ -60,7 +60,7 @@ def _extract_median_2q_error(backend: Any) -> float | None:
                 mid = len(errors) // 2
                 return float(errors[mid])
     except (AttributeError, TypeError, ValueError):
-        pass
+        return None
     return None
 
 
@@ -90,14 +90,21 @@ def _extract_sampler_counts(pub_result: Any) -> dict[str, int]:
     )
 
 
-def _normalize_bitstring(raw_key: str, num_qubits: int) -> str:
-    """Normalize a Qiskit bitstring key to length `num_qubits` of '0'/'1' characters."""
+def _normalize_bitstring(
+    raw_key: str, num_qubits: int, *, reverse_endian: bool = True
+) -> str:
+    """
+    Normalize a Qiskit bitstring key to length `num_qubits` of '0'/'1' characters.
+    Qiskit `get_counts()` returns little-endian strings (`q_{n-1}...q_0`), whereas
+    `IsingSpinGlass.evaluate_bitstring` indexes qubit 0 at position 0 (big-endian),
+    so `reverse_endian=True` converts Qiskit counts into PravahaQ qubit order.
+    """
     cleaned = raw_key.replace(" ", "").strip()
     if len(cleaned) > num_qubits:
-        cleaned = cleaned[-num_qubits:]
+        cleaned = cleaned[:num_qubits]
     elif len(cleaned) < num_qubits:
         cleaned = cleaned.zfill(num_qubits)
-    return cleaned
+    return cleaned[::-1] if reverse_endian else cleaned
 
 
 class IBMRuntimeHardwareSession:
@@ -295,8 +302,14 @@ class IBMRuntimeHardwareSession:
                 "Qiskit is required for live IBM Quantum Runtime execution."
             )
 
-        if hasattr(qc, "measure_all") and callable(qc.measure_all):
-            qc.measure_all()
+        if (
+            hasattr(qc, "measure")
+            and callable(qc.measure)
+            and getattr(qc, "num_clbits", 0) >= n
+        ):
+            qc.measure(range(n), range(n))
+        elif hasattr(qc, "measure_all") and callable(qc.measure_all):
+            qc.measure_all(add_bits=False)
 
         try:
             from qiskit.transpiler.preset_passmanagers import (

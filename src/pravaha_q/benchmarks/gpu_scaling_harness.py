@@ -150,7 +150,7 @@ def _run_git_cmd(args: list[str]) -> str:
         if proc.returncode == 0:
             return proc.stdout.strip() or "unknown"
     except (OSError, subprocess.SubprocessError):
-        pass
+        return "unknown"
     return "unknown"
 
 
@@ -182,16 +182,33 @@ def collect_provenance(cfg: SuiteRunConfig) -> dict[str, Any]:
     }
 
 
+def _synchronize_backend(obj: Any) -> None:
+    """Synchronize CUDA stream if `obj` carries an active GPU `array_backend`."""
+    arr_backend = getattr(obj, "array_backend", None)
+    if arr_backend is None or not getattr(arr_backend, "is_gpu", False):
+        return
+    try:
+        from pravaha_q.tensor_network.gpu_backend import synchronize
+
+        synchronize(arr_backend)
+    except ImportError:
+        cuda = getattr(getattr(arr_backend, "xp", None), "cuda", None)
+        stream = getattr(cuda, "Stream", None) if cuda is not None else None
+        if stream is not None and hasattr(stream, "null"):
+            stream.null.synchronize()
+
+
 def build_mps_simulator(
     max_bond_dim: int,
     shots: int,
     seed: int,
     backend: str = "auto",
     dtype: str = "complex128",
+    device_id: int | None = None,
 ) -> tuple[MPSSimulator, str]:
     """
     Instantiate `MPSSimulator` with forward-compatible `inspect.signature` checks
-    for Agent 1's optional `backend=` and `dtype=` kwargs.
+    for Agent 1's optional `backend=`, `dtype=`, and `device_id=` kwargs.
     """
     sig_params = inspect.signature(MPSSimulator.__init__).parameters
     kwargs: dict[str, Any] = {
@@ -203,6 +220,8 @@ def build_mps_simulator(
         kwargs["backend"] = backend
     if "dtype" in sig_params:
         kwargs["dtype"] = dtype
+    if "device_id" in sig_params and device_id is not None:
+        kwargs["device_id"] = device_id
 
     sim = MPSSimulator(**kwargs)
     active_backend = str(
@@ -218,10 +237,11 @@ def build_bf_dcqo_engine(
     use_shot_estimates: bool = True,
     backend: str = "auto",
     dtype: str = "complex128",
+    device_id: int | None = None,
 ) -> tuple[BFDCQOEngine, str]:
     """
     Instantiate `BFDCQOEngine` with forward-compatible `inspect.signature` checks
-    for Agent 1's optional `backend=` and `dtype=` kwargs.
+    for Agent 1's optional `backend=`, `dtype=`, and `device_id=` kwargs.
     """
     sig_params = inspect.signature(BFDCQOEngine.__init__).parameters
     kwargs: dict[str, Any] = {
@@ -234,6 +254,8 @@ def build_bf_dcqo_engine(
         kwargs["backend"] = backend
     if "dtype" in sig_params:
         kwargs["dtype"] = dtype
+    if "device_id" in sig_params and device_id is not None:
+        kwargs["device_id"] = device_id
 
     engine = BFDCQOEngine(**kwargs)
     active_backend = str(
@@ -324,12 +346,19 @@ def _execute_mps_scaling_task(task: dict[str, Any]) -> dict[str, Any]:
         seed=seed,
         backend=backend,
         dtype=dtype,
+        device_id=device if backend in ("cupy", "auto") else None,
     )
 
+    _synchronize_backend(sim)
     t0 = time.perf_counter()
     tensors, trunc_err = sim.evolve_circuit(ir)
     exp_energy = MPSSimulator.evaluate_ising_expectation(tensors, ising)
-    counts = sim.sample_bitstrings(tensors)
+    sample_params = inspect.signature(sim.sample_bitstrings).parameters
+    sample_kwargs: dict[str, Any] = {"shots": shots, "seed": seed}
+    if "batch_size" in sample_params:
+        sample_kwargs["batch_size"] = int(getattr(sim, "sample_batch_size", 256))
+    counts = sim.sample_bitstrings(tensors, **sample_kwargs)
+    _synchronize_backend(sim)
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
     achieved_bond = max(
@@ -376,10 +405,13 @@ def _execute_bf_dcqo_scaling_task(task: dict[str, Any]) -> dict[str, Any]:
         use_shot_estimates=True,
         backend=backend,
         dtype=dtype,
+        device_id=device if backend in ("cupy", "auto") else None,
     )
 
+    _synchronize_backend(engine)
     t0 = time.perf_counter()
     res = engine.run(ising)
+    _synchronize_backend(engine)
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
     return {

@@ -1,22 +1,22 @@
 # PravahaQ — Summary Engineering State
 
-**Last Synced:** 2026-12-07 20:30 IST (`main @ e0a8361`; `Tyrone` 4× Tesla T4 node bootstrapped & live-verified with `33/33` tests passing in `7.36s` and `cupy-cuda12x==14.2.0` CUDA matmul `5.55 ms` vs `17.80 ms` CPU!)  
+**Last Synced:** 2026-12-07 21:25 IST (`main` merged Batch 1: `exp/gpu-tensor-statevector-engine` `932b561` + `exp/tyrone-ablation-qpu-pipeline` `41616c4` + Lead Reviewer surgical QPU/GPU fixes; **`45/45` pytest PASS**, `ruff` clean, `anti_slop_check --strict` `0` findings!)  
 **Repo:** `d:\Coding_Work\Quantum_Computing\PravahaQ` (`https://github.com/Pushkar0997/PravahaQ.git`)  
 **Next Campus GPU Window:** **2026-12-08 afternoon (IST)** on `Tyrone` (`ssh college-gpu`, 4× Tesla T4 15 GiB VRAM, 96 Xeon Gold 5220R cores, 446 GiB available RAM).  
 **Read `AGENTS.md`, `GPU_QPU_BACKLOG.md`, and `docs/NEXT_DIRECTIONS_AGENT_HANDOFF.md` first before starting any branch work.**
 
 ---
 
-## 1. Current Verified Baseline (`main @ e0a8361`)
+## 1. Current Verified Baseline (`main` — Batch 1 Merged & Ready for `Tyrone`)
 
-| Subsystem | Current Verified State | Key Gap Blocking Real GPU / QPU Benchmarks |
+| Subsystem | Current Verified State | Next Validation Target |
 | :--- | :--- | :--- |
-| **Core Math & Oracles** | `33/33` pytest PASS (`Tyrone` Python `3.11.18`, `7.36s`). Independent `ScheduleValidator`, MILP min-Hamming repair, exact Pauli-trace AGP, 3-body cyclic `YZZ`, connected covariance, algebraic CX cancellation. | Verified solid; do not regress. |
-| **MPS Tensor Network (`mps_simulator.py`)** | Genuine 1D MPS with SVD truncation + norm preservation + fixed `right_envs` einsum (`98de8f9`). | **100% CPU NumPy only** (`import numpy as np`) + unvectorized Python `for _ in range(shots)` loop. Cannot use `Tyrone`'s 4× Tesla T4 GPUs or scale rapidly to `N = 16–32, chi = 64–128`. |
-| **BF-DCQO Engine (`bf_dcqo.py`)** | Vectorized CPU NumPy tensor-axis 2-local & 3-local evolution + ideal/shot separation. | **CPU NumPy only**; stalls beyond `N ~ 14–16` locally; no CuPy GPU dispatch for `N = 16–22` T4 statevector sweeps. |
-| **Benchmark Harness (`run_full_frontier_benchmarks.py`)** | Honest 3-seed `(42, 108, 256)` ablation + 5-slice shadow mode. | `configs/paper_ablation_matrix.yaml` (5 seeds, 4 scales up to 84V/7Q, depolarizing × CVaR × ZNE sweep) is **not wired to a resume-safe GPU/HPC runner**. `noise_models.py` is only a 32-line uniform mixer. |
-| **IBM Quantum Runtime (`ibm_runtime_hardware.py`)** | Honest offline fallback labeling (`ExecutionMode.SHOT_SIMULATION`, `is_fallback=True`). | **No live `QiskitRuntimeService` / `SamplerV2` execution path** even when `IBM_QUANTUM_TOKEN` is configured (`CREDENTIALS_DETECTED_OFFLINE_SIM` stub). |
-| **Frontend UI (`frontend/`)** | Redesigned editorial SaaS UI (`e0a8361`) with Plain English/Math toggle, animated SVG cluster routing, Live/Demo separation. | Untouched in Batch 1 (focus is GPU + QPU compute readiness). |
+| **Core Math & Oracles** | `45/45` pytest PASS (`33` core + `7` GPU engine + `5` Tyrone/QPU harness). Independent `ScheduleValidator`, MILP min-Hamming repair, exact Pauli-trace AGP, 3-body cyclic `YZZ`, connected covariance, algebraic CX cancellation. | Verified solid; do not regress. |
+| **MPS Tensor Network (`gpu_backend.py`, `mps_simulator.py`)** | Dual-backend `numpy`/`cupy` dispatch (zero silent fallback), `complex128`/`complex64`, GPU-resident SVD/einsum, vectorized batched shot sampling (**9.3×–29.2× CPU speedup**, exact histogram match). | Live Tesla T4 GPU scaling sweep (`N=8..24, chi=8..128`) on `Tyrone` tomorrow afternoon. |
+| **BF-DCQO Engine (`bf_dcqo.py`)** | Dual-backend `numpy`/`cupy` tensor-axis 1Q/2Q/3Q cyclic-`YZZ` evolution (`<= 1e-12` `complex128`, `<= 1e-4` `complex64`), strict `_StrictMockXP` residency verified. | Live Tesla T4 GPU statevector sweep (`N=8..18`) on `Tyrone` tomorrow afternoon. |
+| **Benchmark & Noise Harness (`gpu_scaling_harness.py`, `noise_models.py`, `run_tyrone_gpu_suite.py`)** | Resume-safe JSONL checkpointing (`runs.jsonl`, `summary.json`, `tyrone_tables.tex`), CUDA stream-synchronized timings, `O(N * 2^N)` depth-scaled 1Q/2Q + T1/T2 + readout noise channel, `--mode smoke` in `0.37s` / `--resume` in `0.15s`. | Execute Batch 1A (`gpu-scaling`) & Batch 1B (`ablation` + `noise-qem`) on `Tyrone`. |
+| **IBM Quantum Runtime (`ibm_runtime_hardware.py`, `run_ibm_qpu_smoke.py`)** | Opt-in `live_hardware=True` `QiskitRuntimeService` + `generate_preset_pass_manager(optimization_level=3)` + `SamplerV2`, single-register `qc.measure(range(n), range(n))`, little-to-big-endian bitstring decoding, `max_shots_cap` guard, `--dry-run` (0 shots) default. | Run `--dry-run` against live `.env` credentials before authorizing first real IBM QPU submission. |
+| **Frontend UI (`frontend/`)** | Redesigned editorial SaaS UI (`e0a8361`) with Plain English/Math toggle, animated SVG cluster routing, Live/Demo separation. | Wire real `Tyrone` + QPU benchmark results after Batch 1 runs finish. |
 
 ---
 

@@ -25,6 +25,13 @@
 ---
 
 ## Completed Runs
+- **[x] 2026-12-08 — SECOND REAL-QPU VENDOR LIVE EXECUTION on IQM Resonance (`garnet`, 20-qubit square-lattice QPU)** (`main @ 5daf76e`, artifact: `experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json`)
+  - **Job ID:** `01a254c8-8f80-724c-b84c-0c87d9f11e2e` (`execution_mode = HARDWARE`, `is_fallback = false`, `256` shots — ultra-frugal!).
+  - **Topology Advantage (`square-lattice` vs `heavy-hex`):** Transpiled to only **`91` 2Q gates / depth `145`** (vs `108` 2Q / depth `241` on `ibm_marrakesh`).
+  - **Observed Hardware Output:** Exact global optimum **`"010101"`** was the **#1 most-sampled bitstring (`24/256 = 9.4%`)**, **`raw_validation.is_valid = true`**, **`operational_cost_f = 7.167322`**, **`hamming_distance = 0`**!
+- **[x] 2026-12-08 — `N=27` (`134.22M` Amplitudes!) `BF-DCQO` & `chi=192` Dense-MPS on `Tyrone` Tesla T4 GPU 0** (`main @ 5daf76e`, artifact: `experiments/results/tyrone_runs_batch2/batch3_gpu_stretch.json`)
+  - **`Dense-MPS N=16, chi=192`:** **`31.91s`** (`achieved_chi = 192`, `trunc_err` cut `1.04 → 0.4103`, `10.09 GiB` VRAM pool).
+  - **`BF-DCQO N=27` (`134,217,728` quantum states!):** **`63.23s`** on a single Tesla T4 (`8.50 GiB` VRAM pool, `<H> = -13.8170`, `best = -23.4311`).
 - **[x] 2026-12-08 — FIRST LIVE REAL-QPU EXECUTION on IBM Heron r2 (`ibm_marrakesh`, 156 qubits)** (`main @ 7908308`, artifact: `experiments/results/qpu_runs/qpu_smoke_least_busy_20261208T080557Z.json`)
   - **Job ID:** `dcbrknco36ts73d685m0` (`execution_mode = HARDWARE`, `is_fallback = false`, auto-selected via `least_busy`).
   - **Circuit & Shots:** `IBM-Smoke-2N-3T-1R` (`6` qubits), `512` shots, transpiled (`opt_level=3`) to `108` native 2Q gates, depth `241`, `22.47s` end-to-end wall-clock.

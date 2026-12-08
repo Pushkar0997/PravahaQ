@@ -1,0 +1,26 @@
+{
+  "timestamp_utc": "2026-12-08T08:31:39.768399+00:00",
+  "gpu_model": "Tesla T4",
+  "results": [
+    {
+      "benchmark": "dense_mps_chi192",
+      "num_qubits": 16,
+      "max_bond_dim": 192,
+      "achieved_max_bond": 192,
+      "elapsed_ms": 31907.62,
+      "truncation_error": 0.410323,
+      "expectation_energy": -10.298991,
+      "best_energy": -22.0112,
+      "pool_total_mb": 10327.09
+    },
+    {
+      "benchmark": "bf_dcqo_n27",
+      "num_qubits": 27,
+      "statevector_dim": 134217728,
+      "elapsed_ms": 63233.2,
+      "expectation_energy": -13.816997,
+      "best_energy": -23.4311,
+      "pool_total_mb": 8704.0
+    }
+  ]
+}

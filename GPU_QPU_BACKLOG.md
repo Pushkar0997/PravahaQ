@@ -17,18 +17,18 @@
 
 ---
 
-## Pending QPU Queue (IBM Quantum / Real QPU Backends)
+## Pending QPU Queue (IBM Quantum / IQM Resonance / Real QPU Backends)
 
-- [ ] **Smoke-validate IBM Quantum Runtime credentials & target backend queue**
-  - **Goal:** Verify `.env` (`IBM_QUANTUM_TOKEN`, `IBM_TARGET_BACKEND`) connects cleanly and inspect backend calibration/coupling map before submitting circuits.
-  - **Note:** Confirm shot budget before submitting paid/limited-allocation jobs.
-
-- [ ] **Live QPU end-to-end BF-DCQO + ZNE + IQO-BnB validation**
-  - **Goal:** Execute small-to-medium coupled routing/microgrid instances on real QPU hardware, compare against MPS surrogate & classical baselines, and log raw counts + mitigated expectation values.
+- [ ] **IBM Open Plan Budget Guard (`10 min/mo`):** Only ~2–4s used so far (`ibm_marrakesh`, 512 shots, `dcbrknco36ts73d685m0`). Keep remaining budget for 1–2 higher-value ZNE (`c=1,3`) or 12Q Heron runs after checking `--dry-run`.
+- [ ] **IQM Resonance Live Multi-QPU Cross-Validation:** Once IQM adapter is merged (Batch 3 Task 1), run 1 frugal `--dry-run` + `512`-shot 6Q coupled instance on IQM Resonance (`garnet` / `sirius`) to demonstrate cross-vendor superconducting QPU execution (IBM Heron r2 + IQM).
 
 ---
 
 ## Completed Runs
+- **[x] 2026-12-08 — FIRST LIVE REAL-QPU EXECUTION on IBM Heron r2 (`ibm_marrakesh`, 156 qubits)** (`main @ 7908308`, artifact: `experiments/results/qpu_runs/qpu_smoke_least_busy_20261208T080557Z.json`)
+  - **Job ID:** `dcbrknco36ts73d685m0` (`execution_mode = HARDWARE`, `is_fallback = false`, auto-selected via `least_busy`).
+  - **Circuit & Shots:** `IBM-Smoke-2N-3T-1R` (`6` qubits), `512` shots, transpiled (`opt_level=3`) to `108` native 2Q gates, depth `241`, `22.47s` end-to-end wall-clock.
+  - **Observed Hardware Output:** Raw QPU `best_bitstring = "010101"` (`24` counts), **`raw_validation.is_valid = true`**, **`operational_cost_f = 7.167322`**, **`hamming_distance = 0`** (matching exact classical optimum `7.167` straight from superconducting hardware!).
 - **[x] 2026-12-08 — `N=26` (`67,108,864` Amplitudes!) `BF-DCQO complex64` Stretch Run on `Tyrone` Tesla T4 GPU 0** (`main @ 24ac4ee`, saved in `experiments/results/tyrone_runs_batch2/bfdcqo_n26_gpu.json`)
   - **Result:** Completed 3 BF-DCQO iterations + 1,024 shots on a **67.11M-state Hilbert space** in **`29,757.58 ms` (`29.76s`)** using only **`4,352.0 MiB` (`4.25 GiB`)** CuPy VRAM pool (`<H> = -12.5037`, `best = -19.2259`).
 - **[x] 2026-12-08 — Live Batch 2A + Batch 2B on `Tyrone` (`Tesla T4` GPU 0 + 16 Xeon cores)** (`main @ 314a9d4`, saved in `experiments/results/tyrone_runs_batch2/`)

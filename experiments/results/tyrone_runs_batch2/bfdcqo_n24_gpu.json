@@ -1,0 +1,27 @@
+{
+  "timestamp_utc": "2026-12-08T07:27:01.202903+00:00",
+  "gpu_model": "Tesla T4",
+  "note": "Batch 2 on-device xp diagonal BF-DCQO complex64 at N=22 and N=24 (16.78M amplitudes).",
+  "results": [
+    {
+      "num_qubits": 22,
+      "statevector_dim": 4194304,
+      "backend": "cupy",
+      "dtype": "complex64",
+      "elapsed_ms": 1620.38,
+      "expectation_energy": -11.32034,
+      "best_energy": -18.8434,
+      "pool_total_mb": 272.02
+    },
+    {
+      "num_qubits": 24,
+      "statevector_dim": 16777216,
+      "backend": "cupy",
+      "dtype": "complex64",
+      "elapsed_ms": 6463.92,
+      "expectation_energy": -13.547256,
+      "best_energy": -23.5932,
+      "pool_total_mb": 1360.02
+    }
+  ]
+}

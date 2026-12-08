@@ -1,6 +1,6 @@
 # PravahaQ — Summary Engineering State
 
-**Last Synced:** 2026-12-08 12:55 IST (`main` merged Batch 2: `exp/pce-optimizer-and-dense-mps-gpu` `930bccb` + `exp/ci-workflows-and-tyrone-paper-figs` `516f0ce` + all 3 `.github/workflows/*.yml` populated; **`55/55` pytest PASS with `0` COBYLA warnings**, `ruff` clean, `anti_slop_check --strict` `0` findings; `multistage_pce` `48V/6Q` `76.62 -> 67.72` beating SA `69.97` & greedy `68.03`, `84V/7Q` `116.88 -> 102.18`!)  
+**Last Synced:** 2026-12-08 13:08 IST (`main @ 314a9d4` LIVE-VERIFIED on `Tyrone` Tesla T4 GPU 0 + 16 Xeon cores & **ALL 3 GitHub Actions CI workflows GREEN**: `55/55` pytest PASS (`0` COBYLA warnings); **`BF-DCQO` hits `21.33×` T4 speedup at `N=22` (`1.62s` vs `34.57s`) & `N=24` (`16.78M` amps) in `6.46s`**; **`dense-mps` hits `22.03×` T4 speedup at `N=16, chi=128` (`15.15s` vs `333.79s`)**; adjoint `L-BFGS-B` `multistage_pce` ranks **#1 on `48V/6Q` (`67.720`)** & drops `84V/7Q` to `103.952`!)  
 **Repo:** `d:\Coding_Work\Quantum_Computing\PravahaQ` (`https://github.com/Pushkar0997/PravahaQ.git`)  
 **Next Campus GPU Window:** **2026-12-08 afternoon (IST)** on `Tyrone` (`ssh college-gpu`, 4× Tesla T4 15 GiB VRAM, 96 Xeon Gold 5220R cores, 446 GiB available RAM).  
 **Read `AGENTS.md`, `GPU_QPU_BACKLOG.md`, and `docs/NEXT_DIRECTIONS_AGENT_HANDOFF.md` first before starting any branch work.**

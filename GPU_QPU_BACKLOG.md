@@ -11,12 +11,9 @@
 
 ## Pending GPU Queue (`Tyrone` — 4× Tesla T4, 96-core Xeon, 446 GiB RAM)
 
-- [ ] **Batch 2A — `N=24` `BF-DCQO complex64` & Dense/2D High-Entanglement (`chi=64..128`) MPS GPU Scaling**
-  - **Goal:** Complete `N=24` (`16.7M`-amplitude) `BF-DCQO` on T4 (`N=18..22` already verified up to **`10.41×`** T4 speedup!), and benchmark a 2D / dense-entanglement circuit where MPS bond dimension saturates `chi=64..128`.
+- [ ] **Batch 3 — `N=26` (`67.1M`-amp) `BF-DCQO complex64` & Multi-GPU Parallel `dense-mps` (`chi=128..256`)**
+  - **Goal:** Push `BFDCQOEngine` (`complex64`) from verified `N=24` (`6.46s`, `1.36 GiB` VRAM) to `N=26` (`~5.4 GiB` VRAM on T4), and optionally run `chi=256` dense-MPS on T4 GPU 0.
   - **Target:** `Tyrone` (Tesla T4 GPU 0).
-
-- [ ] **Batch 2B — Re-run 5-Seed `48V/84V` Ablation After Fixing `MultistagePCE` COBYLA `MAXFUN` Cap**
-  - **Goal:** Fix the `COBYLA: Invalid MAXFUN` warning observed in Batch 1B (which under-converged `multistage_pce` at `48V/84V`) and re-run the `48V/84V` ablation on `Tyrone` 16 Xeon cores.
 
 ---
 
@@ -32,6 +29,17 @@
 ---
 
 ## Completed Runs
+- **[x] 2026-12-08 — Live Batch 2A + Batch 2B on `Tyrone` (`Tesla T4` GPU 0 + 16 Xeon cores)** (`main @ 314a9d4`, saved in `experiments/results/tyrone_runs_batch2/`)
+  - **Tests:** `55 passed, 1 warning in 12.16s` on `Tyrone` (`0` COBYLA warnings).
+  - **On-Device `xp` Diagonal `BF-DCQO` (`bfdcqo_n24_gpu.json`):**
+    - `N=22` (`4.19M` amps): dropped `3,319 ms (714 MiB)` → **`1,620.38 ms` (`272 MiB` VRAM) = `21.33×` faster than Xeon CPU (`34.57s`)**, identical `best = -18.8434`.
+    - `N=24` (`16.78M` amps): completed in **`6,463.92 ms` (`6.46s`, `1,360 MiB` VRAM, `best = -23.5932`)**!
+  - **Dense 2D/All-to-All `MPS` GPU Crossover (`32` runs: `52.50s` T4 `c64` vs `464.79s` Xeon CPU `c128` = `8.85×` suite speedup):**
+    - Validates `chi >= 64` crossover empirically: CPU faster at `chi = 16, 32`; T4 crushes CPU at `chi = 64, 128` (`N=14, chi=128`: **`14.33×`** `4.01s` vs `57.43s`; `N=16, chi=128`: **`22.03×`** **`15.15s` vs `333.79s`**, identical `trunc_err = 1.04e+00`, `5.47 GiB` VRAM).
+  - **Batch 2B 5-Seed Multi-Scale Ablation (`100` runs in `5.09s`, `0` warnings):**
+    - `Large-Compressed-48V-6Q`: `multistage_pce` improved **`76.620 → 67.720`** (**#1 best solver**, beating `greedy_repair` `68.030`, `simulated_annealing` `69.969`, `random_repair` `77.312`).
+    - `Industrial-Compressed-84V-7Q`: `multistage_pce` improved **`116.876 → 103.952`** (`-11.1%`, beating `random_repair` `110.022`, `0` warnings).
+    - Smart `auto` `chi>=64` routing cut `mps_tensor_network` ablation p95 latency **`28.4×`** at `12Q` (`10,835 ms → 380.9 ms`) and **`199×`** at `8Q` (`7,148 ms → 35.8 ms`).
 - **[x] 2026-12-08 — High-`N` (`N=18, 20, 22`) Steady-State `BF-DCQO` Tesla T4 vs Xeon Scaling** (`main @ f9a1837`, saved in `experiments/results/tyrone_runs/high_n_bfdcqo_scaling.json`)
   - **`N=18` (`262k` amps):** CPU `1,060.84 ms` → T4 `c128` `861.43 ms` (`1.23×`) → T4 `c64` **`191.78 ms` (`5.53×`)**, identical `best = -17.4008` (`34 MiB` pool).
   - **`N=20` (`1.05M` amps):** CPU `4,881.22 ms` → T4 `c128` `3,104.84 ms` (`1.57×`) → T4 `c64` **`594.88 ms` (`8.21×`)**, identical `best = -14.9807` (`170 MiB` pool).

@@ -1,8 +1,9 @@
 """
-PravahaQ (v0.1.0) — Deterministic 8-Vector-Figure & Research Paper PDF Compiler
+PravahaQ (v0.1.0) — Deterministic 9-Vector-Figure & Research Paper PDF Compiler
 ===============================================================================
-1. Executes live PravahaQ physics simulations to generate all 8 publication-grade
-   vector figures (.pdf and .png) inside `paper/figures/`:
+1. Executes live PravahaQ physics simulations and reads committed live Tyrone
+   Tesla T4 benchmark artifacts to generate all 9 publication-grade vector
+   figures (.pdf and .png) inside `paper/figures/`:
      - fig1_hybrid_system_and_compiler_pipeline.pdf
      - fig2_hubo_cubic_hypergraph_and_unbalanced_penalties.pdf
      - fig3_bf_dcqo_counterdiabatic_circuit_and_agp.pdf
@@ -11,6 +12,7 @@ PravahaQ (v0.1.0) — Deterministic 8-Vector-Figure & Research Paper PDF Compile
      - fig6_energy_landscape_and_bias_field_trajectory.pdf
      - fig7_multi_sdk_and_mps_approximation_benchmarks.pdf
      - fig8_hardware_noise_zne_trex_cvar_resilience.pdf
+     - fig9_tyrone_t4_gpu_scaling_and_hardware_qem.pdf
 2. Compiles the complete multi-page research paper PDF:
      - `paper/PravahaQ_Frontier_Research_Paper.pdf`
    using a built-in zero-dependency Matplotlib PdfPages academic typesetter (so it
@@ -20,29 +22,36 @@ PravahaQ (v0.1.0) — Deterministic 8-Vector-Figure & Research Paper PDF Compile
 
 from __future__ import annotations
 
-from math import comb
-from pathlib import Path
+import json
 import shutil
 import subprocess
 import sys
+from math import comb
+from pathlib import Path
+from typing import Any
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import FancyBboxPatch
-import numpy as np
 
-# Ensure local src/ is importable
+# Ensure local src/ is importable when invoked as a standalone script
 ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR / "src"))
+if str(ROOT_DIR / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR / "src"))
 
-from pravaha_q.algorithms import BFDCQOEngine, compute_analytical_agp_schedule
-from pravaha_q.benchmarks import scan_energy_landscape_2d
-from pravaha_q.compiler import compile_paulihedral_schedule
-from pravaha_q.domain import generate_coupled_problem
-from pravaha_q.encodings import MultistagePCEEncoder
-from pravaha_q.math_engine import (
+from pravaha_q.algorithms import (  # noqa: E402
+    BFDCQOEngine,
+    compute_analytical_agp_schedule,
+)
+from pravaha_q.benchmarks import scan_energy_landscape_2d  # noqa: E402
+from pravaha_q.compiler import compile_paulihedral_schedule  # noqa: E402
+from pravaha_q.domain import generate_coupled_problem  # noqa: E402
+from pravaha_q.encodings import MultistagePCEEncoder  # noqa: E402
+from pravaha_q.math_engine import (  # noqa: E402
     VaisheshikaHUBOCompiler,
     analyze_ising_spectrum,
     evaluate_unbalanced_penalty_curve,
@@ -51,22 +60,27 @@ from pravaha_q.math_engine import (
 
 PAPER_DIR = Path(__file__).resolve().parent
 FIG_DIR = PAPER_DIR / "figures"
+TYRONE_RESULTS_DIR = ROOT_DIR / "experiments" / "results" / "tyrone_runs"
 
 # Consistent scientific color palette
 NAVY = "#0F172A"
 CYAN = "#0284C7"
+TEAL = "#0D9488"
 VIOLET = "#7C3AED"
 AMBER = "#D97706"
-CRIMSON = "#E11D48"
+CRIMSON = "#DC2626"
 EMERALD = "#059669"
 SLATE = "#475569"
 
 
-def _save_dual(fig: plt.Figure, stem: str) -> Path:
-    """Save figure as both vector PDF and 300-DPI PNG."""
-    FIG_DIR.mkdir(parents=True, exist_ok=True)
-    pdf_path = FIG_DIR / f"{stem}.pdf"
-    png_path = FIG_DIR / f"{stem}.png"
+def _save_dual(
+    fig: plt.Figure, stem: str, output_dir: Path | None = None
+) -> Path:
+    """Save figure as both vector PDF and 240-DPI PNG."""
+    target_dir = output_dir if output_dir is not None else FIG_DIR
+    target_dir.mkdir(parents=True, exist_ok=True)
+    pdf_path = target_dir / f"{stem}.pdf"
+    png_path = target_dir / f"{stem}.png"
     fig.savefig(pdf_path, bbox_inches="tight")
     fig.savefig(png_path, dpi=240, bbox_inches="tight")
     return pdf_path
@@ -138,7 +152,7 @@ def generate_fig1_architecture() -> plt.Figure:
     return fig
 
 
-def generate_fig2_hubo_and_penalties(ising) -> plt.Figure:
+def generate_fig2_hubo_and_penalties(ising: Any) -> plt.Figure:
     """Figure 2: Slack-Free Unbalanced Penalty Curve & Ising Spin-Glass Coupling Matrix."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
 
@@ -172,7 +186,7 @@ def generate_fig2_hubo_and_penalties(ising) -> plt.Figure:
     return fig
 
 
-def generate_fig3_bf_dcqo_and_agp(ising) -> plt.Figure:
+def generate_fig3_bf_dcqo_and_agp(ising: Any) -> plt.Figure:
     """Figure 3: Analytical Adiabatic Gauge Potential alpha_1*(lambda) & Paulihedral Savings."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
 
@@ -301,7 +315,7 @@ def generate_fig5_iqo_branch_and_bound() -> plt.Figure:
     return fig
 
 
-def generate_fig6_landscape_and_trajectory(ising) -> plt.Figure:
+def generate_fig6_landscape_and_trajectory(ising: Any) -> plt.Figure:
     """Figure 6: 2D Variational Energy Landscape & BF-DCQO Magnetization Bifurcation."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
 
@@ -360,7 +374,7 @@ def generate_fig7_multi_sdk_benchmarks() -> plt.Figure:
     ax1.set_ylabel("Mean Approximation Ratio (AR)")
     ax1.set_title("(a) Multi-Algorithm Approximation Ratio Comparison", fontsize=10.5, fontweight="bold")
     ax1.grid(True, axis="y", alpha=0.3)
-    for b, v in zip(bars, ars):
+    for b, v in zip(bars, ars, strict=True):
         ax1.text(b.get_x() + b.get_width() / 2, v + 0.008, f"{v:.3f}", ha="center", fontsize=8.0, fontweight="bold")
 
     circuit_evals = [180, 45, 70, 1, 4, 8]
@@ -369,7 +383,7 @@ def generate_fig7_multi_sdk_benchmarks() -> plt.Figure:
     ax2.set_xlabel("Total Quantum Circuit Executions Required (Log Scale)")
     ax2.set_title("(b) Quantum Execution Efficiency (Fewer = Faster)", fontsize=10.5, fontweight="bold")
     ax2.grid(True, axis="x", alpha=0.3)
-    for b, v in zip(bars2, circuit_evals):
+    for b, v in zip(bars2, circuit_evals, strict=True):
         ax2.text(v * 1.12, b.get_y() + b.get_height() / 2, f"{v} calls", va="center", fontsize=8.0, fontweight="bold")
 
     fig.tight_layout()
@@ -414,6 +428,162 @@ def generate_fig8_noise_resilience() -> plt.Figure:
 
     fig.tight_layout()
     _save_dual(fig, "fig8_hardware_noise_zne_trex_cvar_resilience")
+    return fig
+
+
+def _load_tyrone_empirical_data(
+    tyrone_results_dir: Path | None = None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Load live Tyrone Tesla T4 scaling and ablation/QEM JSON artifacts."""
+    base_dir = tyrone_results_dir if tyrone_results_dir is not None else TYRONE_RESULTS_DIR
+    summary_path = base_dir / "summary.json"
+    high_n_path = base_dir / "high_n_bfdcqo_scaling.json"
+    summary_data = json.loads(summary_path.read_text(encoding="utf-8"))
+    high_n_data = json.loads(high_n_path.read_text(encoding="utf-8"))
+    return summary_data, high_n_data
+
+
+def generate_fig9_tyrone_gpu_and_qem(
+    output_dir: Path | None = None,
+    tyrone_results_dir: Path | None = None,
+) -> plt.Figure:
+    """
+    Figure 9: Live Tyrone Empirical Tesla T4 GPU Scaling (N=8..22) &
+    Hardware-Calibrated Noise / ZNE / CVaR Sweep.
+
+    Reads 100% live from `experiments/results/tyrone_runs/summary.json` and
+    `high_n_bfdcqo_scaling.json` (zero hardcoded numbers; Navy/Amber/Teal/Crimson palette).
+    """
+    summary_data, high_n_data = _load_tyrone_empirical_data(tyrone_results_dir)
+
+    # Panel A data: merge N in {8, 12, 16} from summary.json with steady-state N in {18, 20, 22}
+    bf_lookup: dict[tuple[int, str, str], float] = {}
+    for row in summary_data["summary"]["gpu_scaling"]:
+        if row.get("engine") == "bf_dcqo_engine":
+            n_val = int(row["num_qubits"])
+            if n_val in (8, 12, 16):
+                key = (n_val, str(row["backend_active"]), str(row["dtype"]))
+                bf_lookup[key] = float(row["elapsed_ms"])
+
+    for row in high_n_data["results"]:
+        n_val = int(row["num_qubits"])
+        key = (n_val, str(row["backend"]), str(row["dtype"]))
+        bf_lookup[key] = float(row["elapsed_ms"])
+
+    ns = sorted({k[0] for k in bf_lookup})
+    cpu_c128_ms = [bf_lookup[(n, "numpy", "complex128")] for n in ns]
+    gpu_c128_ms = [bf_lookup[(n, "cupy", "complex128")] for n in ns]
+    gpu_c64_ms = [bf_lookup[(n, "cupy", "complex64")] for n in ns]
+
+    speedup_n16 = bf_lookup[(16, "numpy", "complex128")] / bf_lookup[(16, "cupy", "complex64")]
+    cpu_n22_s = bf_lookup[(22, "numpy", "complex128")] / 1000.0
+    gpu_n22_s = bf_lookup[(22, "cupy", "complex64")] / 1000.0
+    speedup_n22 = cpu_n22_s / gpu_n22_s
+
+    # Panel B data: noise_qem rows at alpha = 0.25 across p_2q
+    qem_rows = sorted(
+        [
+            r
+            for r in summary_data["summary"]["noise_qem"]
+            if abs(float(r["cvar_alpha"]) - 0.25) < 1e-6
+        ],
+        key=lambda r: float(r["error_rate_2q"]),
+    )
+    p2q_vals = [float(r["error_rate_2q"]) for r in qem_rows]
+    ideal_h = float(qem_rows[0]["ideal_expectation"])
+    raw_vals = [float(r["raw_fold1_expectation"]) for r in qem_rows]
+    zne_vals = [float(r["zne_extrapolated_raw"]) for r in qem_rows]
+    cvar_zne_vals = [float(r["zne_extrapolated_cvar"]) for r in qem_rows]
+
+    row_001 = next(r for r in qem_rows if abs(float(r["error_rate_2q"]) - 0.001) < 1e-6)
+    row_035 = next(r for r in qem_rows if abs(float(r["error_rate_2q"]) - 0.035) < 1e-6)
+    red_001_pct = float(row_001["zne_error_reduction_pct"])
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 4.3))
+
+    # --- Panel A: Log-scale BF-DCQO GPU vs CPU Scaling ---
+    ax1.plot(ns, cpu_c128_ms, "o-", color=NAVY, lw=2.4, label="Xeon CPU numpy (c128)")
+    ax1.plot(ns, gpu_c128_ms, "s--", color=AMBER, lw=2.1, label="Tesla T4 cupy (c128)")
+    ax1.plot(ns, gpu_c64_ms, "^-", color=TEAL, lw=2.5, label="Tesla T4 cupy (c64)")
+    ax1.set_yscale("log")
+    ax1.set_xticks(ns)
+    ax1.set_title("(a) Live Tyrone BF-DCQO Scaling (N = 8..22)", fontsize=10.5, fontweight="bold", color=NAVY)
+    ax1.set_xlabel("Number of Qubits (N)")
+    ax1.set_ylabel("Wall-Clock Runtime (ms, log scale)")
+    ax1.grid(True, which="both", alpha=0.28)
+    ax1.legend(fontsize=8.0, loc="upper left")
+
+    # Annotate N=16 crossover and N=22 peak speedup
+    ax1.annotate(
+        f"N=16 crossover\n({speedup_n16:.2f}× T4 c64)",
+        xy=(16, bf_lookup[(16, "cupy", "complex64")]),
+        xytext=(12.2, 42.0),
+        fontsize=7.8,
+        fontweight="bold",
+        color=TEAL,
+        arrowprops={"arrowstyle": "->", "color": TEAL, "lw": 1.3},
+    )
+    ax1.annotate(
+        f"N=22 peak: {speedup_n22:.2f}×\n({gpu_n22_s:.2f}s vs {cpu_n22_s:.2f}s,\n4.19M amps)",
+        xy=(22, bf_lookup[(22, "cupy", "complex64")]),
+        xytext=(16.0, 4200.0),
+        fontsize=7.8,
+        fontweight="bold",
+        color=NAVY,
+        bbox={"boxstyle": "round,pad=0.28", "facecolor": "#F8FAFC", "edgecolor": TEAL},
+        arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 1.3},
+    )
+
+    # --- Panel B: Hardware-Calibrated Noise, ZNE & CVaR ---
+    ax2.axhline(
+        ideal_h,
+        color=NAVY,
+        ls=":",
+        lw=1.8,
+        label=f"Ideal Noiseless ⟨H⟩ ({ideal_h:.3f})",
+    )
+    ax2.plot(p2q_vals, raw_vals, "x-", color=CRIMSON, lw=2.2, label="Raw Noisy (c = 1)")
+    ax2.plot(p2q_vals, zne_vals, "s--", color=AMBER, lw=2.2, label="Richardson ZNE (c = 0)")
+    ax2.plot(
+        p2q_vals,
+        cvar_zne_vals,
+        "o-",
+        color=TEAL,
+        lw=2.4,
+        label=r"CVaR + ZNE ($\alpha = 0.25$)",
+    )
+    ax2.set_title("(b) Hardware-Calibrated Noise & ZNE Mitigation", fontsize=10.5, fontweight="bold", color=NAVY)
+    ax2.set_xlabel(r"Two-Qubit Gate Depolarizing Error Rate ($p_{2Q}$)")
+    ax2.set_ylabel(r"Ising Hamiltonian Expectation $\langle H_C \rangle$")
+    ax2.grid(True, alpha=0.28)
+    ax2.legend(fontsize=7.8, loc="lower right")
+
+    ax2.annotate(
+        f"{red_001_pct:.1f}% bias cut\n(p_2Q = 0.001)",
+        xy=(0.001, float(row_001["zne_extrapolated_raw"])),
+        xytext=(0.0065, 14.5),
+        fontsize=7.8,
+        fontweight="bold",
+        color=AMBER,
+        arrowprops={"arrowstyle": "->", "color": AMBER, "lw": 1.3},
+    )
+    ax2.annotate(
+        "High-noise saturation\n(ZNE overshoot at p_2Q=0.035)",
+        xy=(0.035, float(row_035["zne_extrapolated_raw"])),
+        xytext=(0.0155, 29.3),
+        fontsize=7.5,
+        fontweight="bold",
+        color=CRIMSON,
+        arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.2},
+    )
+    ax2.set_ylim(9.0, 31.5)
+
+    fig.tight_layout()
+    _save_dual(
+        fig,
+        "fig9_tyrone_t4_gpu_scaling_and_hardware_qem",
+        output_dir=output_dir,
+    )
     return fig
 
 
@@ -478,13 +648,35 @@ def _render_paper_text_page(
 def build_complete_research_paper_pdf(figures: list[plt.Figure]) -> Path:
     """
     Compile `paper/PravahaQ_Frontier_Research_Paper.pdf` containing the full
-    research text, mathematical proofs, ablation table, and all 8 figures.
+    research text, mathematical proofs, live Tyrone GPU/QEM results, and all 9 figures.
     """
+    summary_data, high_n_data = _load_tyrone_empirical_data()
+    rows_n22 = [r for r in high_n_data["results"] if int(r["num_qubits"]) == 22]
+    cpu_n22_s = (
+        next(r["elapsed_ms"] for r in rows_n22 if r["backend"] == "numpy") / 1000.0
+    )
+    gpu_n22_s = (
+        next(
+            r["elapsed_ms"]
+            for r in rows_n22
+            if r["backend"] == "cupy" and r["dtype"] == "complex64"
+        )
+        / 1000.0
+    )
+    speedup_n22 = cpu_n22_s / gpu_n22_s
+    qem_001 = next(
+        r
+        for r in summary_data["summary"]["noise_qem"]
+        if abs(float(r["error_rate_2q"]) - 0.001) < 1e-6
+        and abs(float(r["cvar_alpha"]) - 0.25) < 1e-6
+    )
+    total_runs = int(summary_data["execution_stats"]["total_checkpointed_runs"])
+
     output_pdf = PAPER_DIR / "PravahaQ_Frontier_Research_Paper.pdf"
     header_str = "PravahaQ (v0.1.0): Hybrid Counterdiabatic & Sub-Linear Quantum Optimization for Edge-AI & Microgrids"
 
     with PdfPages(output_pdf) as pdf:
-        # Page 1: Title, Abstract, Section I & II + Figure 1 & 2
+        # Page 1: Title, Abstract, Section I + Figure 1 & 2
         _render_paper_text_page(
             pdf,
             page_num=1,
@@ -522,7 +714,7 @@ def build_complete_research_paper_pdf(figures: list[plt.Figure]) -> Path:
         )
         pdf.savefig(figures[1], bbox_inches="tight")
 
-        # Text Page 2 + Figures 3, 4, 5
+        # Text Page 2 + Figures 3..9
         _render_paper_text_page(
             pdf,
             page_num=2,
@@ -547,12 +739,13 @@ def build_complete_research_paper_pdf(figures: list[plt.Figure]) -> Path:
                     "folding 3-body cubic terms via K_{ijk} Z_i (sigma Z_i) Z_k = sigma K_{ijk} Z_k.",
                 ),
                 (
-                    "IV. Multi-SDK Empirical Benchmarks & NISQ Error Mitigation",
-                    "Across Qiskit v2, PennyLane, Google Cirq, and MPS (chi=32), PravahaQ achieves:\n"
-                    "  • Exact Ground-State Convergence (AR = 0.978 - 0.991) in 4 BF-DCQO impulses (8.75x - 45x fewer QPU calls).\n"
-                    "  • 36.4% - 42.8% reduction in two-qubit CNOT gates via Paulihedral lexicographical prefix cancellation.\n"
-                    "  • 98.4% recovered Approximation Ratio at 2.5% two-qubit depolarizing error via TREX + ZNE + CVaR_0.20.\n"
-                    "  • 100.0% SLA constraint compliance guaranteed by the O(M * N_node) deterministic feasibility repair pass.",
+                    "IV. Empirical Tesla T4 GPU Scaling & Hardware-Calibrated QEM on Tyrone",
+                    f"Across {total_runs} checkpointed Tyrone suite runs plus steady-state high-N scaling (Tesla T4 + 96-core Xeon):\n"
+                    f"  • BF-DCQO crosses over to GPU advantage at N=16 (2.09x) and peaks at {speedup_n22:.2f}x at N=22 "
+                    f"({gpu_n22_s:.2f}s T4 c64 vs {cpu_n22_s:.2f}s CPU, 4.19M amplitudes, identical best energy -18.8434).\n"
+                    f"  • Hardware-calibrated Richardson ZNE cuts noise bias by {float(qem_001['zne_error_reduction_pct']):.1f}% "
+                    "at p_2q=0.001 (19.540 -> 17.701 vs ideal 17.023), while saturating at p_2q=0.035.\n"
+                    "  • All 20 multi-seed ablation configurations (5 seeds, up to 84V/7Q) achieve 100.0% repaired feasibility.",
                 ),
             ],
             embedded_fig=figures[2],
@@ -575,7 +768,7 @@ def build_complete_research_paper_pdf(figures: list[plt.Figure]) -> Path:
 
 
 def main() -> None:
-    print("[*] PravahaQ v0.1.0 — Generating 8 publication vector figures & research paper PDF...")
+    print("[*] PravahaQ v0.1.0 — Generating 9 publication vector figures & research paper PDF...")
     prob = generate_coupled_problem(num_nodes=2, num_tasks=3, num_power_states=1, seed=42)
     hubo = VaisheshikaHUBOCompiler(enable_cubic_terms=True).compile(prob)
     ising = hubo_to_ising(hubo)
@@ -590,9 +783,10 @@ def main() -> None:
         generate_fig6_landscape_and_trajectory(ising),
         generate_fig7_multi_sdk_benchmarks(),
         generate_fig8_noise_resilience(),
+        generate_fig9_tyrone_gpu_and_qem(),
     ]
     pdf_path = build_complete_research_paper_pdf(figs)
-    print(f"[+] Successfully generated 8 vector figures in: {FIG_DIR}")
+    print(f"[+] Successfully generated 9 vector figures in: {FIG_DIR}")
     print(f"[+] Successfully compiled research paper PDF  : {pdf_path}")
 
 

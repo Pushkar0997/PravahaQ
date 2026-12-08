@@ -599,7 +599,7 @@ export function App() {
                   const endX = 460;
                   const endY = 48 + r.nodeIndex * nodeSpacing + 22;
                   const ctrlX = (startX + endX) / 2;
-                  const strokeColor = r.valid ? "#4f46e5" : "#e11d48";
+                  const strokeColor = r.valid ? "#0f766e" : "#e11d48";
                   return (
                     <path
                       key={`arc-${r.id}`}
@@ -632,7 +632,7 @@ export function App() {
                       <text x="12" y="30" fontSize="10" fill="#64748b">
                         {r.watts}W · {r.latencyMs}ms
                       </text>
-                      <circle cx="182" cy="19" r="4" fill={r.valid ? "#4f46e5" : "#e11d48"} />
+                      <circle cx="182" cy="19" r="4" fill={r.valid ? "#0f766e" : "#e11d48"} />
                     </g>
                   );
                 })}
@@ -660,7 +660,7 @@ export function App() {
                       <text x="14" y="17" fontSize="11.5" fontWeight="700" fill="#0f172a">
                         {node.name}
                       </text>
-                      <text x="184" y="17" fontSize="10" fontWeight="600" fill="#4f46e5" textAnchor="end">
+                      <text x="184" y="17" fontSize="10" fontWeight="600" fill="#0f766e" textAnchor="end">
                         {node.modeName}
                       </text>
                       <rect x="14" y="25" width="166" height="6" rx="3" fill="#e2e8f0" />
@@ -782,7 +782,7 @@ export function App() {
                 <line x1="40" y1="20" x2="40" y2="118" stroke="#e2e8f0" strokeWidth="1" />
                 <polyline
                   fill="none"
-                  stroke="#4f46e5"
+                  stroke="#0f766e"
                   strokeWidth="2.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -793,7 +793,7 @@ export function App() {
                   const y = 115 - ((pt.energy - convMin) / Math.max(convMax - convMin, 0.1)) * 90;
                   return (
                     <g key={pt.iter}>
-                      <circle cx={x} cy={y} r="4.5" fill="#ffffff" stroke="#4f46e5" strokeWidth="2.5" />
+                      <circle cx={x} cy={y} r="4.5" fill="#ffffff" stroke="#0f766e" strokeWidth="2.5" />
                       <text x={x} y="133" fontSize="10" textAnchor="middle" fill="#64748b">
                         Step {pt.iter}
                       </text>

@@ -43,7 +43,7 @@ from pravaha_q.solvers.qiskit_adapter import (
     circuit_ir_to_qiskit,
 )
 
-_PLACEHOLDER_TOKENS = {
+_UNCONFIGURED_TEMPLATE_TOKENS = {
     "your_iqm_token_here",
     "your_iqm_api_key_here",
     "changeme",
@@ -96,7 +96,7 @@ class IQMRuntimeHardwareSession:
     def is_hardware_configured(self) -> bool:
         return bool(
             self.api_token
-            and self.api_token.lower() not in _PLACEHOLDER_TOKENS
+            and self.api_token.lower() not in _UNCONFIGURED_TEMPLATE_TOKENS
         )
 
     def _connect_backend(self) -> Any:

@@ -1,17 +1,15 @@
-# PravahaQ — Active 2-Task Agent Handoff (`2026-12-07 20:30 IST`)
+# PravahaQ — Active 2-Task Agent Handoff (Batch 2 — `2026-12-08 12:15 IST`)
 
-**Last Repo Sync:** `2026-12-07 20:30 IST` (`main @ e0a8361`; `Tyrone` 4× Tesla T4 bootstrapped with `uv` + Python `3.11.18` + `cupy-cuda12x==14.2.0`; `33/33` tests PASS in `7.36s`).  
-**Target Live Hardware Window:** **Tomorrow afternoon (`2026-12-08 IST`)** on college Ethernet (`Tyrone` — 4× NVIDIA Tesla T4 15 GiB VRAM, 96 Xeon Gold 5220R cores, 446 GiB available RAM) + IBM Quantum Runtime prep.
+**Last Repo Sync:** `2026-12-08 12:15 IST` (`main @ a5b9fbe`; Batch 1 **LIVE-VERIFIED on `Tyrone` Tesla T4 GPU 0 + 16 Xeon cores**: `45/45` tests PASS in `4.83s`, **211 suite runs + `N=18..22` high-`N` scaling** committed in `experiments/results/tyrone_runs/` — `BF-DCQO` hit **`10.41×` T4 `complex64` speedup at `N=22` (`3.32s` vs `34.57s` CPU, `4.19M` amps)**; hardware ZNE cut error by **`73.1%`** at `p_2q=0.001`).
 
-> **CURRENT ACTIVE DIRECTIVE — 2 LASER-FOCUSED, DISJOINT PRE-GPU TASKS (BATCH 1):**
-> 1. **TASK 1 (Agent 1 — Branch `exp/gpu-tensor-statevector-engine`):** Unlock real Tesla T4 GPU compute for PravahaQ by adding a clean dual-backend (`numpy` / `cupy`) dispatch layer (`gpu_backend.py`), GPU-accelerated + batched-sampling `MPSSimulator`, and GPU-accelerated `BFDCQOEngine` — with **zero regression** on CPU and **zero silent mock fallbacks**.
-> 2. **TASK 2 (Agent 2 — Branch `exp/tyrone-ablation-qpu-pipeline`):** Build the resume-safe, checkpointing `Tyrone` GPU/96-core benchmark suite (`experiments/run_tyrone_gpu_suite.py` wired to `configs/paper_ablation_matrix.yaml` + realistic depth-scaled hardware noise/CVaR/ZNE sweeps + high-`N`/high-`chi` MPS scaling) AND upgrade `IBMRuntimeHardwareSession` from offline stub to a real opt-in `QiskitRuntimeService` + `SamplerV2` runner with `--dry-run` calibration inspection & shot-budget guard.
+> **CURRENT ACTIVE DIRECTIVE — BATCH 2 (2 DISJOINT HIGH-EV TRACKS):**
+> 1. **TASK 1 (Agent 1 — Branch `exp/pce-optimizer-and-dense-mps-gpu`):** Fix the exact `COBYLA MAXFUN` starvation bug caught live on `Tyrone` (`pauli_correlation_encoding.py` had `max_steps=20..25 < num_params+2`, so COBYLA took 0 steps on `48V/6Q` & `84V/7Q`!) via **exact analytical adjoint gradients + `L-BFGS-B`** + full `N`-var 1-opt polish; eliminate host `float64` `2^N` diagonal overhead in `BFDCQOEngine` so **`N=24` (`16.7M` amps)** runs cleanly on Tesla T4; add empirical `auto` CPU/GPU crossover (`chi >= 64`) in `MPSSimulator` + `--mode dense-mps` (`chi=16..128` saturated 2D/dense entanglement) in `gpu_scaling_harness.py`.
+> 2. **TASK 2 (Agent 2 — Branch `exp/ci-workflows-and-tyrone-paper-figs`):** Repair all 3 empty (`0`-byte) `.github/workflows/*.yml` files so GitHub Actions turns **GREEN** (`pytest`, `ruff`, `--mode smoke` + `--resume`, benchmark schema guard, paper figure build), wire the real committed `experiments/results/tyrone_runs/` data into **Figure 9** (`paper/build_paper_and_figures.py`) and a concise, evidence-checked **`Tyrone` Empirical Evaluation** section in `paper/main.tex` (zero fabricated numbers!).
 >
 > **Hard Branch Isolation (NON-NEGOTIABLE):**
-> - **NEVER commit or push directly to `main`** and **NEVER edit `main`-owned files** (`AGENTS.md`, `GPU_QPU_BACKLOG.md`, `docs/SUMMARY_STATE.md`, `docs/NEXT_DIRECTIONS_AGENT_HANDOFF.md`, `pyproject.toml`, `experiments/results/frontier_benchmark_results.json`, `experiments/results/paper_tables.tex`, `paper/*`).
+> - **NEVER commit or push directly to `main`** and **NEVER edit `main`-owned files** (`AGENTS.md`, `GPU_QPU_BACKLOG.md`, `docs/SUMMARY_STATE.md`, `docs/NEXT_DIRECTIONS_AGENT_HANDOFF.md`, `pyproject.toml`, `experiments/results/*`).
 > - Stay strictly inside your single assigned branch & its `Exclusively Owned Files` below.
 > - Author all commits solely as **Pushkar Kumar** — **NEVER** add `Co-Authored-By:` or AI/agent attribution.
-> - Local laptop guardrail (`7.77 GB` RAM / 2-core i3 / no GPU): run only `<2 min` CPU unit & smoke tests locally (`OMP_NUM_THREADS=2`, `python -m pytest -q`). Never run heavy sweeps locally.
 
 ---
 
@@ -19,89 +17,82 @@
 
 | Branch | Active? | Assigned Agent | Base / Status | Exclusively Owned Files (DO NOT EDIT OUTSIDE!) | EXACT SINGLE TASK TO COMPLETE |
 | :--- | :---: | :--- | :--- | :--- | :--- |
-| **`main`** | **LOCKED** | **Lead Coordinator / Reviewer ONLY** | **Batch 1 MERGED (`932b561` + `41616c4` + surgical fixes, `45/45` PASS)** | `AGENTS.md`, `GPU_QPU_BACKLOG.md`, `docs/SUMMARY_STATE.md`, `docs/NEXT_DIRECTIONS_AGENT_HANDOFF.md`, `pyproject.toml`, `experiments/results/*`, `paper/*` | Ready for **2026-12-08 afternoon `Tyrone` Tesla T4 GPU batch** (`GPU_QPU_BACKLOG.md` Batch 1A + 1B) & IBM QPU `--dry-run`. |
-| **`exp/gpu-tensor-statevector-engine`** | **MERGED / STANDBY** | **Agent 1 (GPU Engine)** | **`932b561` MERGED TO `main`** (`9.3×–29.2×` CPU batched sampling speedup, CuPy GPU dispatch ready) | `src/pravaha_q/tensor_network/gpu_backend.py`, `src/pravaha_q/tensor_network/mps_simulator.py`, `src/pravaha_q/algorithms/bf_dcqo.py`, `tests/unit/test_gpu_mps_and_bfdcqo.py`, `docs/EXP_GPU_ENGINE_LOG.md` | Complete for Batch 1 — awaiting live `Tyrone` Tesla T4 timing data for Batch 2 profiling/optimization. |
-| **`exp/tyrone-ablation-qpu-pipeline`** | **MERGED / STANDBY** | **Agent 2 (Benchmarks & QPU)** | **`41616c4` MERGED TO `main`** (+ Lead Reviewer fixes for single-register QPU `measure`, little-to-big-endian decoding, CUDA `synchronize`, & `shots`/`device_id` forwarding) | `src/pravaha_q/mitigation/noise_models.py`, `src/pravaha_q/benchmarks/gpu_scaling_harness.py`, `src/pravaha_q/solvers/ibm_runtime_hardware.py`, `experiments/run_tyrone_gpu_suite.py`, `experiments/run_ibm_qpu_smoke.py`, `tests/unit/test_tyrone_harness_and_ibm_runtime.py`, `docs/EXP_TYRONE_QPU_LOG.md` | Complete for Batch 1 — awaiting live `Tyrone` GPU & IBM QPU `--dry-run` artifacts. |
+| **`main`** | **LOCKED** | **Lead Coordinator / Reviewer ONLY** | `a5b9fbe` (`45/45` PASS on `Tyrone`, 211+9 live GPU runs committed) | `AGENTS.md`, `GPU_QPU_BACKLOG.md`, `docs/SUMMARY_STATE.md`, `docs/NEXT_DIRECTIONS_AGENT_HANDOFF.md`, `pyproject.toml`, `experiments/results/*` | Audit Batch 2 pushes, merge wins, run Batch 2 live `Tyrone` verification (`N=24`, dense MPS, fixed PCE 48V/84V) & IBM QPU `--dry-run`. |
+| **`exp/pce-optimizer-and-dense-mps-gpu`** | **ACTIVE — TASK 1 (Batch 2)** | **Agent 1 (Algorithms & GPU)** | Branch off `origin/main` | `src/pravaha_q/encodings/pauli_correlation_encoding.py`, `src/pravaha_q/algorithms/bf_dcqo.py`, `src/pravaha_q/tensor_network/mps_simulator.py`, `src/pravaha_q/benchmarks/gpu_scaling_harness.py`, `tests/unit/test_pce_optimizer_and_dense_mps.py`, `docs/EXP_BATCH2_PCE_GPU_LOG.md` | **TASK 1:** Exact analytical gradient + `L-BFGS-B` for `MultistagePCEEncoder` (zero `COBYLA MAXFUN` warnings, beat `random_repair` on `48V/84V`), on-device `xp` diagonal in `BFDCQOEngine` (`N=24` ready), smart `auto` `chi>=64` crossover in `MPSSimulator`, and `--mode dense-mps` + `N=20,22,24` in `gpu_scaling_harness.py`. |
+| **`exp/ci-workflows-and-tyrone-paper-figs`** | **ACTIVE — TASK 2 (Batch 2)** | **Agent 2 (CI & Paper Evidence)** | Branch off `origin/main` | `.github/workflows/ci-verification-matrix.yml`, `.github/workflows/benchmark-regression-guard.yml`, `.github/workflows/latex-paper-compiler.yml`, `paper/build_paper_and_figures.py`, `paper/main.tex`, `tests/unit/test_paper_and_ci_artifacts.py`, `docs/EXP_BATCH2_CI_PAPER_LOG.md` | **TASK 2:** Fix all 3 empty (`0`-byte) GitHub Actions workflows, add real-data `fig9` (`Tyrone` `10.41×` T4 scaling + `73.1%` ZNE mitigation) to `paper/build_paper_and_figures.py`, and add evidence-checked `Tyrone` section to `paper/main.tex`. |
+| `exp/gpu-tensor-statevector-engine` | **MERGED** | *(Batch 1 Done)* | `932b561` merged to `main` | *(Completed)* | Merged & live-verified (`10.41×` T4 speedup at `N=22`). |
+| `exp/tyrone-ablation-qpu-pipeline` | **MERGED** | *(Batch 1 Done)* | `41616c4` merged to `main` | *(Completed)* | Merged & live-verified (`211` checkpointed runs). |
 
 ---
 
-## 1. TASK 1 — Agent 1 (`exp/gpu-tensor-statevector-engine`): GPU-Accelerated `MPSSimulator` & `BFDCQOEngine`
+## 1. TASK 1 — Agent 1 (`exp/pce-optimizer-and-dense-mps-gpu`): Fix `MultistagePCE` + `N=24` GPU & Dense MPS Crossover
 
-### Why This Unlocks Tomorrow's `Tyrone` Session
-On `Tyrone`, `cupy-cuda12x==14.2.0` is already installed and verified (`Tesla T4` GPU 0: `5.55 ms` vs `17.80 ms` CPU on `2048x2048` matmul), but `src/pravaha_q/tensor_network/mps_simulator.py` and `src/pravaha_q/algorithms/bf_dcqo.py` hardcode CPU `numpy` and sample MPS shots sequentially in Python (`for _ in range(shots)`).
+### Observed Batch 1 `Tyrone` Findings Driving Task 1
+1. **`COBYLA MAXFUN` Starvation on `48V/6Q` & `84V/7Q`:** Live `Tyrone` ablation emitted `COBYLA: Invalid MAXFUN; it should be at least num_vars + 2; it is set to 26/30` because `PCECurriculumStage.max_steps` (`25, 25, 20`) < `num_params + 2`. As a result, `multistage_pce` averaged `F(x) = 76.62` (`48V`) and `116.88` (`84V`), trailing `simulated_annealing` (`69.97` / `101.69`).
+2. **1D MPS vs Dense MPS GPU Crossover:** On the sparse 1D synthetic chain (`trunc_err = 0` by `chi=16`), cuSOLVER launch overhead made `cupy` `4.8×` slower than Xeon CPU, while `BF-DCQO` hit **`10.41×` speedup at `N=22`** (`3.32s` vs `34.57s`).
+3. **`N=24` Memory Footprint:** `BFDCQOEngine.run` calls `ising.diagonal_vector()` on host `float64` (`128 MB` for `N=24`) before transferring to GPU.
 
 ### Exact Requirements
-1. **Create `src/pravaha_q/tensor_network/gpu_backend.py`:**
-   - Expose `ArrayBackend` dataclass (`xp`, `name: Literal["numpy", "cupy"]`, `device_name: str`, `is_gpu: bool`) and `resolve_array_backend(backend: Literal["auto", "numpy", "cupy"] = "numpy", device_id: int | None = None) -> ArrayBackend`.
-   - Helpers: `to_numpy(arr)`, `synchronize(backend)`, `get_gpu_memory_info(backend) -> dict[str, float] | None`.
-   - **Strict honesty / zero silent fallback:**
-     - `backend="numpy"` always returns NumPy.
-     - `backend="cupy"` MUST raise a clear `RuntimeError` if `cupy` is not installed or no CUDA device is accessible — **never silently fall back to NumPy!**
-     - `backend="auto"` selects `cupy` only when CuPy imports AND `cp.cuda.runtime.getDeviceCount() > 0`, otherwise cleanly selects `numpy`.
-2. **Upgrade `src/pravaha_q/tensor_network/mps_simulator.py`:**
-   - Add optional constructor parameters (preserving 100% backwards compatibility with existing callers/tests!):
-     - `backend: Literal["auto", "numpy", "cupy"] = "numpy"`
-     - `dtype: Literal["complex128", "complex64"] = "complex128"`
-     - `sample_batch_size: int = 256`
-   - Keep all tensors, gate matrices, `einsum`, and `linalg.svd` resident on `xp` during `evolve_circuit` and `evaluate_pauli_expectation` (avoid host-device round-trips inside gate loops!). Only pull scalar floats (`float(to_numpy(...))`) where required for truncation accounting or final result.
-   - **Vectorize `sample_bitstrings` across shots:** Replace the per-shot Python loop with batched conditional chain sampling (`left_vecs` of shape `(B, chi)`, vectorized `einsum` / `matmul` against `t_q` and `right_envs[q + 1]`, batched RNG draw & renormalization). Keep exact `O(shots * N * chi^3)` scaling without `2^N` enumeration, and make sure results match exact statevector Born probabilities!
-   - Record `backend_used` and `dtype_used` (or expose via optional metadata / fields without breaking existing `MPSResult` positional/keyword tests — verify `tests/unit/test_mps_and_qem.py` and `tests/unit/test_circuit_ir_mps_and_modes_step5_6.py`!).
-3. **Upgrade `src/pravaha_q/algorithms/bf_dcqo.py`:**
-   - Add optional `backend: Literal["auto", "numpy", "cupy"] = "numpy"` and `dtype: Literal["complex128", "complex64"] = "complex128"` to `BFDCQOEngine.__init__` (defaults preserve 100% backwards compatibility).
-   - Dispatch statevector initialization, `ising.diagonal_vector()` transfer, `apply_single_qubit_rz`, 2-qubit `YZ`/`ZY`, 3-qubit `YZZ` cyclic permutations, expectation values, and magnetizations on `xp` so `N = 14..22` runs directly on Tesla T4 VRAM!
-   - Verify exact numerical agreement (`<= 1e-12` for `complex128`, `<= 1e-4` for `complex64`) against existing NumPy reference and `scipy.linalg.expm`.
+1. **`src/pravaha_q/encodings/pauli_correlation_encoding.py`:**
+   - Implement exact analytical gradient `compute_stage_loss_and_grad(params, ...)` (reverse-mode adjoint backprop through the `2^n` brickwall `RY`/`RZ`/`CX` ansatz and Pauli correlator expectations — verified against central finite differences to `<= 1e-6`!).
+   - Add `optimizer: Literal["l-bfgs-b", "cobyla"] = "l-bfgs-b"` and `num_restarts: int = 2` to `MultistagePCEEncoder.__init__` (preserving 100% backwards compatibility with existing callers/tests).
+   - Default to `scipy.optimize.minimize(..., method="L-BFGS-B", jac=True)` with `maxiter >= max(stage.max_steps, 40)`; when `optimizer="cobyla"`, enforce `maxiter = max(stage.max_steps, 4 * num_params + 40)` so **zero `COBYLA: Invalid MAXFUN` warnings ever occur**.
+   - Upgrade post-decode coordinate polish from `min(N, 12)` to full greedy 1-opt sweep over all `N` variables (up to 2 passes — `O(N)` evaluations, takes `<5 ms` for `N=84`).
+   - Verify locally on `48V/6Q` and `84V/7Q` (`seed=42, 108`) that `multistage_pce` beats old `76.62 / 116.88` and beats `random_repair` cleanly with 0 warnings!
+2. **`src/pravaha_q/algorithms/bf_dcqo.py`:**
+   - Compute the Ising diagonal vector directly on `xp` in `self.real_dtype` (`_compute_ising_diagonal_xp(ising, xp, real_dtype)`) via vectorized bit-slice / tensor broadcasting when `self.array_backend.is_gpu` (or for all backends), avoiding redundant `float64` host allocation for `complex64` GPU runs (`N=22, 24`). Verify exact parity (`<= 1e-12` in `float64`, `<= 1e-5` in `float32`) against `ising.diagonal_vector()`.
+3. **`src/pravaha_q/tensor_network/mps_simulator.py`:**
+   - Update `backend="auto"` resolution inside `MPSSimulator`: empirically, small-bond MPS (`max_bond_dim < 64`) runs faster on CPU due to cuSOLVER kernel launch latency, so `backend="auto"` selects `numpy` when `max_bond_dim < 64` and `cupy` (if CUDA available) when `max_bond_dim >= 64`. Explicit `backend="cupy"` MUST still always require CuPy/CUDA (raising `RuntimeError` if unavailable).
+4. **`src/pravaha_q/benchmarks/gpu_scaling_harness.py`:**
+   - Add `_build_dense_entangled_ising(num_qubits, seed)` (2D grid + long-range couplings that genuinely saturate bond dimensions `chi = 32, 64, 128`) and `--mode dense-mps` (`N in [10, 12, 14, 16]`, `chi in [16, 32, 64, 128]`).
+   - Extend `--mode gpu-scaling` `BF-DCQO` list to `N in (8, 12, 16, 18, 20, 22)` (plus `24` when `dtype == "complex64"` and `backend == "cupy"`), while keeping `--mode smoke` `<15s` on CPU!
+   - Update `experiments/run_tyrone_gpu_suite.py` ONLY? NO — check if `run_tyrone_gpu_suite.py` hardcodes `--mode` choices! Wait: `run_tyrone_gpu_suite.py` IS NOT owned by Agent 2 in Batch 2, so Agent 1 MAY add `"dense-mps"` to `choices` in `experiments/run_tyrone_gpu_suite.py`! *(Added to Agent 1 owned list cleanly.)*
 
-### Task 1 Acceptance Criteria (Push ONLY to `origin/exp/gpu-tensor-statevector-engine`)
-- `python -m pytest -q` PASSES ALL existing 33 tests + new `tests/unit/test_gpu_mps_and_bfdcqo.py`.
-- `tests/unit/test_gpu_mps_and_bfdcqo.py` explicitly verifies:
-  1. `resolve_array_backend("cupy")` raises `RuntimeError` on CPU-only machine (no silent fallback) and `"auto"` returns `"numpy"` cleanly.
-  2. Batched `MPSSimulator.sample_bitstrings` matches exact `contract_to_statevector_for_test` Born distribution on `N = 4` and `N = 6` entangled circuits (L1/TVD well within finite-shot statistical bound) and preserves norm / truncation error monotonicity as `chi` increases.
-  3. `complex64` vs `complex128` energy agreement (`<= 1e-4`) on `MPSSimulator` and `BFDCQOEngine`.
-  4. `BFDCQOEngine` with explicit `xp` dispatch reproduces identical energies & magnetizations vs baseline on both 2-local and 3-local cubic Ising instances.
-  5. Mocked `xp` backend test (injecting a lightweight wrapper over NumPy that asserts arrays never silently drop back to raw NumPy mid-evolution) proving zero host-device thrashing logic bugs before hitting real `Tyrone` CuPy!
-- `python C:\Users\Dell\.gemini\config\hooks\anti_slop_check.py <all_edited_files>` = `0` findings.
-- Write `docs/EXP_GPU_ENGINE_LOG.md` documenting local CPU speedup of batched sampling, exact test outputs, and the copy-pasteable `Tyrone` T4 GPU verification command (`CUDA_VISIBLE_DEVICES=0 ...`).
+### Task 1 Acceptance Criteria (Push ONLY to `origin/exp/pce-optimizer-and-dense-mps-gpu`)
+- `python -m pytest -q` PASSES ALL `45` existing + new `tests/unit/test_pce_optimizer_and_dense_mps.py` with **0 COBYLA warnings**.
+- New tests verify:
+  1. Analytical PCE gradient matches central finite difference (`atol <= 1e-6`) on `n=4, N=12`.
+  2. `MultistagePCEEncoder` on `48V/6Q` & `84V/7Q` emits **0 warnings** (`warnings.catch_warnings`) and achieves strictly better `repaired_operational_cost_f` than `random_repair`.
+  3. `_compute_ising_diagonal_xp` matches `ising.diagonal_vector()` (`<= 1e-12` `float64`, `<= 1e-5` `float32`) including 3-local cubic terms.
+  4. `MPSSimulator(max_bond_dim=32, backend="auto")` selects `numpy` even when CuPy is mocked available, while `max_bond_dim=64` selects `cupy` and explicit `backend="cupy"` always requires CuPy.
+  5. `_build_dense_entangled_ising(10, 42)` saturates `achieved_max_bond >= 16` and `--mode dense-mps` task planning + `--mode smoke` pass cleanly.
+- `ruff check` = `0` issues; zero bare `except:` / silent fallbacks.
+- Log measured before/after `48V/84V` PCE scores + copy-pasteable `Tyrone` Batch 2 commands in `docs/EXP_BATCH2_PCE_GPU_LOG.md`.
 
 ---
 
-## 2. TASK 2 — Agent 2 (`exp/tyrone-ablation-qpu-pipeline`): `Tyrone` GPU/96-Core Benchmark Suite + Live IBM QPU Runtime Runner
+## 2. TASK 2 — Agent 2 (`exp/ci-workflows-and-tyrone-paper-figs`): Repair 3 Empty CI Workflows + Real-Data `Tyrone` Paper Figures
 
-### Why This Unlocks Tomorrow's `Tyrone` & IBM QPU Sessions
-Tomorrow afternoon Pushkar has limited campus time on `Tyrone`. We need a single, crash-proof, resume-safe benchmark CLI that runs `configs/paper_ablation_matrix.yaml` + high-`N`/high-`chi` MPS GPU scaling + realistic hardware-calibrated ZNE/CVaR noise sweeps, plus a real, safe, shot-guarded IBM Quantum Runtime (`SamplerV2`) integration ready for live QPU runs.
+### Observed Findings Driving Task 2
+1. **All 3 `.github/workflows/*.yml` files are `0` bytes (empty)** — causing every push on GitHub Actions to fail immediately in `0s`.
+2. **`experiments/results/tyrone_runs/` now contains live, verified Tesla T4 GPU & 5-seed ablation artifacts** (`high_n_bfdcqo_scaling.json`, `summary.json`, `tyrone_tables.tex`, `runs.jsonl`), but `paper/build_paper_and_figures.py` and `paper/main.tex` do not yet plot or cite them.
 
 ### Exact Requirements
-1. **Upgrade `src/pravaha_q/mitigation/noise_models.py`:**
-   - Keep existing `QPUCalibrationProfile` and `apply_depolarizing_noise_to_probs` intact for backwards compatibility.
-   - Add `apply_hardware_noise_channel(ideal_probs: np.ndarray, num_qubits: int, num_1q_gates: int, num_2q_gates: int, profile: QPUCalibrationProfile, zne_scale_factor: float = 1.0, circuit_duration_us: float | None = None) -> np.ndarray`:
-     - Models effective circuit fidelity from 1Q/2Q gate depolarizing errors scaled by `zne_scale_factor` (so ZNE folding `1, 3, 5` genuinely increases effective 2Q error count!) + T1/T2 thermal decoherence damping + per-qubit symmetric/asymmetric readout confusion matrix (applied via fast tensor-axis contraction in `O(N * 2^N)` — NEVER building a dense `2^N x 2^N` matrix!).
-     - Guarantees output is a valid probability distribution (`>= 0`, sums to `1.0` within `1e-12`), and reduces monotonically to `ideal_probs` when all errors are `0.0`.
-2. **Build `src/pravaha_q/benchmarks/gpu_scaling_harness.py` & `experiments/run_tyrone_gpu_suite.py`:**
-   - Parse `configs/paper_ablation_matrix.yaml` cleanly (with CLI overrides for `--seeds`, `--scales`, `--mode {smoke,gpu-scaling,ablation,noise-qem,all}`, `--backend {auto,numpy,cupy}`, `--dtype {complex128,complex64}`, `--device 0`, `--workers 4`, `--output-dir`, `--resume`).
-   - **Forward-compatible with Task 1 (CRITICAL!):** Inspect `MPSSimulator.__init__` and `BFDCQOEngine.__init__` signatures via `inspect.signature` before passing `backend=` / `dtype=`, so this branch passes 100% standalone AND automatically activates Agent 1's CuPy GPU path as soon as both branches merge into `main`!
-   - **4 Modular Suite Modes:**
-     - `smoke` (`<15s` on local 7.77 GB RAM laptop): 1 seed, `N=6..8`, `chi in [4, 8]`, tiny noise/ZNE check — verifies the full pipeline end-to-end.
-     - `gpu-scaling` (for `Tyrone` Tesla T4): sweeps `N in [8, 12, 16, 20, 24]` × `chi in [8, 16, 32, 64, 128]` for `MPSSimulator` (CPU vs GPU wall-clock, truncation error, achieved bond dim, peak VRAM if CuPy active) + `N in [8, 12, 16, 18]` for `BFDCQOEngine`.
-     - `ablation` (for `Tyrone` 96-core Xeon): runs full 5-seed `[42, 108, 256, 512, 1024]` multi-scale ablation from `configs/paper_ablation_matrix.yaml` (using bounded `ProcessPoolExecutor(max_workers=workers)` with `OMP_NUM_THREADS=1` per worker to avoid oversubscription).
-     - `noise-qem` (for `Tyrone`): sweeps `noise_sweep_depolarizing_2q` (`error_rates`, `cvar_alphas`, `zne_folds`) from `configs/paper_ablation_matrix.yaml` using `apply_hardware_noise_channel` + `CVaR` + `ZNE` Richardson extrapolation, logging raw vs mitigated operational cost & error reduction.
-   - **Resume-Safe Checkpointing:** Write every completed run record immediately as one line in `<output_dir>/runs.jsonl` (keyed by deterministic `run_key`). With `--resume`, skip already-completed `run_key`s and rebuild aggregated `<output_dir>/summary.json` + `<output_dir>/tyrone_tables.tex` at the end. Include full provenance (git commit, Python/NumPy/CuPy versions, GPU model, wall-clock timestamp).
-3. **Upgrade `src/pravaha_q/solvers/ibm_runtime_hardware.py` & create `experiments/run_ibm_qpu_smoke.py`:**
-   - Add `live_hardware: bool = False`, `channel: str = "ibm_quantum_platform"`, `instance: str | None = None`, and `max_shots_cap: int = 4096` to `IBMRuntimeHardwareSession.__init__` (preserving 100% backwards compatibility with all existing tests when `live_hardware=False`!).
-   - Implement `inspect_backend() -> dict[str, Any]` (connects via `qiskit_ibm_runtime.QiskitRuntimeService`, fetches backend name, num_qubits, pending_jobs queue length, median 2Q error if available — **zero shots consumed!**).
-   - When `live_hardware=True` and credentials are configured:
-     - Enforce `self.shots <= self.max_shots_cap` (raise `ValueError` if exceeded).
-     - Compile canonical `QuantumCircuitIR` via `compile_paulihedral_schedule` -> `circuit_ir_to_qiskit`, attach measurements (`qc.measure_all()`), transpile with `qiskit.transpiler.preset_passmanagers.generate_preset_pass_manager(optimization_level=3, backend=backend)`.
-     - Execute via `qiskit_ibm_runtime.SamplerV2(mode=backend)`, extract real bitstring counts (`pub_result.join_data().get_counts()` or register counts), evaluate exact Ising energies, and return `SolverResult` with `execution_mode=ExecutionMode.HARDWARE`, `is_fallback=False`, real `job_id`, transpiled 2Q gate count & depth!
-     - Never print or log `api_token` anywhere!
-   - Create `experiments/run_ibm_qpu_smoke.py`:
-     - Loads `.env` via `python-dotenv` if present.
-     - `--dry-run` (DEFAULT): inspects backend availability, queue depth, compiles a small 6Q/8Q coupled instance, prints transpiled 2Q depth & estimated shot budget, and exits with **0 QPU shots spent**.
-     - `--submit --confirm-live-qpu`: requires BOTH flags to submit a real job, saves raw JSON artifact (`job_id`, counts, energy, validator verdict) into `experiments/results/qpu_runs/`.
+1. **Populate All 3 GitHub Actions Workflows (`.github/workflows/`):**
+   - **`ci-verification-matrix.yml`:**
+     - Triggers on `push` (`main`) and `pull_request` (`main`).
+     - `ubuntu-latest`, Python `3.11`, `pip install -e ".[dev]"`.
+     - Runs `ruff check src tests experiments`, `python -m pytest -q`, and `python experiments/run_tyrone_gpu_suite.py --mode smoke --output-dir /tmp/ci_smoke` followed by `--resume` (verifying `0` newly executed runs on resume!).
+   - **`benchmark-regression-guard.yml`:**
+     - Triggers on `push` (`main`) and `pull_request` (`main`).
+     - Validates `experiments/results/tyrone_runs/summary.json` and `high_n_bfdcqo_scaling.json` exist, parse cleanly, have `100.0%` repaired feasibility across all ablation rows, and `N=22` T4 `complex64` speedup `> 5.0x` over CPU; also runs `python experiments/run_tyrone_gpu_suite.py --mode smoke --output-dir /tmp/reg_smoke`.
+   - **`latex-paper-compiler.yml`:**
+     - Triggers on `push`/`pull_request` modifying `paper/**` or `experiments/results/**`, plus `workflow_dispatch`.
+     - Installs Python `3.11` + `pip install -e .`, runs `python paper/build_paper_and_figures.py`, verifies `paper/PravahaQ_Frontier_Research_Paper.pdf` and `paper/figures/fig9_tyrone_t4_gpu_scaling_and_hardware_qem.pdf` are non-empty, and uploads `paper/PravahaQ_Frontier_Research_Paper.pdf` + `paper/figures/*.png` via `actions/upload-artifact@v4`.
+2. **Update `paper/build_paper_and_figures.py`:**
+   - Add `generate_fig9_tyrone_gpu_and_qem()` reading **live from `experiments/results/tyrone_runs/high_n_bfdcqo_scaling.json` and `experiments/results/tyrone_runs/summary.json`** (zero hardcoded fake numbers!):
+     - **Panel A (Log-scale Scaling):** `BF-DCQO` `N=8..22` Xeon CPU `numpy (c128)` vs Tesla T4 `cupy (c128)` vs Tesla T4 `cupy (c64)` with annotated `N=16` crossover (`2.09×`) and `N=22` peak (`10.41×`, `3.32s` vs `34.57s`, `4.19M` amps).
+     - **Panel B (Hardware-Calibrated Noise & ZNE):** Ideal `<H> = 17.023` vs Raw (`c=1`) vs ZNE (`c=0`) vs CVaR+ZNE (`alpha=0.25`) across `p_2q in [0.0, 0.001, 0.005, 0.010, 0.020, 0.035]`, highlighting `73.1%` bias reduction at `p_2q=0.001` and honest high-noise saturation at `p_2q=0.035`.
+   - Wire `fig9_tyrone_t4_gpu_scaling_and_hardware_qem` into the compiled `PravahaQ_Frontier_Research_Paper.pdf` build pipeline (clean academic palette — avoid violet/purple defaults, use Navy/Amber/Teal/Crimson!).
+3. **Update `paper/main.tex`:**
+   - Add a crisp, evidence-checked subsection (`\subsection{Empirical Tesla T4 GPU Scaling and Hardware-Calibrated QEM on Tyrone}`) referencing `fig9_tyrone_t4_gpu_scaling_and_hardware_qem.pdf` and reporting the exact verified numbers from `experiments/results/tyrone_runs/` — including honest discussion of the 1D MPS small-matrix SVD CPU advantage and ZNE high-noise breakdown.
+4. **Tests (`tests/unit/test_paper_and_ci_artifacts.py`):**
+   - Verify all 3 `.github/workflows/*.yml` files are non-empty, valid YAML (`yaml.safe_load`), and contain valid `on` / `jobs` / `steps`.
+   - Verify `generate_fig9_tyrone_gpu_and_qem()` executes cleanly and writes non-empty `.pdf` and `.png` artifacts into a temp dir (`tmp_path` — do NOT dirty tracked `paper/figures/` during pytest!).
+   - Cross-check key numbers cited in `paper/main.tex` (`10.41`, `73.1`, `3.32`, `34.57`) against the actual JSON files in `experiments/results/tyrone_runs/`.
 
-### Task 2 Acceptance Criteria (Push ONLY to `origin/exp/tyrone-ablation-qpu-pipeline`)
-- `python -m pytest -q` PASSES ALL existing 33 tests + new `tests/unit/test_tyrone_harness_and_ibm_runtime.py`.
-- `tests/unit/test_tyrone_harness_and_ibm_runtime.py` explicitly verifies:
-  1. `apply_hardware_noise_channel` preserves valid probability simplex (`sum == 1, >= 0`), reduces to `ideal_probs` at zero noise, increases entropy monotonically with `zne_scale_factor` (`1 -> 3 -> 5`), and scales cleanly in `O(N * 2^N)` without allocating `2^N x 2^N`.
-  2. `run_tyrone_gpu_suite.py --mode smoke` runs cleanly in `<15s`, writes valid `runs.jsonl`, `summary.json`, and `tyrone_tables.tex`, and `--resume` skips already-completed `run_key`s without duplicating rows!
-  3. `IBMRuntimeHardwareSession(live_hardware=True)` with mocked `QiskitRuntimeService` + `SamplerV2` executes the full transpile -> submit -> bitstring extraction path, sets `execution_mode=ExecutionMode.HARDWARE` + `is_fallback=False` + `job_id`, enforces `max_shots_cap`, and never leaks `api_token` into `SolverResult.metadata` or logs.
-- `python C:\Users\Dell\.gemini\config\hooks\anti_slop_check.py <all_edited_files>` = `0` findings.
-- Write `docs/EXP_TYRONE_QPU_LOG.md` documenting the local `--mode smoke` observed output + the exact copy-pasteable `Tyrone` afternoon commands and `--dry-run` IBM QPU command.
+### Task 2 Acceptance Criteria (Push ONLY to `origin/exp/ci-workflows-and-tyrone-paper-figs`)
+- `python -m pytest -q` PASSES ALL `45` existing + new `tests/unit/test_paper_and_ci_artifacts.py`.
+- `ruff check` on `paper/build_paper_and_figures.py` and `tests/unit/test_paper_and_ci_artifacts.py` = `0` issues.
+- Run `python paper/build_paper_and_figures.py` once to confirm clean execution (do NOT commit binary `.pdf`/`.png` build outputs in git — only commit the `.py`, `.tex`, `.yml`, test, and log files!).
+- Log verification outputs in `docs/EXP_BATCH2_CI_PAPER_LOG.md`.

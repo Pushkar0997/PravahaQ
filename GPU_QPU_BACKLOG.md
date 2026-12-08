@@ -11,8 +11,8 @@
 
 ## Pending GPU Queue (`Tyrone` — 4× Tesla T4, 96-core Xeon, 446 GiB RAM)
 
-- [ ] **Batch 3 — `N=26` (`67.1M`-amp) `BF-DCQO complex64` & Multi-GPU Parallel `dense-mps` (`chi=128..256`)**
-  - **Goal:** Push `BFDCQOEngine` (`complex64`) from verified `N=24` (`6.46s`, `1.36 GiB` VRAM) to `N=26` (`~5.4 GiB` VRAM on T4), and optionally run `chi=256` dense-MPS on T4 GPU 0.
+- [ ] **Batch 3 — Optional `N=27` (`134.2M`-amp) `BF-DCQO complex64` & `chi=256` Dense-MPS Stretch**
+  - **Goal:** `N=26` (`67.11M` amps) already succeeded in `29.76s` (`4.25 GiB` VRAM pool); next optional stretch is `N=27` (`~8.5 GiB` VRAM on a free T4) or `chi=256` dense-MPS.
   - **Target:** `Tyrone` (Tesla T4 GPU 0).
 
 ---
@@ -29,6 +29,8 @@
 ---
 
 ## Completed Runs
+- **[x] 2026-12-08 — `N=26` (`67,108,864` Amplitudes!) `BF-DCQO complex64` Stretch Run on `Tyrone` Tesla T4 GPU 0** (`main @ 24ac4ee`, saved in `experiments/results/tyrone_runs_batch2/bfdcqo_n26_gpu.json`)
+  - **Result:** Completed 3 BF-DCQO iterations + 1,024 shots on a **67.11M-state Hilbert space** in **`29,757.58 ms` (`29.76s`)** using only **`4,352.0 MiB` (`4.25 GiB`)** CuPy VRAM pool (`<H> = -12.5037`, `best = -19.2259`).
 - **[x] 2026-12-08 — Live Batch 2A + Batch 2B on `Tyrone` (`Tesla T4` GPU 0 + 16 Xeon cores)** (`main @ 314a9d4`, saved in `experiments/results/tyrone_runs_batch2/`)
   - **Tests:** `55 passed, 1 warning in 12.16s` on `Tyrone` (`0` COBYLA warnings).
   - **On-Device `xp` Diagonal `BF-DCQO` (`bfdcqo_n24_gpu.json`):**

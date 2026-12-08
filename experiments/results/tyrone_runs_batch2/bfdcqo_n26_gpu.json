@@ -1,0 +1,18 @@
+{
+  "timestamp_utc": "2026-12-08T07:40:07.168051+00:00",
+  "gpu_model": "Tesla T4",
+  "note": "Batch 3 stretch run: 26-qubit (67.11M-amplitude) BF-DCQO complex64 on Tesla T4 GPU 0.",
+  "results": [
+    {
+      "num_qubits": 26,
+      "statevector_dim": 67108864,
+      "backend": "cupy",
+      "dtype": "complex64",
+      "elapsed_ms": 29757.58,
+      "expectation_energy": -12.503662,
+      "best_energy": -19.2259,
+      "pool_total_mb": 4352.02,
+      "device_used_mb": 7318.56
+    }
+  ]
+}

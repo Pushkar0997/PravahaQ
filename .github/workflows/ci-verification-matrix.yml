@@ -1,0 +1,43 @@
+name: CI Verification Matrix
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Python 3.11 Unit, Integration & Smoke Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run unit, integration, and property test suite
+        run: python -m pytest -q
+
+      - name: Verify Tyrone benchmark suite smoke mode and resume idempotency
+        run: |
+          python experiments/run_tyrone_gpu_suite.py --mode smoke --output-dir /tmp/ci_smoke
+          python experiments/run_tyrone_gpu_suite.py --mode smoke --output-dir /tmp/ci_smoke --resume
+          python -c "import json, pathlib; s = json.loads(pathlib.Path('/tmp/ci_smoke/summary.json').read_text()); assert s['execution_stats']['newly_executed_runs'] == 0, s['execution_stats']; assert s['execution_stats']['skipped_resumed_runs'] >= 14, s['execution_stats']; print('Resume idempotency verified:', s['execution_stats'])"

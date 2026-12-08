@@ -47,7 +47,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--mode",
-        choices=("smoke", "gpu-scaling", "ablation", "noise-qem", "all"),
+        choices=("smoke", "gpu-scaling", "dense-mps", "ablation", "noise-qem", "all"),
         default="smoke",
         help="Benchmark suite mode (default: smoke).",
     )

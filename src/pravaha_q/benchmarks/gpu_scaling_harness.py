@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import math
 import os
 import platform
 import socket
@@ -281,6 +282,44 @@ def _build_synthetic_ising(num_qubits: int, seed: int) -> IsingSpinGlass:
     )
 
 
+def _build_dense_entangled_ising(num_qubits: int, seed: int) -> IsingSpinGlass:
+    """
+    Build a 2D-grid + long-range entangled Ising instance whose circuits genuinely
+    saturate MPS bond dimensions chi = 16, 32, 64, 128 across bipartitions.
+    """
+    rng = np.random.default_rng(seed + 4099 * num_qubits)
+    h_linear = {i: round(float(rng.uniform(-1.0, 1.0)), 4) for i in range(num_qubits)}
+    j_quad: dict[tuple[int, int], float] = {}
+
+    def _add_edge(u: int, v: int, lo: float, hi: float) -> None:
+        a, b = (u, v) if u < v else (v, u)
+        if a != b and (a, b) not in j_quad:
+            j_quad[(a, b)] = round(float(rng.uniform(lo, hi)), 4)
+
+    cols = max(2, math.isqrt(num_qubits))
+    for i in range(num_qubits):
+        r, c = divmod(i, cols)
+        if c + 1 < cols and i + 1 < num_qubits:
+            _add_edge(i, i + 1, -1.2, 1.2)
+        if i + cols < num_qubits:
+            _add_edge(i, i + cols, -1.2, 1.2)
+        if c + 1 < cols and i + cols + 1 < num_qubits:
+            _add_edge(i, i + cols + 1, -0.9, 0.9)
+
+    half = max(num_qubits // 2, 1)
+    third = max(num_qubits // 3, 2)
+    for i in range(half):
+        _add_edge(i, (i + half) % num_qubits, -1.0, 1.0)
+        _add_edge(i, (i + third) % num_qubits, -0.8, 0.8)
+
+    return IsingSpinGlass(
+        num_qubits=num_qubits,
+        constant_offset=0.0,
+        h_linear=h_linear,
+        j_quadratic=j_quad,
+    )
+
+
 def load_completed_run_keys(runs_jsonl: Path) -> set[str]:
     """Load already-completed deterministic `run_key` values from `runs.jsonl`."""
     keys: set[str] = set()
@@ -338,7 +377,12 @@ def _execute_mps_scaling_task(task: dict[str, Any]) -> dict[str, Any]:
     dtype = str(task["dtype"])
     device = int(task["device"])
 
-    ising = _build_synthetic_ising(n, seed)
+    topology = str(task.get("topology", "chain_1d"))
+    ising = (
+        _build_dense_entangled_ising(n, seed)
+        if topology == "dense"
+        else _build_synthetic_ising(n, seed)
+    )
     ir = cancel_algebraic_gates(build_bf_dcqo_circuit_ir(ising))
     sim, active_backend = build_mps_simulator(
         max_bond_dim=chi,
@@ -370,7 +414,8 @@ def _execute_mps_scaling_task(task: dict[str, Any]) -> dict[str, Any]:
     return {
         "run_key": task["run_key"],
         "section": "gpu_scaling",
-        "engine": "mps_simulator",
+        "engine": "mps_dense" if topology == "dense" else "mps_simulator",
+        "topology": topology,
         "num_qubits": n,
         "max_bond_dim": chi,
         "achieved_max_bond": achieved_bond,
@@ -774,7 +819,10 @@ def _build_task_plan(
                         "device": cfg.device,
                     }
                 )
-        for n in (8, 12, 16, 18):
+        bf_ns = [8, 12, 16, 18, 20, 22]
+        if cfg.dtype == "complex64" and cfg.backend == "cupy":
+            bf_ns.append(24)
+        for n in bf_ns:
             plan["gpu_scaling"].append(
                 {
                     "run_key": (
@@ -791,6 +839,29 @@ def _build_task_plan(
                     "device": cfg.device,
                 }
             )
+
+    if cfg.mode == "dense-mps":
+        scale_seed = seeds[0]
+        for n in (10, 12, 14, 16):
+            for chi in (16, 32, 64, 128):
+                plan["gpu_scaling"].append(
+                    {
+                        "run_key": (
+                            f"dense_mps::mps::N={n}::chi={chi}"
+                            f"::backend={cfg.backend}::dtype={cfg.dtype}::seed={scale_seed}"
+                        ),
+                        "kind": "mps",
+                        "topology": "dense",
+                        "num_qubits": n,
+                        "max_bond_dim": chi,
+                        "shots": 512,
+                        "seed": scale_seed,
+                        "backend": cfg.backend,
+                        "dtype": cfg.dtype,
+                        "device": cfg.device,
+                    }
+                )
+        return plan
 
     if cfg.mode in ("ablation", "all"):
         for scale in scales:

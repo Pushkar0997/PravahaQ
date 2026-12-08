@@ -107,6 +107,9 @@ class MPSResult:
     dtype_used: str = "complex128"
 
 
+AUTO_GPU_BOND_DIM_THRESHOLD = 64
+
+
 class MPSSimulator:
     """Genuine 1D Matrix Product State (MPS) simulator with SVD truncation and batched chain sampling."""
 
@@ -129,11 +132,13 @@ class MPSSimulator:
         self.shots = shots
         self.seed = seed
         self.sample_batch_size = int(sample_batch_size)
-        self.array_backend = (
-            array_backend
-            if array_backend is not None
-            else resolve_array_backend(backend=backend, device_id=device_id)
-        )
+        if array_backend is not None:
+            self.array_backend = array_backend
+        elif backend == "auto" and self.max_bond_dim < AUTO_GPU_BOND_DIM_THRESHOLD:
+            # Empirical Tyrone crossover: small-bond SVD (<64) is faster on CPU due to cuSOLVER launch overhead.
+            self.array_backend = resolve_array_backend(backend="numpy", device_id=None)
+        else:
+            self.array_backend = resolve_array_backend(backend=backend, device_id=device_id)
         self.xp = self.array_backend.xp
         self.backend_name = self.array_backend.name
         self.dtype_name = dtype

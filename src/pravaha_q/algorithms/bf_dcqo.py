@@ -102,8 +102,7 @@ class BFDCQOEngine:
         """Execute the iterative BF-DCQO loop on an IsingSpinGlass."""
         xp = self.xp
         n = ising.num_qubits
-        diag_cost_np = ising.diagonal_vector()
-        diag_cost = xp.asarray(diag_cost_np, dtype=self.real_dtype)
+        diag_cost = _compute_ising_diagonal_xp(ising, xp, self.real_dtype)
         scale = max(ising.spectral_scale, 1e-9)
         norm_diag = (diag_cost - float(ising.constant_offset)) / float(scale)
 
@@ -273,6 +272,43 @@ class BFDCQOEngine:
             psi = apply_single_qubit_rx(psi, i, -2.0 * mixer_beta)
 
         return psi.reshape(-1)
+
+
+
+
+def _compute_ising_diagonal_xp(
+    ising: IsingSpinGlass,
+    xp: Any,
+    real_dtype: Any,
+) -> Any:
+    """
+    Compute the 2^N Ising energy diagonal directly on `xp` in `real_dtype` via
+    tensor-axis broadcasting, avoiding redundant host float64 allocations for
+    high-N (N=22..24) complex64 GPU runs.
+    """
+    n = ising.num_qubits
+    diag = xp.full((2,) * n, float(ising.constant_offset), dtype=real_dtype)
+    z_1d = xp.asarray([1.0, -1.0], dtype=real_dtype)
+
+    z_axes: list[Any] = []
+    for q in range(n):
+        shape = [1] * n
+        shape[q] = 2
+        z_axes.append(z_1d.reshape(shape))
+
+    for i, h_val in ising.h_linear.items():
+        if h_val != 0.0:
+            diag = diag + float(h_val) * z_axes[i]
+
+    for (i, j), j_val in ising.j_quadratic.items():
+        if j_val != 0.0:
+            diag = diag + float(j_val) * (z_axes[i] * z_axes[j])
+
+    for (i, j, k), k_val in ising.k_cubic.items():
+        if k_val != 0.0:
+            diag = diag + float(k_val) * (z_axes[i] * z_axes[j] * z_axes[k])
+
+    return diag.reshape(-1)
 
 
 # --- Verified Tensor-Axis Gate Primitives (NumPy / CuPy Resident) ---

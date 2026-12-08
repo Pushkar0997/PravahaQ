@@ -166,13 +166,23 @@ class IBMRuntimeHardwareSession:
             kwargs["instance"] = self.instance
         return QiskitRuntimeService(**kwargs)
 
-    def inspect_backend(self) -> dict[str, Any]:
+    def _resolve_backend(self, service: Any, min_num_qubits: int = 1) -> Any:
+        """Resolve an explicit backend name or pick the least-busy operational real QPU."""
+        if self.backend_name.strip().lower() in ("", "auto", "least_busy"):
+            return service.least_busy(
+                operational=True,
+                simulator=False,
+                min_num_qubits=max(int(min_num_qubits), 1),
+            )
+        return service.backend(self.backend_name)
+
+    def inspect_backend(self, min_num_qubits: int = 1) -> dict[str, Any]:
         """
         Connect via QiskitRuntimeService and inspect backend queue depth,
         qubit count, and calibration telemetry with ZERO QPU shots consumed.
         """
         service = self._connect_service()
-        backend = service.backend(self.backend_name)
+        backend = self._resolve_backend(service, min_num_qubits=min_num_qubits)
 
         status = (
             backend.status()
@@ -322,7 +332,12 @@ class IBMRuntimeHardwareSession:
             ) from exc
 
         service = self._connect_service()
-        backend = service.backend(self.backend_name)
+        backend = self._resolve_backend(service, min_num_qubits=n)
+        resolved_backend_name = (
+            backend.name
+            if isinstance(getattr(backend, "name", None), str)
+            else self.backend_name
+        )
         pass_manager = generate_preset_pass_manager(
             optimization_level=3, backend=backend
         )
@@ -371,7 +386,8 @@ class IBMRuntimeHardwareSession:
         exec_ms = round((time.perf_counter() - start_t) * 1000.0, 2)
 
         metadata: dict[str, str | float | int | bool] = {
-            "backend": self.backend_name,
+            "backend": resolved_backend_name,
+            "requested_backend": self.backend_name,
             "channel": self.channel,
             "hardware_status": "LIVE_HARDWARE_COMPLETED",
             "is_fallback": False,
@@ -387,7 +403,7 @@ class IBMRuntimeHardwareSession:
             metadata["instance"] = self.instance
 
         return SolverResult(
-            solver_name=f"IBM-Runtime-{self.backend_name}",
+            solver_name=f"IBM-Runtime-{resolved_backend_name}",
             sdk_name="Qiskit-IBM-Runtime",
             num_qubits=n,
             best_bitstring=best_bitstring,

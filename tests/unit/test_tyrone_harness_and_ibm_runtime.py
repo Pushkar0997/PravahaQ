@@ -307,6 +307,19 @@ def _install_mock_qiskit_runtime(
             recorded_calls["requested_backend"] = name
             return _MockBackend()
 
+        def least_busy(
+            self,
+            operational: bool = True,
+            simulator: bool = False,
+            min_num_qubits: int = 1,
+        ) -> _MockBackend:
+            recorded_calls["least_busy_args"] = (
+                operational,
+                simulator,
+                min_num_qubits,
+            )
+            return _MockBackend()
+
     class _MockJoinedData:
         def get_counts(self) -> dict[str, int]:
             return dict(counts_to_return)
@@ -432,6 +445,17 @@ def test_ibm_runtime_live_mock_guard_and_zero_token_leakage(
     assert dry_payload["mode"] == "DRY_RUN"
     assert dry_payload["shots_spent"] == 0
     assert dry_payload["backend_inspection"]["backend_name"] == "ibm_fez"
+
+    # 5. least_busy auto-selection resolves operational real QPU via service.least_busy
+    lb_session = IBMRuntimeHardwareSession(
+        backend_name="least_busy",
+        shots=512,
+        api_token=secret_token,
+        live_hardware=True,
+    )
+    lb_info = lb_session.inspect_backend(min_num_qubits=6)
+    assert lb_info["backend_name"] == "ibm_fez"
+    assert recorded["least_busy_args"] == (True, False, 6)
 
 
 def test_mps_scaling_task_honors_requested_shots_and_seed(

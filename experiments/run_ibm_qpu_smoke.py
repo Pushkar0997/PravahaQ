@@ -53,7 +53,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--backend",
         type=str,
         default=None,
-        help="Target IBM Quantum backend name (default: IBM_TARGET_BACKEND env or ibm_fez).",
+        help="Target IBM Quantum backend name or 'least_busy' (default: IBM_TARGET_BACKEND env or least_busy).",
     )
     parser.add_argument(
         "--channel",
@@ -147,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     backend_name = (
         args.backend
         or os.getenv("IBM_TARGET_BACKEND", "").strip()
-        or "ibm_fez"
+        or "least_busy"
     )
 
     if args.submit and not args.confirm_live_qpu:
@@ -203,7 +203,9 @@ def main(argv: list[str] | None = None) -> int:
     if not is_live_submit:
         if session.is_hardware_configured():
             try:
-                summary["backend_inspection"] = session.inspect_backend()
+                summary["backend_inspection"] = session.inspect_backend(
+                    min_num_qubits=ising.num_qubits
+                )
             except RuntimeError as exc:
                 summary["backend_inspection_error"] = str(exc)
         else:

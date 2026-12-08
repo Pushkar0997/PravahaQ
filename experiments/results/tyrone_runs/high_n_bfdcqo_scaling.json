@@ -1,0 +1,99 @@
+{
+  "timestamp_utc": "2026-12-08T06:40:17+00:00",
+  "hostname": "Tyrone",
+  "gpu_model": "Tesla T4",
+  "git_commit": "f9a1837",
+  "note": "Steady-state post-JIT timings, 3 BF-DCQO iterations, 1024 shots, seed=42. N=24 interrupted by SSH connection reset.",
+  "results": [
+    {
+      "num_qubits": 18,
+      "statevector_dim": 262144,
+      "backend": "numpy",
+      "dtype": "complex128",
+      "elapsed_ms": 1060.84,
+      "expectation_energy": -10.2588,
+      "best_energy": -17.4008,
+      "pool_total_mb": 0.0
+    },
+    {
+      "num_qubits": 18,
+      "statevector_dim": 262144,
+      "backend": "cupy",
+      "dtype": "complex128",
+      "elapsed_ms": 861.43,
+      "expectation_energy": -10.2588,
+      "best_energy": -17.4008,
+      "pool_total_mb": 34.0
+    },
+    {
+      "num_qubits": 18,
+      "statevector_dim": 262144,
+      "backend": "cupy",
+      "dtype": "complex64",
+      "elapsed_ms": 191.78,
+      "expectation_energy": -10.2766,
+      "best_energy": -17.4008,
+      "pool_total_mb": 34.0
+    },
+    {
+      "num_qubits": 20,
+      "statevector_dim": 1048576,
+      "backend": "numpy",
+      "dtype": "complex128",
+      "elapsed_ms": 4881.22,
+      "expectation_energy": -7.8178,
+      "best_energy": -14.9807,
+      "pool_total_mb": 0.0
+    },
+    {
+      "num_qubits": 20,
+      "statevector_dim": 1048576,
+      "backend": "cupy",
+      "dtype": "complex128",
+      "elapsed_ms": 3104.84,
+      "expectation_energy": -7.8178,
+      "best_energy": -14.9807,
+      "pool_total_mb": 170.0
+    },
+    {
+      "num_qubits": 20,
+      "statevector_dim": 1048576,
+      "backend": "cupy",
+      "dtype": "complex64",
+      "elapsed_ms": 594.88,
+      "expectation_energy": -7.8397,
+      "best_energy": -14.9807,
+      "pool_total_mb": 170.0
+    },
+    {
+      "num_qubits": 22,
+      "statevector_dim": 4194304,
+      "backend": "numpy",
+      "dtype": "complex128",
+      "elapsed_ms": 34566.06,
+      "expectation_energy": -11.3684,
+      "best_energy": -18.8434,
+      "pool_total_mb": 0.0
+    },
+    {
+      "num_qubits": 22,
+      "statevector_dim": 4194304,
+      "backend": "cupy",
+      "dtype": "complex128",
+      "elapsed_ms": 13700.17,
+      "expectation_energy": -11.3684,
+      "best_energy": -18.8434,
+      "pool_total_mb": 714.0
+    },
+    {
+      "num_qubits": 22,
+      "statevector_dim": 4194304,
+      "backend": "cupy",
+      "dtype": "complex64",
+      "elapsed_ms": 3319.24,
+      "expectation_energy": -11.4394,
+      "best_energy": -18.8434,
+      "pool_total_mb": 714.0
+    }
+  ]
+}

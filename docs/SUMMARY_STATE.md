@@ -1,6 +1,6 @@
 # PravahaQ — Summary Engineering State
 
-**Last Synced:** 2026-12-07 21:25 IST (`main` merged Batch 1: `exp/gpu-tensor-statevector-engine` `932b561` + `exp/tyrone-ablation-qpu-pipeline` `41616c4` + Lead Reviewer surgical QPU/GPU fixes; **`45/45` pytest PASS**, `ruff` clean, `anti_slop_check --strict` `0` findings!)  
+**Last Synced:** 2026-12-08 12:12 IST (`main @ f9a1837` LIVE-VERIFIED on `Tyrone` Tesla T4 GPU 0 + 16 Xeon cores: **`45/45` pytest PASS in `4.83s`**, **211/211 suite runs + `N=18..22` high-`N` scaling** synced to `experiments/results/tyrone_runs/` — `BF-DCQO` hits **`10.41×` T4 `complex64` speedup at `N=22` (`3.32s` vs `34.57s` Xeon CPU, `4.19M` amps)** with identical optimal energies; ZNE cuts NISQ error by **`73.1%`** at `p_2q=0.001`!)  
 **Repo:** `d:\Coding_Work\Quantum_Computing\PravahaQ` (`https://github.com/Pushkar0997/PravahaQ.git`)  
 **Next Campus GPU Window:** **2026-12-08 afternoon (IST)** on `Tyrone` (`ssh college-gpu`, 4× Tesla T4 15 GiB VRAM, 96 Xeon Gold 5220R cores, 446 GiB available RAM).  
 **Read `AGENTS.md`, `GPU_QPU_BACKLOG.md`, and `docs/NEXT_DIRECTIONS_AGENT_HANDOFF.md` first before starting any branch work.**

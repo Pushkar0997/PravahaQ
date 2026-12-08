@@ -1,8 +1,8 @@
 """
-PravahaQ (v0.1.0) — Deterministic 9-Vector-Figure & Research Paper PDF Compiler
+PravahaQ (v0.1.0) — Deterministic 10-Vector-Figure & Research Paper PDF Compiler
 ===============================================================================
 1. Executes live PravahaQ physics simulations and reads committed live Tyrone
-   Tesla T4 benchmark artifacts to generate all 9 publication-grade vector
+   Tesla T4 benchmark artifacts to generate all 10 publication-grade vector
    figures (.pdf and .png) inside `paper/figures/`:
      - fig1_hybrid_system_and_compiler_pipeline.pdf
      - fig2_hubo_cubic_hypergraph_and_unbalanced_penalties.pdf
@@ -13,6 +13,7 @@ PravahaQ (v0.1.0) — Deterministic 9-Vector-Figure & Research Paper PDF Compile
      - fig7_multi_sdk_and_mps_approximation_benchmarks.pdf
      - fig8_hardware_noise_zne_trex_cvar_resilience.pdf
      - fig9_tyrone_t4_gpu_scaling_and_hardware_qem.pdf
+     - fig10_batch2_dense_mps_n26_and_ibm_marrakesh_qpu.pdf
 2. Compiles the complete multi-page research paper PDF:
      - `paper/PravahaQ_Frontier_Research_Paper.pdf`
    using a built-in zero-dependency Matplotlib PdfPages academic typesetter (so it
@@ -61,6 +62,9 @@ from pravaha_q.math_engine import (  # noqa: E402
 PAPER_DIR = Path(__file__).resolve().parent
 FIG_DIR = PAPER_DIR / "figures"
 TYRONE_RESULTS_DIR = ROOT_DIR / "experiments" / "results" / "tyrone_runs"
+TYRONE_BATCH2_DIR = ROOT_DIR / "experiments" / "results" / "tyrone_runs_batch2"
+QPU_RUNS_DIR = ROOT_DIR / "experiments" / "results" / "qpu_runs"
+IBM_MARRAKESH_ARTIFACT = QPU_RUNS_DIR / "qpu_smoke_least_busy_20261208T080557Z.json"
 
 # Consistent scientific color palette
 NAVY = "#0F172A"
@@ -587,6 +591,265 @@ def generate_fig9_tyrone_gpu_and_qem(
     return fig
 
 
+
+def _load_batch2_and_qpu_empirical_data() -> tuple[
+    dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]
+]:
+    """Load committed Batch 2 Tyrone GPU artifacts and live IBM Heron r2 QPU artifact."""
+    b2_summary_path = TYRONE_BATCH2_DIR / "summary.json"
+    b2_n24_path = TYRONE_BATCH2_DIR / "bfdcqo_n24_gpu.json"
+    b2_n26_path = TYRONE_BATCH2_DIR / "bfdcqo_n26_gpu.json"
+    b1_high_n_path = TYRONE_RESULTS_DIR / "high_n_bfdcqo_scaling.json"
+    for req_path in (
+        b2_summary_path,
+        b2_n24_path,
+        b2_n26_path,
+        IBM_MARRAKESH_ARTIFACT,
+        b1_high_n_path,
+    ):
+        if not req_path.exists():
+            raise FileNotFoundError(
+                f"Required Batch 2 / live QPU empirical artifact missing: {req_path}"
+            )
+    return (
+        json.loads(b2_summary_path.read_text(encoding="utf-8")),
+        json.loads(b2_n24_path.read_text(encoding="utf-8")),
+        json.loads(b2_n26_path.read_text(encoding="utf-8")),
+        json.loads(IBM_MARRAKESH_ARTIFACT.read_text(encoding="utf-8")),
+        json.loads(b1_high_n_path.read_text(encoding="utf-8")),
+    )
+
+
+def generate_fig10_batch2_dense_mps_and_live_ibm_qpu(
+    output_dir: Path | None = None,
+) -> plt.Figure:
+    """
+    Fig 10: Batch 2 Dense-MPS GPU Crossover (22.03x at chi=128), On-Device
+    N=22..26 BF-DCQO Scaling (up to 67.11M amplitudes), and Live IBM Heron r2
+    (`ibm_marrakesh`, job `dcbrknco36ts73d685m0`) QPU Bitstring Distribution.
+    Uses clean academic Navy/Teal/Amber/Crimson palette (zero purple/violet).
+    """
+    b2_summary, b2_n24, b2_n26, qpu_data, b1_high_n = (
+        _load_batch2_and_qpu_empirical_data()
+    )
+
+    # Panel A data: Dense-Entangled MPS N=16 (chi = 16, 32, 64, 128)
+    mps_rows = [
+        r
+        for r in b2_summary["summary"]["gpu_scaling"]
+        if r.get("engine") == "mps_dense" and int(r.get("num_qubits", 0)) == 16
+    ]
+    mps_lookup: dict[tuple[int, str], float] = {
+        (int(r["max_bond_dim"]), str(r["backend_active"])): float(r["elapsed_ms"])
+        for r in mps_rows
+    }
+    chis = sorted({chi for (chi, _) in mps_lookup})
+    mps_cpu_ms = [mps_lookup[(c, "numpy")] for c in chis]
+    mps_gpu_ms = [mps_lookup[(c, "cupy")] for c in chis]
+    mps_speedup_64 = mps_lookup[(64, "numpy")] / mps_lookup[(64, "cupy")]
+    mps_speedup_128 = mps_lookup[(128, "numpy")] / mps_lookup[(128, "cupy")]
+
+    # Panel B data: BF-DCQO N=8..26 (CPU N=8..22 from Batch 1; Batch 2 T4 c64 N=22, 24, 26)
+    b1_lookup: dict[tuple[int, str, str], float] = {
+        (int(r["num_qubits"]), str(r["backend"]), str(r["dtype"])): float(r["elapsed_ms"])
+        for r in b1_high_n["results"]
+    }
+    cpu_ns = sorted({n for (n, bk, _) in b1_lookup if bk == "numpy"})
+    cpu_times_s = [b1_lookup[(n, "numpy", "complex128")] / 1000.0 for n in cpu_ns]
+
+    b1_gpu_ns = sorted(
+        {n for (n, bk, dt) in b1_lookup if bk == "cupy" and dt == "complex64"}
+    )
+    b1_gpu_times_s = [
+        b1_lookup[(n, "cupy", "complex64")] / 1000.0 for n in b1_gpu_ns
+    ]
+
+    b2_gpu_map: dict[int, float] = {}
+    for row in b2_n24["results"] + b2_n26["results"]:
+        b2_gpu_map[int(row["num_qubits"])] = float(row["elapsed_ms"]) / 1000.0
+    b2_gpu_ns = sorted(b2_gpu_map)
+    b2_gpu_times_s = [b2_gpu_map[n] for n in b2_gpu_ns]
+
+    n22_speedup_b2 = (b1_lookup[(22, "numpy", "complex128")] / 1000.0) / b2_gpu_map[22]
+
+    # Panel C data: Live IBM Heron r2 (`ibm_marrakesh`) top measured QPU bitstrings
+    counts: dict[str, int] = {
+        str(k): int(v) for k, v in qpu_data["bitstring_counts"].items()
+    }
+    best_bstr = str(qpu_data["best_bitstring"])
+    raw_cost_f = float(qpu_data["raw_validation"]["operational_cost_f"])
+    hamming_dist = int(qpu_data["repaired_validation"]["hamming_distance"])
+    job_id = str(qpu_data["job_id"])
+    qpu_backend = str(qpu_data["metadata"]["backend"])
+    shots_spent = int(qpu_data["shots_spent"])
+
+    top_items = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:8]
+    if best_bstr not in dict(top_items) and best_bstr in counts:
+        top_items[-1] = (best_bstr, counts[best_bstr])
+    top_items.reverse()  # highest at top for barh
+    bstr_labels = [k for k, _ in top_items]
+    bstr_vals = [v for _, v in top_items]
+    bar_colors = [TEAL if k == best_bstr else NAVY for k in bstr_labels]
+
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15.4, 4.8))
+
+    # --- Panel A: Dense-MPS GPU Crossover ---
+    ax1.semilogy(
+        chis,
+        [t / 1000.0 for t in mps_cpu_ms],
+        "o-",
+        color=CRIMSON,
+        lw=2.3,
+        markersize=6.5,
+        label="Xeon CPU (numpy/c128)",
+    )
+    ax1.semilogy(
+        chis,
+        [t / 1000.0 for t in mps_gpu_ms],
+        "s-",
+        color=TEAL,
+        lw=2.5,
+        markersize=6.5,
+        label="Tesla T4 GPU (cupy/c64)",
+    )
+    ax1.axvline(64, color=AMBER, ls="--", lw=1.4, alpha=0.85)
+    ax1.set_title(
+        "(a) Dense-MPS N=16 GPU Crossover",
+        fontsize=10.2,
+        fontweight="bold",
+        color=NAVY,
+    )
+    ax1.set_xlabel(r"Maximum Bond Dimension ($\chi$)")
+    ax1.set_ylabel("Wall-Clock Runtime (s, log scale)")
+    ax1.set_xticks(chis)
+    ax1.grid(True, which="both", alpha=0.28)
+    ax1.legend(fontsize=7.8, loc="upper left")
+    ax1.annotate(
+        f"χ=64 crossover\n({mps_speedup_64:.2f}× T4)",
+        xy=(64, mps_lookup[(64, "cupy")] / 1000.0),
+        xytext=(34, 1.15),
+        fontsize=7.6,
+        fontweight="bold",
+        color=AMBER,
+        arrowprops={"arrowstyle": "->", "color": AMBER, "lw": 1.3},
+    )
+    ax1.annotate(
+        f"χ=128: {mps_speedup_128:.2f}×\n({mps_lookup[(128, 'cupy')] / 1000.0:.2f}s vs "
+        f"{mps_lookup[(128, 'numpy')] / 1000.0:.1f}s)",
+        xy=(128, mps_lookup[(128, "cupy")] / 1000.0),
+        xytext=(66, 90.0),
+        fontsize=7.6,
+        fontweight="bold",
+        color=NAVY,
+        bbox={"boxstyle": "round,pad=0.25", "facecolor": "#F8FAFC", "edgecolor": TEAL},
+        arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 1.3},
+    )
+
+    # --- Panel B: BF-DCQO N=8..26 Scaling ---
+    ax2.semilogy(
+        cpu_ns,
+        cpu_times_s,
+        "o-",
+        color=CRIMSON,
+        lw=2.1,
+        markersize=5.5,
+        label="Xeon CPU (numpy/c128)",
+    )
+    ax2.semilogy(
+        b1_gpu_ns,
+        b1_gpu_times_s,
+        "^--",
+        color=AMBER,
+        lw=1.8,
+        markersize=5.5,
+        label="Batch 1 T4 (host diag)",
+    )
+    ax2.semilogy(
+        b2_gpu_ns,
+        b2_gpu_times_s,
+        "s-",
+        color=TEAL,
+        lw=2.6,
+        markersize=7.0,
+        label="Batch 2 T4 (on-device xp)",
+    )
+    ax2.set_title(
+        "(b) On-Device BF-DCQO Scaling to N=26",
+        fontsize=10.2,
+        fontweight="bold",
+        color=NAVY,
+    )
+    ax2.set_xlabel("Number of Qubits (N)")
+    ax2.set_ylabel("Wall-Clock Runtime (s, log scale)")
+    ax2.set_xticks([8, 12, 16, 20, 22, 24, 26])
+    ax2.grid(True, which="both", alpha=0.28)
+    ax2.legend(fontsize=7.5, loc="upper left")
+    ax2.annotate(
+        f"N=22: {n22_speedup_b2:.2f}×\n({b2_gpu_map[22]:.2f}s T4)",
+        xy=(22, b2_gpu_map[22]),
+        xytext=(15.5, 0.25),
+        fontsize=7.5,
+        fontweight="bold",
+        color=TEAL,
+        arrowprops={"arrowstyle": "->", "color": TEAL, "lw": 1.3},
+    )
+    ax2.annotate(
+        f"N=24: {b2_gpu_map[24]:.2f}s\nN=26: {b2_gpu_map[26]:.2f}s\n(67.11M amps)",
+        xy=(26, b2_gpu_map[26]),
+        xytext=(15.8, 14.0),
+        fontsize=7.5,
+        fontweight="bold",
+        color=NAVY,
+        bbox={"boxstyle": "round,pad=0.25", "facecolor": "#F8FAFC", "edgecolor": NAVY},
+        arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 1.3},
+    )
+
+    # --- Panel C: Live IBM Heron r2 (`ibm_marrakesh`) QPU Distribution ---
+    bars = ax3.barh(bstr_labels, bstr_vals, color=bar_colors, edgecolor="white", height=0.68)
+    for bar, bstr, val in zip(bars, bstr_labels, bstr_vals, strict=True):
+        suffix = " ★ RAW OPTIMAL" if bstr == best_bstr else ""
+        ax3.text(
+            val + 0.8,
+            bar.get_y() + bar.get_height() / 2.0,
+            f"{val}{suffix}",
+            va="center",
+            ha="left",
+            fontsize=7.6,
+            fontweight="bold" if bstr == best_bstr else "normal",
+            color=TEAL if bstr == best_bstr else SLATE,
+        )
+    ax3.set_xlim(0, max(bstr_vals) * 1.48)
+    ax3.set_title(
+        f"(c) Live {qpu_backend} QPU ({shots_spent} shots)",
+        fontsize=10.2,
+        fontweight="bold",
+        color=NAVY,
+    )
+    ax3.set_xlabel("Measured Shot Counts (Big-Endian)")
+    ax3.set_ylabel("Top QPU Bitstrings (6Q)")
+    ax3.grid(True, axis="x", alpha=0.28)
+    ax3.text(
+        0.97,
+        0.05,
+        f"Job: {job_id}\nRaw Valid: {best_bstr}\nF(x) = {raw_cost_f:.3f} (Hamming = {hamming_dist})",
+        transform=ax3.transAxes,
+        ha="right",
+        va="bottom",
+        fontsize=7.4,
+        fontweight="bold",
+        color=NAVY,
+        bbox={"boxstyle": "round,pad=0.28", "facecolor": "#F8FAFC", "edgecolor": TEAL},
+    )
+
+    fig.tight_layout()
+    _save_dual(
+        fig,
+        "fig10_batch2_dense_mps_n26_and_ibm_marrakesh_qpu",
+        output_dir=output_dir,
+    )
+    return fig
+
+
 def _render_paper_text_page(
     pdf: PdfPages,
     page_num: int,
@@ -648,7 +911,7 @@ def _render_paper_text_page(
 def build_complete_research_paper_pdf(figures: list[plt.Figure]) -> Path:
     """
     Compile `paper/PravahaQ_Frontier_Research_Paper.pdf` containing the full
-    research text, mathematical proofs, live Tyrone GPU/QEM results, and all 9 figures.
+    research text, mathematical proofs, live Tyrone GPU/QEM + IBM QPU results, and all 10 figures.
     """
     summary_data, high_n_data = _load_tyrone_empirical_data()
     rows_n22 = [r for r in high_n_data["results"] if int(r["num_qubits"]) == 22]
@@ -768,7 +1031,7 @@ def build_complete_research_paper_pdf(figures: list[plt.Figure]) -> Path:
 
 
 def main() -> None:
-    print("[*] PravahaQ v0.1.0 — Generating 9 publication vector figures & research paper PDF...")
+    print("[*] PravahaQ v0.1.0 — Generating 10 publication vector figures & research paper PDF...")
     prob = generate_coupled_problem(num_nodes=2, num_tasks=3, num_power_states=1, seed=42)
     hubo = VaisheshikaHUBOCompiler(enable_cubic_terms=True).compile(prob)
     ising = hubo_to_ising(hubo)
@@ -784,9 +1047,10 @@ def main() -> None:
         generate_fig7_multi_sdk_benchmarks(),
         generate_fig8_noise_resilience(),
         generate_fig9_tyrone_gpu_and_qem(),
+        generate_fig10_batch2_dense_mps_and_live_ibm_qpu(),
     ]
     pdf_path = build_complete_research_paper_pdf(figs)
-    print(f"[+] Successfully generated 9 vector figures in: {FIG_DIR}")
+    print(f"[+] Successfully generated 10 vector figures in: {FIG_DIR}")
     print(f"[+] Successfully compiled research paper PDF  : {pdf_path}")
 
 

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { computeDeterministicPhysics } from "./data/livePhysicsEngine";
+import { VERIFIED_HARDWARE_BENCHMARKS } from "./data/verifiedHardwareBenchmarks";
 import {
   AlgorithmMode,
   AudienceMode,
+  HardwareProofTab,
   ScenarioPresetId,
   SimulationState,
 } from "./types/engine";
@@ -89,6 +91,7 @@ export function App() {
   const [preset, setPreset] = useState<ScenarioPresetId>("balanced");
   const [isOptimizing, setIsOptimizing] = useState<boolean>(false);
   const [drawerTab, setDrawerTab] = useState<"ir" | "heatmap" | "specs">("ir");
+  const [hwTab, setHwTab] = useState<HardwareProofTab>("qpu");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const [livePayload, setLivePayload] = useState<Record<string, unknown> | null>(null);
@@ -268,6 +271,10 @@ export function App() {
               <span className={`pq-dot ${dataSource === "LIVE_API" ? "live" : "sandbox"}`} />
               {dataSource === "LIVE_API" ? "Live FastAPI" : "Interactive Sandbox"}
             </button>
+
+            <a href="#hardware-proof" className="pq-link-btn">
+              Hardware Proof
+            </a>
 
             <a
               href="https://github.com/Pushkar0997/PravahaQ"
@@ -776,7 +783,7 @@ export function App() {
                 <polyline
                   fill="none"
                   stroke="#4f46e5"
-                  strokeWidth="2.6"
+                  strokeWidth="2.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   points={convPoints}
@@ -818,6 +825,514 @@ export function App() {
                 </strong>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Verified Hardware Proof (Committed Offline Artifacts — 2026-12-08) */}
+        <section id="hardware-proof" className="pq-section pq-hw-section">
+          <div className="pq-hw-card">
+            <div className="pq-hw-header">
+              <div>
+                <h2>
+                  {audience === "plain"
+                    ? "Verified Real Hardware Benchmarks"
+                    : "Verified Hardware Telemetry (IBM Heron r2 QPU & Tyrone Tesla T4)"}
+                </h2>
+                <p>
+                  {audience === "plain"
+                    ? "Recorded measurements from a real 156-qubit IBM quantum computer and our campus NVIDIA Tesla T4 GPU cluster—kept strictly separate from the interactive browser sandbox above."
+                    : "Verbatim empirical telemetry from committed JSON artifacts: 156Q IBM Heron r2 (ibm_marrakesh), Tesla T4 CuPy BF-DCQO (N=8..26), Dense-MPS (chi=16..128), 5-seed ablation, and hardware-calibrated ZNE."}
+                </p>
+              </div>
+              <div className="pq-hw-badge-row">
+                <span className="pq-hw-badge">
+                  Verified Offline Artifact · {VERIFIED_HARDWARE_BENCHMARKS.provenance.artifactDate}
+                </span>
+                <span className="pq-hw-badge pq-hw-badge-neutral">
+                  Separate from Browser Sandbox
+                </span>
+              </div>
+            </div>
+
+            <div className="pq-hw-provenance">
+              <span>
+                <strong>IBM QPU:</strong>{" "}
+                <code>{VERIFIED_HARDWARE_BENCHMARKS.ibmQpu.backend}</code> · Job{" "}
+                <code>{VERIFIED_HARDWARE_BENCHMARKS.ibmQpu.jobId}</code>
+              </span>
+              <span>
+                <strong>GPU Node:</strong> {VERIFIED_HARDWARE_BENCHMARKS.provenance.tyroneHost} (
+                {VERIFIED_HARDWARE_BENCHMARKS.provenance.gpuModel},{" "}
+                {VERIFIED_HARDWARE_BENCHMARKS.provenance.cupyVersion})
+              </span>
+              <span>
+                <strong>Commits:</strong>{" "}
+                <code>{VERIFIED_HARDWARE_BENCHMARKS.provenance.batch1GitSha}</code> /{" "}
+                <code>{VERIFIED_HARDWARE_BENCHMARKS.provenance.batch2GitSha}</code>
+              </span>
+            </div>
+
+            <div className="pq-hw-tabs" role="tablist" aria-label="Verified hardware telemetry views">
+              <button
+                role="tab"
+                aria-selected={hwTab === "qpu"}
+                className={`pq-hw-tab ${hwTab === "qpu" ? "active" : ""}`}
+                onClick={() => setHwTab("qpu")}
+              >
+                {audience === "plain"
+                  ? "Real IBM Quantum Computer"
+                  : "IBM Heron r2 QPU (ibm_marrakesh)"}
+              </button>
+              <button
+                role="tab"
+                aria-selected={hwTab === "gpu"}
+                className={`pq-hw-tab ${hwTab === "gpu" ? "active" : ""}`}
+                onClick={() => setHwTab("gpu")}
+              >
+                {audience === "plain"
+                  ? "Tesla T4 GPU Speedups (Up to 26Q)"
+                  : "Tesla T4 BF-DCQO (N=8..26) & Dense-MPS"}
+              </button>
+              <button
+                role="tab"
+                aria-selected={hwTab === "ablation"}
+                className={`pq-hw-tab ${hwTab === "ablation" ? "active" : ""}`}
+                onClick={() => setHwTab("ablation")}
+              >
+                {audience === "plain"
+                  ? "Multi-Seed Accuracy & Noise Cleanup"
+                  : "5-Seed Ablation & Hardware ZNE"}
+              </button>
+            </div>
+
+            {hwTab === "qpu" && (() => {
+              const qpu = VERIFIED_HARDWARE_BENCHMARKS.ibmQpu;
+              const maxCount = Math.max(...qpu.topBitstrings.map((b) => b.counts), 1);
+              return (
+                <div>
+                  <div className="pq-hw-kpi-grid">
+                    <div className="pq-hw-kpi highlight">
+                      <div className="pq-hw-kpi-label">Quantum Processor</div>
+                      <div className="pq-hw-kpi-value">{qpu.backend}</div>
+                      <div className="pq-hw-kpi-sub">
+                        {qpu.processor} · {qpu.backendQubits} physical qubits
+                      </div>
+                    </div>
+                    <div className="pq-hw-kpi">
+                      <div className="pq-hw-kpi-label">
+                        {audience === "plain" ? "Raw Schedule Quality" : "Raw Optimal F(x)"}
+                      </div>
+                      <div className="pq-hw-kpi-value">{qpu.operationalCostF.toFixed(6)}</div>
+                      <div className="pq-hw-kpi-sub">
+                        Bitstring <code>{qpu.bestBitstring}</code> ({qpu.bestBitstringCounts} shots) ·
+                        Hamming repair: {qpu.hammingRepairDistance}
+                      </div>
+                    </div>
+                    <div className="pq-hw-kpi">
+                      <div className="pq-hw-kpi-label">Transpiled Circuit</div>
+                      <div className="pq-hw-kpi-value">
+                        {qpu.transpiled2qGates} 2Q · d={qpu.transpiledDepth}
+                      </div>
+                      <div className="pq-hw-kpi-sub">
+                        {qpu.shots} shots · {qpu.problemQubits}Q ({qpu.problemName})
+                      </div>
+                    </div>
+                    <div className="pq-hw-kpi">
+                      <div className="pq-hw-kpi-label">Execution Mode & Job</div>
+                      <div className="pq-hw-kpi-value">{qpu.executionMode}</div>
+                      <div className="pq-hw-kpi-sub">
+                        <code>{qpu.jobId}</code> ({(qpu.executionTimeMs / 1000).toFixed(2)}s)
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pq-hw-two-col">
+                    <div className="pq-hw-panel">
+                      <h3>
+                        {audience === "plain"
+                          ? "Top-10 Measured Quantum Schedules (512 Shots)"
+                          : "Measured ibm_marrakesh Bitstring Distribution (Top-10 / 512 Shots)"}
+                      </h3>
+                      <p className="pq-hw-panel-sub">
+                        {audience === "plain"
+                          ? "Teal bar marks the exact optimal valid schedule (010101) sampled directly from the QPU with zero classical repair edits."
+                          : "Raw hardware bitstring counts after big-endian decoding. Optimal valid state 010101 (24 counts, 4.69%) satisfies all constraints with raw_valid=true and hamming=0."}
+                      </p>
+                      <div className="pq-hw-bar-list">
+                        {qpu.topBitstrings.map((item) => (
+                          <div key={item.bitstring} className="pq-hw-bar-row">
+                            <span className="pq-hw-bar-label">
+                              {item.bitstring}
+                              {item.isRawOptimal ? " *" : ""}
+                            </span>
+                            <div className="pq-hw-bar-track">
+                              <div
+                                className={`pq-hw-bar-fill ${item.isRawOptimal ? "teal" : "navy"}`}
+                                style={{ width: `${(item.counts / maxCount) * 100}%` }}
+                              />
+                            </div>
+                            <span className="pq-hw-bar-val">
+                              {item.counts} ({item.probabilityPct.toFixed(1)}%)
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="pq-hw-panel">
+                      <h3>
+                        {audience === "plain"
+                          ? "Hardware Run Audit Trail"
+                          : "Qiskit Runtime SamplerV2 Provenance & Validation"}
+                      </h3>
+                      <p className="pq-hw-panel-sub">
+                        Exact fields verified from <code>{qpu.sourceArtifact}</code>.
+                      </p>
+                      <div className="pq-hw-table-wrap">
+                        <table className="pq-hw-table">
+                          <tbody>
+                            <tr>
+                              <td className="text-col">Backend / Architecture</td>
+                              <td>
+                                {qpu.backend} ({qpu.processor}, {qpu.backendQubits}Q)
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="text-col">IBM Runtime Job ID</td>
+                              <td>{qpu.jobId}</td>
+                            </tr>
+                            <tr>
+                              <td className="text-col">Timestamp (UTC)</td>
+                              <td>{qpu.timestampUtc}</td>
+                            </tr>
+                            <tr>
+                              <td className="text-col">IR vs Transpiled 2Q Gates</td>
+                              <td>
+                                {qpu.ir2qGates} IR / {qpu.routed2qGates} routed /{" "}
+                                {qpu.transpiled2qGates} opt-3
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="text-col">Best / Mean Ising Energy</td>
+                              <td>
+                                {qpu.bestEnergy.toFixed(4)} / {qpu.expectationEnergy.toFixed(4)}
+                              </td>
+                            </tr>
+                            <tr className="pq-hw-row-highlight">
+                              <td className="text-col">Raw Validator Verdict</td>
+                              <td>
+                                VALID · F(x)={qpu.operationalCostF.toFixed(6)} · Hamming=
+                                {qpu.hammingRepairDistance}
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div className="pq-hw-note">
+                        {audience === "plain"
+                          ? "Unlike simulator demos, this job ran on physical superconducting qubits (is_fallback = false) and returned a constraint-valid optimal schedule directly from hardware shots."
+                          : "Confirmed ExecutionMode.HARDWARE with is_fallback=false, single-register measurement, and exact parity against StructuredEnumerationSolver optimum F*(x)=7.167322."}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {hwTab === "gpu" && (
+              <div>
+                <div className="pq-hw-kpi-grid">
+                  <div className="pq-hw-kpi highlight">
+                    <div className="pq-hw-kpi-label">BF-DCQO Peak Speedup</div>
+                    <div className="pq-hw-kpi-value">21.33×</div>
+                    <div className="pq-hw-kpi-sub">
+                      N=22 (4.19M amps): 1.62s T4 c64 vs 34.57s CPU
+                    </div>
+                  </div>
+                  <div className="pq-hw-kpi highlight">
+                    <div className="pq-hw-kpi-label">Dense-MPS Peak Speedup</div>
+                    <div className="pq-hw-kpi-value">22.03×</div>
+                    <div className="pq-hw-kpi-sub">
+                      N=16, chi=128: 15.15s T4 c64 vs 333.79s CPU
+                    </div>
+                  </div>
+                  <div className="pq-hw-kpi">
+                    <div className="pq-hw-kpi-label">Max Statevector Scale</div>
+                    <div className="pq-hw-kpi-value">N = 26 (67.11M)</div>
+                    <div className="pq-hw-kpi-sub">
+                      29.76s on single Tesla T4 · 4.25 GiB VRAM pool
+                    </div>
+                  </div>
+                  <div className="pq-hw-kpi">
+                    <div className="pq-hw-kpi-label">Auto-Routing Threshold</div>
+                    <div className="pq-hw-kpi-value">chi &ge; 64 &rarr; GPU</div>
+                    <div className="pq-hw-kpi-sub">
+                      Small bond dims (&le;32) route to Xeon CPU
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pq-hw-two-col">
+                  <div className="pq-hw-panel">
+                    <h3>
+                      {audience === "plain"
+                        ? "Statevector Scaling on Tesla T4 (8 to 26 Qubits)"
+                        : "BF-DCQO Scaling: Xeon CPU vs Tesla T4 (N=8..26)"}
+                    </h3>
+                    <p className="pq-hw-panel-sub">
+                      {audience === "plain"
+                        ? "GPU overtakes CPU at 16 qubits (2.09×) and reaches 21.33× at 22 qubits, scaling all the way to 67.11 million amplitudes at 26 qubits."
+                        : "On-device xp diagonal cuts N=22 c64 runtime to 1.62s (21.33× vs 34.57s CPU), enabling N=24 (6.46s) and N=26 (29.76s, 4.25 GiB pool) within 15 GiB VRAM."}
+                    </p>
+                    <div className="pq-hw-table-wrap">
+                      <table className="pq-hw-table">
+                        <thead>
+                          <tr>
+                            <th>N</th>
+                            <th>States</th>
+                            <th>CPU c128</th>
+                            <th>T4 c64</th>
+                            <th>Speedup</th>
+                            <th>VRAM</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {VERIFIED_HARDWARE_BENCHMARKS.bfDcqoScaling.map((row) => (
+                            <tr
+                              key={row.numQubits}
+                              className={
+                                row.numQubits === 22 || row.numQubits === 26
+                                  ? "pq-hw-row-highlight"
+                                  : ""
+                              }
+                            >
+                              <td>{row.numQubits}Q</td>
+                              <td>{row.dimLabel}</td>
+                              <td>
+                                {row.cpuC128Ms != null
+                                  ? row.cpuC128Ms >= 1000
+                                    ? `${(row.cpuC128Ms / 1000).toFixed(2)}s`
+                                    : `${row.cpuC128Ms.toFixed(1)}ms`
+                                  : "--"}
+                              </td>
+                              <td>
+                                {row.gpuC64Ms >= 1000
+                                  ? `${(row.gpuC64Ms / 1000).toFixed(2)}s`
+                                  : `${row.gpuC64Ms.toFixed(1)}ms`}
+                              </td>
+                              <td>
+                                {row.speedupC64VsCpu != null ? (
+                                  <span
+                                    className={`pq-hw-pill ${
+                                      row.speedupC64VsCpu >= 1.0 ? "gpu" : "cpu"
+                                    }`}
+                                  >
+                                    {row.speedupC64VsCpu.toFixed(2)}×
+                                  </span>
+                                ) : (
+                                  <span className="pq-hw-pill gpu">GPU-only</span>
+                                )}
+                              </td>
+                              <td>
+                                {row.vramMiB >= 1024
+                                  ? `${(row.vramMiB / 1024).toFixed(2)} GiB`
+                                  : `${row.vramMiB.toFixed(1)} MiB`}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div className="pq-hw-panel">
+                    <h3>
+                      {audience === "plain"
+                        ? "Dense Tensor-Network Crossover (16 Qubits)"
+                        : "Dense-MPS SVD Crossover (N=16, chi=16..128)"}
+                    </h3>
+                    <p className="pq-hw-panel-sub">
+                      {audience === "plain"
+                        ? "Validates why PravahaQ automatically keeps small bond dimensions on CPU and dispatches chi >= 64 to GPU (22.03× faster at chi = 128)."
+                        : "Empirically validates MPSSimulator backend='auto' crossover: cuSOLVER launch latency dominates at chi <= 32, flipping to 5.59× (chi=64) and 22.03× (chi=128) on Tesla T4."}
+                    </p>
+                    <div className="pq-hw-bar-list" style={{ marginBottom: "1rem" }}>
+                      {VERIFIED_HARDWARE_BENCHMARKS.denseMpsCrossover.map((pt) => {
+                        const logMax = Math.log10(350000);
+                        const cpuPct = Math.max(8, (Math.log10(pt.cpuC128Ms) / logMax) * 100);
+                        const gpuPct = Math.max(8, (Math.log10(pt.gpuC64Ms) / logMax) * 100);
+                        return (
+                          <div key={pt.chi} style={{ marginBottom: "0.45rem" }}>
+                            <div
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                fontSize: "0.76rem",
+                                marginBottom: "0.22rem",
+                              }}
+                            >
+                              <strong style={{ fontFamily: "var(--font-mono)" }}>
+                                chi = {pt.chi}
+                              </strong>
+                              <span>
+                                <span
+                                  className={`pq-hw-pill ${
+                                    pt.autoRouteTarget === "GPU" ? "gpu" : "cpu"
+                                  }`}
+                                >
+                                  {pt.speedupGpuVsCpu.toFixed(2)}× · auto &rarr;{" "}
+                                  {pt.autoRouteTarget}
+                                </span>
+                              </span>
+                            </div>
+                            <div className="pq-hw-bar-row">
+                              <span className="pq-hw-bar-label">CPU c128</span>
+                              <div className="pq-hw-bar-track">
+                                <div
+                                  className="pq-hw-bar-fill navy"
+                                  style={{ width: `${cpuPct}%` }}
+                                />
+                              </div>
+                              <span className="pq-hw-bar-val">
+                                {pt.cpuC128Ms >= 1000
+                                  ? `${(pt.cpuC128Ms / 1000).toFixed(2)}s`
+                                  : `${pt.cpuC128Ms.toFixed(0)}ms`}
+                              </span>
+                            </div>
+                            <div className="pq-hw-bar-row" style={{ marginTop: "0.2rem" }}>
+                              <span className="pq-hw-bar-label">T4 c64</span>
+                              <div className="pq-hw-bar-track">
+                                <div
+                                  className="pq-hw-bar-fill teal"
+                                  style={{ width: `${gpuPct}%` }}
+                                />
+                              </div>
+                              <span className="pq-hw-bar-val">
+                                {pt.gpuC64Ms >= 1000
+                                  ? `${(pt.gpuC64Ms / 1000).toFixed(2)}s`
+                                  : `${pt.gpuC64Ms.toFixed(0)}ms`}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="pq-hw-note">
+                      At <code>N=16, chi=128</code>, Tesla T4 cuts dense-MPS runtime from{" "}
+                      <strong>333.79s</strong> to <strong>15.15s</strong> (5.34 GiB VRAM) with
+                      matching truncation error (1.0426 vs 1.0430 CPU).
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {hwTab === "ablation" && (
+              <div className="pq-hw-two-col">
+                <div className="pq-hw-panel">
+                  <h3>
+                    {audience === "plain"
+                      ? "5-Seed Multi-Scale Accuracy (100% Valid Schedules)"
+                      : "5-Seed Multi-Scale Ablation (Batch 2 Adjoint L-BFGS-B PCE)"}
+                  </h3>
+                  <p className="pq-hw-panel-sub">
+                    {audience === "plain"
+                      ? "Every solver achieves 100% valid schedules after repair. On 48-variable clusters compressed onto 6 qubits, PravahaQ's adjoint PCE ranks #1."
+                      : "Across 5 seeds (42..1024), all 20 configurations maintain 100.0% repaired feasibility. Exact analytical adjoint L-BFGS-B MultistagePCE ranks #1 on 48V/6Q (67.720 vs 68.030 greedy, 69.969 SA, 77.312 random)."}
+                  </p>
+                  <div className="pq-hw-table-wrap">
+                    <table className="pq-hw-table">
+                      <thead>
+                        <tr>
+                          <th>Scale</th>
+                          <th>Method</th>
+                          <th>Valid</th>
+                          <th>Mean F(x)</th>
+                          <th>Hamming</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {VERIFIED_HARDWARE_BENCHMARKS.ablationRows.map((row) => (
+                          <tr
+                            key={`${row.scaleLabel}-${row.solverId}`}
+                            className={row.isTopCompressed ? "pq-hw-row-highlight" : ""}
+                          >
+                            <td className="text-col">{row.scaleLabel}</td>
+                            <td className="text-col">
+                              {audience === "plain" ? row.plainLabel : row.solverLabel}
+                            </td>
+                            <td>{row.repairedFeasibilityPct.toFixed(0)}%</td>
+                            <td>
+                              <strong>{row.meanCostF.toFixed(3)}</strong>
+                            </td>
+                            <td>{row.meanHamming.toFixed(1)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="pq-hw-panel">
+                  <h3>
+                    {audience === "plain"
+                      ? "Hardware Noise Cleanup (ZNE & CVaR)"
+                      : "Hardware-Calibrated Noise & Richardson ZNE Sweep"}
+                  </h3>
+                  <p className="pq-hw-panel-sub">
+                    {audience === "plain"
+                      ? "At realistic 0.1% two-qubit gate error, Zero-Noise Extrapolation cuts error by 73.1%. Under severe 3.5% noise, extrapolation saturates honestly."
+                      : "O(N * 2^N) depolarizing + T1/T2 + readout channel (ideal <H> = 17.023, folds c=1,3,5): ZNE cuts bias by 73.1% at p_2q=0.001 (19.540 -> 17.701) and 52.2% at p_2q=0.005, saturating at p_2q=0.035."}
+                  </p>
+                  <div className="pq-hw-table-wrap">
+                    <table className="pq-hw-table">
+                      <thead>
+                        <tr>
+                          <th>p_2Q</th>
+                          <th>Raw (c=1)</th>
+                          <th>ZNE (c=0)</th>
+                          <th>CVaR+ZNE</th>
+                          <th>Bias Cut</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {VERIFIED_HARDWARE_BENCHMARKS.zneSweep.map((row) => (
+                          <tr
+                            key={row.p2q}
+                            className={row.p2q === 0.001 ? "pq-hw-row-highlight" : ""}
+                          >
+                            <td>{row.p2q.toFixed(3)}</td>
+                            <td>{row.rawFold1.toFixed(3)}</td>
+                            <td>{row.zneExtrapolated.toFixed(3)}</td>
+                            <td>{row.cvarZneAlpha025.toFixed(3)}</td>
+                            <td>
+                              {row.p2q === 0.0 ? (
+                                "--"
+                              ) : row.zneErrorReductionPct > 0 ? (
+                                <span className="pq-hw-pill gpu">
+                                  -{row.zneErrorReductionPct.toFixed(1)}%
+                                </span>
+                              ) : (
+                                <span className="pq-hw-pill warn">
+                                  {row.zneErrorReductionPct.toFixed(1)}%
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="pq-hw-note caution">
+                    <strong>Honest High-Noise Boundary:</strong> At{" "}
+                    <code>p_2Q = 0.035</code>, folded circuits approach the maximally mixed state
+                    and Richardson ZNE overshoots (<code>28.373 &rarr; 28.894</code>,{" "}
+                    <code>-4.59%</code>), while <code>CVaR_0.25</code> tail filtering still retains
+                    low-energy samples (<code>16.649</code>).
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </section>
 

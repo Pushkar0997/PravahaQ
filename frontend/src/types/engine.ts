@@ -13,6 +13,8 @@ export type AudienceMode = "plain" | "technical";
 
 export type ScenarioPresetId = "balanced" | "peak" | "overload";
 
+export type HardwareProofTab = "qpu" | "gpu" | "ablation";
+
 export interface SimulationState {
   numNodes: number;
   numTasks: number;
@@ -99,4 +101,103 @@ export interface PhysicsOutput {
   baselines: BaselineComparisonRow[];
   openqasm3: string;
   cudaqCode: string;
+}
+
+export interface QpuBitstringCount {
+  bitstring: string;
+  counts: number;
+  probabilityPct: number;
+  isRawOptimal: boolean;
+}
+
+export interface VerifiedIbmQpuRun {
+  artifactDate: string;
+  timestampUtc: string;
+  sourceArtifact: string;
+  backend: string;
+  processor: string;
+  backendQubits: number;
+  jobId: string;
+  executionMode: "HARDWARE";
+  problemName: string;
+  problemQubits: number;
+  shots: number;
+  ir1qGates: number;
+  ir2qGates: number;
+  routed2qGates: number;
+  transpiled2qGates: number;
+  transpiledDepth: number;
+  executionTimeMs: number;
+  bestBitstring: string;
+  bestBitstringCounts: number;
+  bestEnergy: number;
+  expectationEnergy: number;
+  rawValid: boolean;
+  operationalCostF: number;
+  hammingRepairDistance: number;
+  topBitstrings: QpuBitstringCount[];
+}
+
+export interface BfDcqoScalingPoint {
+  numQubits: number;
+  statevectorDim: number;
+  dimLabel: string;
+  cpuC128Ms: number | null;
+  gpuC128Ms: number | null;
+  gpuC64Ms: number;
+  speedupC64VsCpu: number | null;
+  vramMiB: number;
+  bestEnergy: number | null;
+  note?: string;
+}
+
+export interface DenseMpsCrossoverPoint {
+  numQubits: number;
+  chi: number;
+  cpuC128Ms: number;
+  gpuC64Ms: number;
+  speedupGpuVsCpu: number;
+  truncationError: number;
+  vramMiB: number;
+  autoRouteTarget: "CPU" | "GPU";
+}
+
+export interface VerifiedAblationRow {
+  scaleLabel: string;
+  solverId: string;
+  solverLabel: string;
+  plainLabel: string;
+  runs: number;
+  repairedFeasibilityPct: number;
+  meanCostF: number;
+  meanHamming: number;
+  p95LatencyMs: number;
+  isTopCompressed?: boolean;
+}
+
+export interface VerifiedZnePoint {
+  p2q: number;
+  idealExpectation: number;
+  rawFold1: number;
+  zneExtrapolated: number;
+  cvarZneAlpha025: number;
+  zneErrorReductionPct: number;
+}
+
+export interface VerifiedHardwareBenchmarks {
+  provenance: {
+    artifactDate: string;
+    tyroneHost: string;
+    gpuModel: string;
+    cpuModel: string;
+    cupyVersion: string;
+    batch1GitSha: string;
+    batch2GitSha: string;
+    qpuArtifactPath: string;
+  };
+  ibmQpu: VerifiedIbmQpuRun;
+  bfDcqoScaling: BfDcqoScalingPoint[];
+  denseMpsCrossover: DenseMpsCrossoverPoint[];
+  ablationRows: VerifiedAblationRow[];
+  zneSweep: VerifiedZnePoint[];
 }

@@ -1,13 +1,17 @@
-# PravahaQ — Active 2-Task Agent Handoff (Batch 4 — `2026-12-10 12:45 IST`)
+# PravahaQ — Active 2-Task Agent Handoff (Batch 5 — `2026-12-10 13:20 IST`)
 
-**Last Repo Sync:** `2026-12-10 12:45 IST` (ALL 3 GitHub Actions CI workflows **GREEN**; **CROSS-VENDOR LIVE REAL-QPU PROOF COMPLETE** on BOTH **156Q IBM Heron r2 `ibm_marrakesh`** [`dcbrknco36ts73d685m0`, `512` shots, depth `241`, `108` 2Q gates, raw valid optimal `"010101"` (`24/512 = 4.7%`), `F(x) = 7.167322`, `hamming = 0`] AND **20Q IQM Resonance `garnet`** [`01a254c8-8f80-724c-b84c-0c87d9f11e2e`, `256` shots, depth `145`, `91` 2Q gates, **`#1` mode raw valid optimal `"010101"` (`24/256 = 9.4%`)**, `F(x) = 7.167322`, `hamming = 0`]; PLUS **`Tyrone` Tesla T4 GPU** live-verified **`N=27` (`134.22M` states in `63.23s`, `8.50 GiB` pool)**, **`N=16, chi=192` dense-MPS (`31.91s`, `trunc_err = 0.4103`, `10.09 GiB` pool)**, **`22.03×` dense-MPS (`chi=128`)**, **`21.33×` `BF-DCQO` (`N=22`)**, `#1 48V/6Q` adjoint `L-BFGS-B` PCE (`67.720`), and `73.1%` ZNE bias reduction at `p_2q = 0.001`; `62/62` pytest PASS, `vite build` clean, 0 anti-slop findings!).
+**Last Repo Sync:** `2026-12-10 13:20 IST` (Batch 4 merged & verified on `main` @ `5e1cfbe`: **ALL 3 GitHub Actions workflows GREEN**, **Vercel production deploy `pravaha-q.vercel.app` GREEN**, `72/72` pytest PASS, `ruff` clean, `anti_slop_check --strict` = `0` findings, live browser QA `1440×900` & `390×844` = `0` console errors / `0` overflow!).
 
-> **CURRENT ACTIVE DIRECTIVE — BATCH 4 (RESEARCHER-READY STOREFRONT, DOMAIN-AGNOSTIC CLI/SDK & CROSS-VENDOR SYNC):**
-> 1. **TASK 1 (Agent 1 — Branch `exp/batch4-domain-agnostic-cli-sdk-readme`):** Make PravahaQ **researcher-tryable in 60 seconds** on *any* QUBO/3-body HUBO problem (Portfolio Optimization with cardinality + cubic skewness/concentration, Max-Cut, custom JSON HUBO, plus Edge-AI/Microgrid), fix EVERY broken CLI command & SDK entrypoint (`cli.py`, `sdk/client.py`), and overhaul `README.md` with **evidence-checked cross-vendor IBM + IQM QPU and Tesla T4 GPU tables**, honest limitations, verified citations (`Usuki et al. 2026 arXiv:2609.09718` + `Sciorilli et al. Nature Communications 16, 476 (2025)`), and working 3-command reproduction!
-> 2. **TASK 2 (Agent 2 — Branch `exp/batch4-cross-vendor-frontend-paper-sync`):** Sync ALL Batch 3 live hardware artifacts — **IQM Resonance `garnet` (`01a254c8-8f80-724c-b84c-0c87d9f11e2e`) side-by-side with IBM Heron r2 `ibm_marrakesh` (`dcbrknco36ts73d685m0`)**, PLUS **`N=27` (`134.22M` states)** and **`chi=192` dense-MPS** — into **both** the Paper (`paper/build_paper_and_figures.py` + `paper/main.tex`, also fixing the Usuki citation if present) and the Frontend (`frontend/src/data/verifiedHardwareBenchmarks.ts` + `frontend/src/App.tsx` + CSS + types), passing `pytest`, `ruff`, `tsc --noEmit`, and `npm run build` with **0 AI-slop aesthetics**!
+> **CURRENT ACTIVE DIRECTIVE — BATCH 5 (FIRST-TIME USER ONBOARDING, SIMPLE NAVIGATION & ZERO-CONFUSION CLI + WEB UX):**
+> A brand-new researcher or engineer landing on `pravaha-q.vercel.app` or installing `pravaha-q` should understand what PravahaQ does in **10 seconds**, run a real result in **30 seconds**, and never hit confusing controls, walls of scroll, or accidental localhost error banners!
+> 1. **TASK 1 (Agent 1 — Branch `exp/batch5-cli-onboarding-ux`):** Upgrade `src/pravaha_q/cli.py` (keeping 100% backward compatibility with all existing `optimize` and `compile` flags!) to add **zero-friction onboarding commands** (`pravaha-q demo`, `pravaha-q benchmarks`, `pravaha-q doctor`), grouped `--help` with copy-pasteable examples, friendly no-arg quickstart output, and actionable error messages; add comprehensive unit tests in `tests/unit/test_batch5_cli_onboarding_ux.py`.
+> 2. **TASK 2 (Agent 2 — Branch `exp/batch5-web-navigation-onboarding-ux`):** Restructure the React/TS website (`frontend/src/App.tsx`, `frontend/src/styles/obsidian-design-system.css`, `frontend/src/types/engine.ts`) from one long 1,551-line vertical scroll into a **clean, calm, 4-tab navigable app** (`Overview`, `Playground`, `Hardware Proof`, `Quickstart & CLI`) with progressive disclosure (Simple vs. Advanced physics controls), an interactive CLI/Python snippet generator, and NO accidental `localhost:8000` red-error button in the top navbar!
+>
+> **CRITICAL VERCEL CI RULE (NEW — READ!):**
+> - **NEVER push intermediate/incomplete WIP commits to GitHub!** Verify `npx tsc --noEmit && npm run build` (and `python -m pytest -q`) locally FIRST, then make **1 clean commit** and push once — Vercel auto-builds every pushed branch commit and emails Pushkar if a WIP commit breaks TypeScript!
 >
 > **Hard Branch Isolation (NON-NEGOTIABLE):**
-> - **NEVER commit or push directly to `main`** and **NEVER edit `main`-owned files** (`AGENTS.md`, `GPU_QPU_BACKLOG.md`, `docs/SUMMARY_STATE.md`, `docs/NEXT_DIRECTIONS_AGENT_HANDOFF.md`, `.github/workflows/*`, `experiments/results/*`, `experiments/run_ibm_qpu_smoke.py`).
+> - **NEVER commit or push directly to `main`** and **NEVER edit `main`-owned files** (`AGENTS.md`, `GPU_QPU_BACKLOG.md`, `docs/SUMMARY_STATE.md`, `docs/NEXT_DIRECTIONS_AGENT_HANDOFF.md`, `.github/workflows/*`, `experiments/results/*`, `README.md`, `paper/*`).
 > - Stay strictly inside your single assigned branch & its `Exclusively Owned Files` below.
 > - Author all commits solely as **Pushkar Kumar** — **NEVER** add `Co-Authored-By:` or AI/agent attribution.
 
@@ -17,123 +21,96 @@
 
 | Branch | Active? | Assigned Agent | Base / Status | Exclusively Owned Files (DO NOT EDIT OUTSIDE!) | EXACT SINGLE TASK TO COMPLETE |
 | :--- | :---: | :--- | :--- | :--- | :--- |
-| **`main`** | **LOCKED** | **Lead Coordinator / Reviewer ONLY** | Cross-vendor IBM + IQM QPU + `Tyrone` `N=27`/`chi=192` synced (`62/62` PASS, CI GREEN) | `AGENTS.md`, `GPU_QPU_BACKLOG.md`, `docs/SUMMARY_STATE.md`, `docs/NEXT_DIRECTIONS_AGENT_HANDOFF.md`, `.github/workflows/*`, `experiments/results/*`, `experiments/run_ibm_qpu_smoke.py` | Audit Batch 4 pushes (`code-lens` + `pytest` + `ruff` + `anti_slop_check --strict` + live browser QA), merge wins, redeploy Vercel, and support researcher outreach. |
-| **`exp/batch4-domain-agnostic-cli-sdk-readme`** | **ACTIVE — TASK 1 (Batch 4)** | **Agent 1 (Domain-Agnostic CLI/SDK + Evidence-Checked README)** | Branch off `origin/main` | `src/pravaha_q/domain/generic_hubo.py`, `src/pravaha_q/sdk/client.py`, `src/pravaha_q/cli.py`, `README.md`, `tests/unit/test_batch4_cli_sdk_generic_hubo.py`, `docs/EXP_BATCH4_CLI_README_LOG.md` | **TASK 1:** Add generic QUBO/HUBO builders (Portfolio Optimization with unbalanced budget penalty + optional 3-body cubic skewness/sector penalty, Max-Cut, JSON loader), wire working `PravahaClient` & `pravaha-q` CLI (`optimize` + `compile`), and rewrite `README.md` with verified IBM+IQM QPU & Tesla T4 tables, honest limitations, fixed citations, and tested quickstart commands. |
-| **`exp/batch4-cross-vendor-frontend-paper-sync`** | **ACTIVE — TASK 2 (Batch 4)** | **Agent 2 (Cross-Vendor Frontend & Paper Sync)** | Branch off `origin/main` | `paper/build_paper_and_figures.py`, `paper/main.tex`, `frontend/src/types/engine.ts`, `frontend/src/data/verifiedHardwareBenchmarks.ts`, `frontend/src/App.tsx`, `frontend/src/styles/obsidian-design-system.css`, `tests/unit/test_batch4_cross_vendor_paper_sync.py`, `docs/EXP_BATCH4_FRONTEND_PAPER_LOG.md` | **TASK 2:** Sync live **IQM Resonance `garnet` (`01a254c8-8f80-724c-b84c-0c87d9f11e2e`)**, **`N=27` (`63.23s`, `134.22M` amps)**, and **`chi=192` dense-MPS (`31.91s`)** side-by-side with **IBM Heron r2 `ibm_marrakesh`** into `paper/build_paper_and_figures.py` (`Fig. 10`), `paper/main.tex`, and the React/TS Verified Hardware Proof UI. |
+| **`main`** | **LOCKED** | **Lead Coordinator / Reviewer ONLY** | Batch 4 synced (`5e1cfbe`, `72/72` PASS, CI + Vercel GREEN) | `AGENTS.md`, `GPU_QPU_BACKLOG.md`, `docs/SUMMARY_STATE.md`, `docs/NEXT_DIRECTIONS_AGENT_HANDOFF.md`, `.github/workflows/*`, `experiments/results/*`, `README.md`, `paper/*` | Audit Batch 5 pushes, run live browser QA (`1440×900` + `390×844`) & CLI walkthrough, merge wins, and prepare public release. |
+| **`exp/batch5-cli-onboarding-ux`** | **ACTIVE — TASK 1 (Batch 5)** | **Agent 1 (CLI Onboarding & DX)** | Branch off `origin/main` | `src/pravaha_q/cli.py`, `tests/unit/test_batch5_cli_onboarding_ux.py`, `docs/EXP_BATCH5_CLI_UX_LOG.md` | **TASK 1:** Add `pravaha-q demo`, `pravaha-q benchmarks`, and `pravaha-q doctor`; clean grouped `--help` with examples; helpful no-arg guide; actionable validation errors; 100% backward-compatible with all existing Batch 4 `optimize` & `compile` flags/tests. |
+| **`exp/batch5-web-navigation-onboarding-ux`** | **ACTIVE — TASK 2 (Batch 5)** | **Agent 2 (Web App Navigation & UX)** | Branch off `origin/main` | `frontend/src/App.tsx`, `frontend/src/styles/obsidian-design-system.css`, `frontend/src/types/engine.ts`, `docs/EXP_BATCH5_WEB_UX_LOG.md` | **TASK 2:** Refactor website into a crisp, zero-confusion **4-tab workspace** (`Overview`, `Playground`, `Hardware Proof`, `Quickstart & CLI`), hide advanced physics sliders behind progressive disclosure, move Local FastAPI connect out of topbar so live visitors never trigger a red `localhost` error, and add an interactive CLI/Python Quickstart builder. |
 
 ---
 
-## 1. TASK 1 — Agent 1 (`exp/batch4-domain-agnostic-cli-sdk-readme`): Domain-Agnostic QUBO/HUBO API, Working CLI/SDK & Evidence-Checked `README.md`
+## 1. TASK 1 — Agent 1 (`exp/batch5-cli-onboarding-ux`): Zero-Confusion CLI Onboarding (`demo`, `benchmarks`, `doctor`, Guided Help)
 
 ### Why This Matters
-Quantum researchers clicking `PravahaQ` today hit two blockers: (a) the documented CLI commands in `README.md` crash immediately because `cli.py` only parses `--nodes/--tasks/--algorithm`, and (b) `README.md` still has early startup hype (`"Why This Startup Exists"`, `"Beats Legacy QAOA & Classical Solvers"`, wrong citation `Usuki, S. arXiv:2609.10665`, dead PDF link) while omitting our verified **IBM Heron r2 + IQM Garnet** QPU proof and **Tesla T4** scaling data. Meanwhile, the core solver stack (`HUBOPolynomial` → `IsingSpinGlass` → `BF-DCQO`/`PCE`/`IQO-BnB`/`MPS`/`IBM`/`IQM`) is already domain-agnostic and directly applies to **Portfolio Optimization**, **Max-Cut**, and **combinatorial drug-discovery HUBOs** (e.g., lattice protein folding / docking)!
+Right now, running bare `pravaha-q` dumps terse `argparse` usage and exits `1`, and `pravaha-q optimize --help` lists 13 mixed flags with no grouping or examples. A brand-new researcher or engineer trying PravahaQ for the first time should immediately succeed in 1 command without reading source code!
 
 ### Exact Requirements
-1. **Create `src/pravaha_q/domain/generic_hubo.py`:**
-   - Clean, typed, domain-agnostic problem builders returning `(HUBOPolynomial, dict[str, Any])` or a clean dataclass (`GenericHUBOInstance`) using existing `HUBOPolynomial` (`src/pravaha_q/math_engine/hubo_builder.py`) and `UnbalancedPenaltyEncoder` (`src/pravaha_q/math_engine/unbalanced_penalties.py`):
-     - `build_portfolio_hubo(expected_returns, covariance_matrix, budget_k, risk_aversion=0.5, penalty_lambda1=2.0, penalty_lambda2=4.0, cubic_sector_triads=None, name="Portfolio-HUBO")`: builds Markowitz mean-variance QUBO + slack-free unbalanced cardinality/budget penalty ($\sum x_i \le K$ or exact cardinality) + optional 3-body cubic concentration/skewness penalty $T_{ijk} x_i x_j x_k$, plus a helper `evaluate_portfolio_bitstring(bitstring, ...)` reporting expected return, variance, selected count, and budget validity (`is_valid`).
-     - `build_maxcut_hubo(num_nodes, edges, name="MaxCut-HUBO")`: standard weighted Max-Cut QUBO/HUBO + `evaluate_maxcut_bitstring(bitstring, edges)` returning exact cut weight.
-     - `load_hubo_from_json(path_or_dict)`: loads a simple portable JSON schema (`{"num_variables": int, "constant_offset": float, "linear": {"0": ...}, "quadratic": {"0,1": ...}, "cubic": {"0,1,2": ...}}`) into `HUBOPolynomial` with strict index bounds validation (no silent `except:`).
-2. **Upgrade `src/pravaha_q/sdk/client.py` (`PravahaClient`):**
-   - Preserve `optimize_cluster(num_nodes=3, num_tasks=4)` 100% backward-compatible!
-   - Add domain-agnostic methods:
-     - `solve_ising(ising, algorithm="bf_dcqo", sdk="qiskit", num_qubits=None, shots=512, seed=42)` supporting `algorithm in {"bf_dcqo", "pce", "iqo_bnb", "mps"}` and `sdk in {"qiskit", "pennylane", "cirq", "native"}` (dispatching cleanly to existing adapters/solvers in `pravaha_q`).
-     - `solve_hubo(hubo, algorithm="bf_dcqo", sdk="qiskit", num_qubits=None, shots=512, seed=42)` converting via `hubo_to_ising(hubo)`.
-     - `optimize_portfolio(expected_returns, covariance_matrix, budget_k, algorithm="bf_dcqo", sdk="qiskit", num_qubits=None, cubic_sector_triads=None, seed=42)` returning a clean dict/dataclass with `solver_result`, `portfolio_metrics`, and `ising`.
-3. **Upgrade `src/pravaha_q/cli.py`:**
-   - Implement working subcommands so **every single command shown in `README.md` executes cleanly with exit code 0**:
-     - `optimize`: supports `--domain {edge_ai,portfolio,maxcut,json}` (default `edge_ai`), `--nodes` (default `2`), `--tasks` (default `3`), `--power-states` (default `1`), `--assets` (default `6`, for `portfolio`), `--budget` (default `3`, for `portfolio`), `--input-json` (for `json`), `--algorithm {bf_dcqo,pce,iqo_bnb,mps}` (default `bf_dcqo`), `--sdk {qiskit,pennylane,cirq,native}` (default `qiskit`), `--qubits` (optional, for `pce`), `--mitigation {none,cvar,zne_cvar}` (default `none`), `--seed` (default `42`), `--json-out` (optional).
-     - `compile`: supports `--nodes` (default `2`), `--tasks` (default `3`), `--power-states` (default `1`), `--target {openqasm3,cudaq}` (default `openqasm3`), `--topology {heavy_hex,grid,all_to_all}` (default `heavy_hex`), `--seed` (default `42`), emitting genuine Paulihedral-optimized OpenQASM 3.0 or CUDA-Q kernel output via existing `pravaha_q.compiler` modules!
-4. **Overhaul `README.md` (Strict Evidence-Check & Anti-AI-Slop Standards):**
-   - **Lead in the top 60 lines** with:
-     1. Crisp 1-sentence identity: **Domain-agnostic 3-Body HUBO + Counterdiabatic (`BF-DCQO`) + Pauli Correlation Encoding (`PCE`) + GPU Tensor-Network optimization & cross-vendor QPU benchmarking engine** (demonstrated on Coupled Edge-AI & Microgrid Dispatch, extensible to Portfolio Optimization, Max-Cut, and combinatorial drug-discovery HUBOs).
-     2. **Verified Live Hardware & GPU Evidence Table** (exact numbers verbatim from committed JSONs in `experiments/results/`):
-        - **IBM Heron r2 (`ibm_marrakesh`, 156Q, `least_busy`):** Job `dcbrknco36ts73d685m0`, `512` shots, `108` 2Q gates, depth `241`, raw valid optimal `"010101"` (`24/512 = 4.7%`), `F(x) = 7.167322`, `hamming = 0` (`experiments/results/qpu_runs/qpu_smoke_least_busy_20261208T080557Z.json`).
-        - **IQM Resonance (`garnet`, 20Q square-lattice):** Job `01a254c8-8f80-724c-b84c-0c87d9f11e2e`, `256` shots, `91` 2Q gates, depth `145`, **`#1` mode raw valid optimal `"010101"` (`24/256 = 9.4%`)**, `F(x) = 7.167322`, `hamming = 0` (`experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json`).
-        - **NVIDIA Tesla T4 vs. 96-Core Xeon Gold 5220R (`Tyrone`):**
-          - `BF-DCQO` (`complex64`, on-device `xp`): `2.09×` crossover at `N=16`, **`21.33×`** at `N=22` (`1.62s` vs `34.57s`), scales to `N=24` (`6.46s`), `N=26` (`29.76s`, `67.11M` amps), **`N=27` (`63.23s`, `134.22M` amps, `8.50 GiB` pool)**.
-          - Dense-MPS (`complex64`): `16`-run suite `8.85×` overall; **`22.03×`** at `N=16, chi=128` (`15.15s` vs `333.79s`); scales to **`N=16, chi=192` (`31.91s`, `trunc_err = 0.4103`, `10.09 GiB` pool)**.
-          - 5-Seed Multi-Scale Ablation (`100` runs): `100%` repaired feasibility across `8Q`, `12Q`, `48V/6Q`, `84V/7Q`; adjoint `L-BFGS-B` `MultistagePCE` ranks **`#1` on `48V/6Q` (`67.720`)** vs `greedy_repair` (`68.030`), `simulated_annealing` (`69.969`), `random_repair` (`77.312`).
-          - Hardware-Calibrated Noise × ZNE (`24` runs): ZNE reduces depolarizing bias by **`73.1%`** at `p_2q = 0.001` (`19.540 -> 17.701` vs ideal `17.023`) and `52.2%` at `p_2q = 0.005`.
-     3. **Honest Limitations & Negative Results (mandatory researcher-trust section):**
-        - CPU beats Tesla T4 GPU for small instances (`N <= 12` `BF-DCQO`, `chi <= 32` MPS) due to kernel/cuSOLVER launch overhead (`AUTO_GPU_BOND_DIM_THRESHOLD = 64`).
-        - ZNE saturates at high 2Q error (`p_2q = 0.035`).
-        - On `84V/7Q`, classical `simulated_annealing` (`101.692`) still edges `MultistagePCE` (`103.952`); current QPU demonstrations are `6`-qubit validation circuits, not quantum advantage over classical MILP.
-        - Diagonal Ising/HUBO scope: fits Portfolio Optimization, Max-Cut, and combinatorial drug-discovery HUBOs (lattice folding, docking, mRNA design), NOT non-diagonal quantum chemistry ground-state Hamiltonians (VQE/SQD) without a general Pauli-sum extension.
-        - SDK isolation note: `iqm-client[qiskit]` pins `qiskit==2.1.2` and runs in an isolated venv separate from `qiskit-ibm-runtime==0.52.1`.
-   - **Remove all stale hype & broken links:**
-     - Remove `"Why This Startup Exists"`, `"Why PravahaQ Beats Legacy QAOA & Classical Solvers"`, `"10x–40x faster on noisy hardware"`, `"Saves 40%–60% of physical qubits"`, `"Up to 150+ Variables"`, and excessive emoji badges/headers.
-     - Replace the dead `paper/PravahaQ_Frontier_Research_Paper.pdf` link with `[LaTeX Source & Figure Builder](paper/main.tex)`.
-     - Fix citation #3 to **Usuki, R., Arai, D., Okada, K. N., & Fujii, K. (2026). *Enhancing Pauli Correlation Encoding for quantum optimization via systematic expressivity analysis.* `arXiv:2609.09718`** AND add **Sciorilli, M., et al. (2025). *Towards large-scale quantum optimization solvers with few qubits.* Nature Communications, 16, 476.**
-     - Add a **5-line custom Portfolio / QUBO Python quickstart** + **tested 3-command CLI quickstart** (and actually execute every single CLI command you put in `README.md` during verification!).
-5. **Tests (`tests/unit/test_batch4_cli_sdk_generic_hubo.py`):**
-   - Unit tests for `build_portfolio_hubo` (including 3-body cubic triad + unbalanced budget penalty + evaluator), `build_maxcut_hubo`, `load_hubo_from_json` (valid + malformed index error).
-   - `PravahaClient.solve_hubo`, `solve_ising`, `optimize_portfolio`, `optimize_cluster` across `bf_dcqo` and `pce`.
-   - Subprocess or `cli.main` tests running **every CLI invocation documented in `README.md`** (`optimize` with `edge_ai`, `portfolio`, `maxcut`, `pce`, `zne_cvar`, and `compile --target openqasm3` & `cudaq`).
-   - `README.md` evidence/citation guard tests asserting exact job IDs (`dcbrknco36ts73d685m0`, `01a254c8-8f80-724c-b84c-0c87d9f11e2e`), exact citation `2609.09718`, absence of stale `2609.10665` / `"Why This Startup Exists"`, and absence of broken local markdown links.
+1. **Upgrade `src/pravaha_q/cli.py` (100% backward-compatible with all Batch 4 tests & `README.md` commands!):**
+   - **Friendly no-argument entry (`pravaha-q` with no subcommand):**
+     - Print a crisp, clean welcome & 4-command quickstart card (`pravaha-q demo`, `pravaha-q benchmarks`, `pravaha-q doctor`, `pravaha-q optimize --domain portfolio ...`, `pravaha-q compile ...`) and exit `0` (NOT a confusing error dump!). *Note: check existing `test_batch4_cli_sdk_generic_hubo.py` first to verify whether any test asserts a specific return code for bare `main([])`—preserve any existing test expectation!*
+   - **New `demo` subcommand (`pravaha-q demo [--seed 42]`):**
+     - Runs a fast (`<3s`), deterministic 2-part guided tour using `PravahaClient`:
+       1. Coupled Edge-AI & Microgrid (`2N, 3T, 1R`, 6Q `bf_dcqo` `native`) showing exact optimal bitstring `"010101"`, `is_feasible = True`, `operational_cost_f = 7.167322`, `hamming = 0`.
+       2. Markowitz Portfolio Optimization (`6` assets, `budget_k = 3`, 3-body cubic sector triad, `bf_dcqo` `native`) showing selected assets, expected return, variance, and budget validity.
+     - Prints clean human-readable output (plain ASCII/Unicode borders, zero emoji clutter) + 3 concrete "Try Next" commands (`benchmarks`, `compile`, `optimize --domain maxcut`).
+   - **New `benchmarks` subcommand (`pravaha-q benchmarks [--json]`):**
+     - Reads verbatim from the committed JSON artifacts under `experiments/results/` (`qpu_smoke_least_busy_20261208T080557Z.json`, `iqm_smoke_garnet_20261208T083351Z.json`, `tyrone_runs_batch2/summary.json`, `tyrone_runs_batch2/bfdcqo_n24_gpu.json`, `tyrone_runs_batch2/bfdcqo_n26_gpu.json`, `tyrone_runs_batch2/batch3_gpu_stretch.json`) and prints crisp summary tables for:
+       1. Cross-Vendor Superconducting QPUs (IBM Heron r2 `ibm_marrakesh` vs. IQM Resonance `garnet`, with exact job IDs, depth, 2Q gates, optimal share, `F(x)`).
+       2. NVIDIA Tesla T4 GPU Scaling (`BF-DCQO` `N=22` `21.33×` through `N=27` `63.23s`; Dense-MPS `chi=128` `22.03×` and `chi=192` `31.91s`).
+     - Handles missing results directory cleanly with an actionable message if installed outside a git checkout (no bare `except:`!).
+   - **New `doctor` subcommand (`pravaha-q doctor [--json]`):**
+     - Safely checks local runtime readiness without EVER printing secrets/tokens:
+       - Python version, platform, core packages (`numpy`, `scipy`, `qiskit`, `pennylane`, `cirq`, `qiskit_ibm_runtime`, `cupy` + CUDA device check if available).
+       - Env variable *presence only* (`IBM_QUANTUM_TOKEN`: `configured` / `not set`, `IQM_API_Key` or `IQM_TOKEN`: `configured` / `not set`) — NEVER print even a single character of any token value!
+       - Prints a clean readiness summary (`Local Simulators`, `GPU Acceleration`, `Live QPU Credentials`).
+   - **Grouped, Example-Rich `--help` & Actionable Errors:**
+     - Use `argparse.RawDescriptionHelpFormatter` with copy-pasteable `Examples:` epilogs on top-level, `optimize`, and `compile`.
+     - Group `optimize` arguments cleanly into `Problem Selection`, `Solver & Compression`, and `Mitigation & Output`.
+     - Give actionable errors: e.g., when `--domain json` is used without `--input-json`, print the minimal JSON schema example; when `--algorithm pce` gets a `--qubits` value too small for the problem's variable count, tell the user the exact minimum `--qubits` required!
+2. **Tests (`tests/unit/test_batch5_cli_onboarding_ux.py`):**
+   - Test `demo`, `benchmarks` (text + `--json` verifying both IBM & IQM job IDs and `N=27`/`chi=192`), `doctor` (text + `--json` verifying that fake `IBM_QUANTUM_TOKEN="SECRET_DO_NOT_LEAK_123"` / `IQM_API_Key="IQM_SECRET_999"` set via `monkeypatch.setenv` NEVER appear anywhere in stdout/stderr!).
+   - Test `--help` examples, `--domain json` missing file actionable error, and all existing Batch 4 CLI commands still passing.
 
-### Task 1 Acceptance Criteria (Push ONLY to `origin/exp/batch4-domain-agnostic-cli-sdk-readme`)
-- `python -m pytest -q` PASSES ALL existing `62` + new Batch 4 tests (0 COBYLA warnings).
-- `ruff check src/pravaha_q/domain/generic_hubo.py src/pravaha_q/sdk/client.py src/pravaha_q/cli.py tests/unit/test_batch4_cli_sdk_generic_hubo.py` = `0` issues.
-- Zero bare `except:`, zero `TODO`/`FIXME`/`NotImplementedError`, zero hype copy.
-- Write `docs/EXP_BATCH4_CLI_README_LOG.md` with observed CLI outputs and test results.
+### Task 1 Acceptance Criteria (Push ONLY 1 clean commit to `origin/exp/batch5-cli-onboarding-ux`)
+- `python -m pytest -q` PASSES ALL `72` existing + new Batch 5 tests (`0` COBYLA warnings).
+- `ruff check src/pravaha_q/cli.py tests/unit/test_batch5_cli_onboarding_ux.py` = `0` issues.
+- Zero bare `except:`, zero `TODO`/`FIXME`/`NotImplementedError`, zero secret leakage.
+- Write `docs/EXP_BATCH5_CLI_UX_LOG.md` with exact observed outputs of `demo`, `benchmarks`, `doctor`, and `pytest`.
 
 ---
 
-## 2. TASK 2 — Agent 2 (`exp/batch4-cross-vendor-frontend-paper-sync`): Cross-Vendor IBM + IQM QPU & `N=27` / `chi=192` Sync Across Paper & Frontend
+## 2. TASK 2 — Agent 2 (`exp/batch5-web-navigation-onboarding-ux`): Clean 4-Tab Web Navigation, Progressive Disclosure & Interactive Quickstart
 
 ### Why This Matters
-Batch 3 merged *before* the live **IQM Resonance `garnet`** QPU execution (`01a254c8-8f80-724c-b84c-0c87d9f11e2e`) and the **`Tyrone` `N=27` (`134.22M` states) + `chi=192` dense-MPS** stretch runs finished (`bbb12ba`). Right now, both `paper/build_paper_and_figures.py` / `paper/main.tex` and the React frontend (`frontend/src/data/verifiedHardwareBenchmarks.ts` & `App.tsx`) still show only IBM `ibm_marrakesh`, `N=26`, and `chi=128`. Before sending researchers to `pravaha-q.vercel.app` and the paper source, both must reflect the complete cross-vendor QPU and `N=27` / `chi=192` empirical record verbatim from the committed JSONs!
-
-### Exact Committed Artifact Numbers (Read Directly From JSONs — Do NOT Invent!)
-1. **IQM Resonance (`experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json`):**
-   - `provider`: `"iqm_resonance"`, `quantum_computer`: `"garnet"` (20Q square-lattice), `timestamp_utc`: `"2026-12-08T08:32:27.999067+00:00"`
-   - `job_id`: `"01a254c8-8f80-724c-b84c-0c87d9f11e2e"`, `execution_mode`: `"HARDWARE"`, `shots_spent`: `256`
-   - `ir_1q_gates`: `129`, `ir_2q_gates`: `90`, `routed_2q_gates`: `163`, `transpiled_2q_gates`: `91`, `transpiled_depth`: `145`
-   - `execution_time_ms`: `83117.2`, `best_bitstring`: `"010101"` (**`24/256 = 9.375%`, #1 mode of the raw QPU distribution!**), `best_energy`: `9.386137`, `expectation_energy`: `21.440433`
-   - `raw_validation`: `is_valid = true`, `operational_cost_f = 7.167322`, `hamming_distance = 0`
-   - Top measured bitstrings: `"010101": 24`, `"010110": 15`, `"100101": 15`, `"000100": 14`, `"000101": 10`, `"000001": 9`, `"010100": 9`, `"010001": 9`, `"010111": 9`, `"100001": 8`.
-2. **Batch 3 `Tyrone` Stretch (`experiments/results/tyrone_runs_batch2/batch3_gpu_stretch.json`):**
-   - `dense_mps_chi192`: `num_qubits = 16`, `max_bond_dim = 192`, `achieved_max_bond = 192`, `elapsed_ms = 31907.62` (`31.91s`), `truncation_error = 0.410323`, `expectation_energy = -10.298991`, `best_energy = -22.0112`, `pool_total_mb = 10327.09` (`10.09 GiB`).
-   - `bf_dcqo_n27`: `num_qubits = 27`, `statevector_dim = 134217728` (`134.22M`), `elapsed_ms = 63233.2` (`63.23s`), `expectation_energy = -13.816997`, `best_energy = -23.4311`, `pool_total_mb = 8704.0` (`8.50 GiB`).
+Right now `frontend/src/App.tsx` is a 1,551-line vertical wall where a first-time visitor lands on Edge-AI jargon, sees `"Animate Optimization"` (which only flashes 4 cards), faces 9 intimidating physics sliders in the middle, can accidentally click `Interactive Sandbox` in the topbar and trigger a **scary red `localhost:8000 Backend unreachable` error** on `pravaha-q.vercel.app`, and has to scroll past 2,500px to even discover the live IBM Heron r2 + IQM Garnet QPU proof!
 
 ### Exact Requirements
-1. **Paper (`paper/build_paper_and_figures.py` & `paper/main.tex`):**
-   - Upgrade `generate_fig10_batch2_dense_mps_and_live_ibm_qpu(output_dir=None)` (keep exact function name & signature so existing Batch 3 unit tests remain 100% green!) to read `experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json` and `experiments/results/tyrone_runs_batch2/batch3_gpu_stretch.json`:
-     - Panel (a): include `N=16, chi=192` (`31.91s`) alongside `chi=16..128` dense-MPS crossover.
-     - Panel (b): extend `BF-DCQO` Tesla T4 curve through `N=27` (`63.23s`, `134.22M` states).
-     - Panel (c): upgrade to **Cross-Vendor Superconducting QPU Comparison — IBM Heron r2 (`ibm_marrakesh`, 512 shots, depth `241`, `108` 2Q, `"010101"` `4.7%`) vs. IQM Resonance (`garnet`, 256 shots, depth `145`, `91` 2Q, `"010101"` `#1` mode `9.4%`)**, both hitting exact raw optimal `"010101"` (`F = 7.167`, `hamming = 0`).
-   - Keep clean academic palette (Navy `#0F172A`, Teal `#0F766E`, Amber `#D97706`, Crimson `#BE123C` — ZERO purple/violet!).
-   - Update `paper/main.tex`: add the cross-vendor **IBM `ibm_marrakesh` vs. IQM `garnet`** comparison table & prose citing exact job IDs (`dcbrknco36ts73d685m0`, `01a254c8-8f80-724c-b84c-0c87d9f11e2e`), add `N=27` (`63.23s`) and `chi=192` (`31.91s`), and ensure the bibliography uses `Usuki et al. (2026) arXiv:2609.09718` + `Sciorilli et al. (2025) Nature Communications 16, 476` (fix any `2609.10665` typo if present!).
-2. **Frontend (`frontend/src/types/engine.ts`, `frontend/src/data/verifiedHardwareBenchmarks.ts`, `frontend/src/App.tsx`, `frontend/src/styles/obsidian-design-system.css`):**
-   - Extend `VerifiedHardwareBenchmarks` type & data with:
-     - `iqmQpu` object verbatim from `iqm_smoke_garnet_20261208T083351Z.json` (including top-10 measured bitstrings & `jobId: "01a254c8-8f80-724c-b84c-0c87d9f11e2e"`).
-     - `N = 27` (`134.2M` amps, `63233.2 ms`, `8704.0 MiB`, `bestEnergy: -23.4311`) row in `bfDcqoScaling`.
-     - `N = 16, chi = 192` (`31907.62 ms`, `truncErr: 0.410323`, `10327.09 MiB`) row in `denseMpsScaling`.
-   - Upgrade the Verified Hardware Proof panel in `frontend/src/App.tsx` to display a crisp, side-by-side **Cross-Vendor Superconducting QPU Proof (IBM Heron r2 `ibm_marrakesh` vs. IQM Resonance `garnet`)** comparison card (comparing topology, transpiled depth `241` vs `145`, 2Q gates `108` vs `91`, raw optimal `"010101"` hit rate `4.69%` vs `#1 mode 9.38%`, job IDs, and top bitstring bar charts), plus updated `N=27` & `chi=192` GPU cards/rows.
-   - **STRICT ANTI-AI-SLOP BAN:** ZERO purple/violet/indigo hexes (`#6366f1`, `#8b5cf6`, `#a855f7`, `#4f46e5`, `#4338ca`, `#7c3aed`, `blur-3xl`), ZERO hype copy (`Unlock`, `Supercharge`, `Revolutionize`, `Seamless`, `Next-gen AI`, `Game-changer`), keep deep teal `#0f766e` / slate / amber editorial hierarchy, responsive at `1440px` and `390px` with zero horizontal overflow.
-3. **Tests (`tests/unit/test_batch4_cross_vendor_paper_sync.py`):**
-   - Verify `generate_fig10_batch2_dense_mps_and_live_ibm_qpu(output_dir=tmp_path)` succeeds and writes non-empty `.pdf` & `.png` without dirtying tracked `paper/figures/`.
-   - Verify `paper/main.tex` and `frontend/src/data/verifiedHardwareBenchmarks.ts` both contain exact verified IDs and numbers (`01a254c8-8f80-724c-b84c-0c87d9f11e2e`, `dcbrknco36ts73d685m0`, `145`, `91`, `63233.2` / `63.23`, `31907.62` / `31.91`, `0.4103`).
-   - Verify zero forbidden purple/violet/indigo hexes in edited frontend files.
+1. **Clean 4-Tab Top Workspace Navigation (`frontend/src/types/engine.ts`, `frontend/src/App.tsx`, `frontend/src/styles/obsidian-design-system.css`):**
+   - Add a crisp top-level navigation state (`activeView: "overview" | "playground" | "hardware" | "quickstart"`) in the header (plus hash sync `#overview`, `#playground`, `#hardware-proof`, `#quickstart` so deep links keep working!):
+     1. **`Overview`** (Default landing screen — scannable in 10 seconds, fits cleanly without overwhelming scroll):
+        - Clear, honest, domain-agnostic hero headline (Plain English: *"Quantum & GPU optimization for complex scheduling, portfolios, and grids."* | Quantum & Math: *"Domain-agnostic 3-body HUBO, BF-DCQO, Multistage PCE, and cross-vendor QPU benchmarks."*).
+        - Two real primary CTAs that navigate directly to value: **`Explore Verified QPU Proof`** (switches to `hardware`) and **`Try Interactive Playground`** (switches to `playground`), plus a subtle link **`Run CLI in 60s`** (switches to `quickstart`).
+        - 4 Verified Headline KPI Cards pulled from `VERIFIED_HARDWARE_BENCHMARKS` (IBM Heron r2 + IQM Garnet both hitting `"010101"` `F=7.167` with `#1` mode `9.38%` on IQM; Tesla T4 `22.03×` Dense-MPS & `N=27` `134.22M` amps; `21.33×` `BF-DCQO`; `73.1%` ZNE bias cut at `p_2q=0.001`).
+        - 3 Clean "Choose Your Path" Cards so a new visitor immediately knows where to go:
+          - **Researchers & Physicists** → Inspect cross-vendor IBM vs. IQM job IDs, GPU crossovers & honest ZNE limits (`hardware`).
+          - **Engineers & Builders** → Test Edge-AI, Portfolio, or Max-Cut via the 60-second CLI & Python SDK (`quickstart`).
+          - **Interactive Exploration** → Stress-test real-time cluster routing & thermal overload safety net in-browser (`playground`).
+        - Keep the concise 4-step pipeline explainable visual cleanly here (or compactly below the path cards).
+     2. **`Playground`** (Interactive Browser Simulator — simple by default!):
+        - Prominent calm banner: `In-Browser Deterministic Simulator — zero setup required`.
+        - Show **ONLY** the 3 one-click Scenarios (`Balanced Office Load`, `Peak AI Traffic`, `Thermal Overload Stress Test`) + `Algorithm` selector + basic `Nodes / Tasks` sliders by default.
+        - Tuck technical physics controls (`Power Modes`, `Capacity Scale`, `SDK`, `Topology`, `PCE Qubits`, `Lambda1/Lambda2`, `CVaR Alpha`, `3-Body Cubic Toggle`) inside a clean collapsible **`Advanced Physics & Penalty Settings`** toggle (collapsed by default so newcomers aren't intimidated!).
+        - Keep the interactive SVG Cluster Routing Diagram, Convergence & Classical Baseline comparison, and Technical Deep-Dive Drawer (`Circuit IR` / `Heatmap` / `Specs`) cleanly organized right next to it.
+     3. **`Hardware Proof`** (`#hardware-proof` — Verified Real Hardware Artifacts):
+        - Preserve ALL 4 verified sub-tabs (`Cross-Vendor QPUs (IBM + IQM)`, `Tesla T4 GPU (Up to 27Q)`, `5-Seed Ablation`, `ZNE Noise Limits`) with **100% of the verified data** from `VERIFIED_HARDWARE_BENCHMARKS` verbatim! (Do NOT remove any job IDs, `N=27`, `chi=192`, or comparison tables — existing Batch 4 tests verify them!).
+        - Add a subtle mobile-only scroll hint (`Swipe table horizontally →`) above wide comparison tables on `<768px` screens.
+     4. **`Quickstart & CLI`** (Guided 60-Second Onboarding + Local FastAPI Connection):
+        - Interactive **CLI Command Builder**: pick Domain (`Edge-AI Microgrid`, `Portfolio Optimization`, `Weighted Max-Cut`, `Custom JSON HUBO`), Algorithm (`BF-DCQO`, `Multistage PCE`, `IQO-BnB`, `MPS`), and SDK (`Native`, `Qiskit`, `PennyLane`, `Cirq`) → updates a crisp, copy-pasteable `pravaha-q optimize ...` command AND matching 5-line Python SDK snippet in real time, with 1-click Copy buttons!
+        - Also show the 3-step install & guided commands (`pip install -e ".[dev,quantum]"`, `pravaha-q demo`, `pravaha-q benchmarks`, `pravaha-q doctor`).
+        - Move the **"Connect Local FastAPI Backend (`http://localhost:8000`)"** toggle cleanly into a clearly labeled `"Local Developer Mode (Optional)"` card here — **REMOVE the accidental `Interactive Sandbox` toggle from the top navbar** so visitors on `pravaha-q.vercel.app` can NEVER accidentally trigger a scary red `Backend unreachable` banner!
+2. **Design & Accessibility Craft (Strict Rules):**
+   - Preserve the existing warm-paper editorial design system (`#fafafa` / `#ffffff` surfaces, `#0f172a` ink, `#0f766e` deep teal accent, `#d97706` amber, `#059669` emerald).
+   - **STRICT BAN:** ZERO purple/violet/indigo hexes (`#6366f1`, `#8b5cf6`, `#a855f7`, `#4f46e5`, `#4338ca`, `#7c3aed`, `blur-3xl`), ZERO hype copy (`Unlock`, `Supercharge`, `Revolutionize`, `Seamless`, `Next-gen AI`, `Game-changer`), ZERO emoji clutter.
+   - Keep `Plain English` / `Quantum & Math` toggle in the topbar, keep mobile header compact (`position: static` below `768px`), and ensure `0` horizontal overflow at `1440×900` and `390×844` with clear keyboard focus states and `aria-current` / `role="tablist"` accessibility.
+   - Do NOT edit `frontend/src/data/verifiedHardwareBenchmarks.ts` (keep it untouched and verbatim!).
 
-### Task 2 Acceptance Criteria (Push ONLY to `origin/exp/batch4-cross-vendor-frontend-paper-sync`)
-- `python -m pytest -q` PASSES ALL existing `62` + new Batch 4 tests.
-- `ruff check paper/build_paper_and_figures.py tests/unit/test_batch4_cross_vendor_paper_sync.py` = `0` issues.
-- `cd frontend && npm ci && npx tsc --noEmit && npm run build` exits `0` with `0` errors.
-- Do NOT commit binary `.pdf`/`.png` build artifacts.
-- Write `docs/EXP_BATCH4_FRONTEND_PAPER_LOG.md` with exact verification outputs.
+### Task 2 Acceptance Criteria (Push ONLY 1 clean commit to `origin/exp/batch5-web-navigation-onboarding-ux`)
+- Run `cd frontend && npm ci && npx tsc --noEmit && npm run build` BEFORE committing — must exit `0` with `0` errors!
+- Run `python -m pytest tests/unit/test_batch4_cross_vendor_paper_sync.py -q` — must PASS (zero regressions on verified hardware checks or forbidden hex checks).
+- **Push ONLY ONCE after build & tests are 100% green** (prevents Vercel WIP failure emails!).
+- Write `docs/EXP_BATCH5_WEB_UX_LOG.md` documenting exact build output and UX improvements.
 
 ---
 
-## 3. Universal Hygiene & Verification Checklist (BOTH AGENTS)
-
-- **Read Before Edit:** Read target files before modifying; keep diffs minimal and root-cause clean.
-- **Zero Code/UI Slop:** No bare `except:`, no silent `except Exception: pass`, no `_v2`/`_temp` duplicate files, no `TODO`/`FIXME`/`NotImplementedError`, no purple/indigo AI gradients, no hype copy.
-- **Strict Git Authorship:**
-  ```bash
-  git config user.name "Pushkar Kumar"
-  git config user.email "pushkar@users.noreply.github.com"
-  ```
-  NEVER include `Co-Authored-By:` or AI/agent mentions anywhere in commits, code, or docs.
-- **Push ONLY to your assigned `exp/batch4-*` branch.** Report commit SHA, exact `pytest` / `ruff` / `tsc` / `vite build` output, and changed file list.
+## 3. Universal Hygiene Checklist (BOTH AGENTS)
+- Read target files completely before editing; minimal clean diffs.
+- Strict git authorship: `Pushkar Kumar` only — NEVER add `Co-Authored-By:` or AI attribution.
+- Push ONLY to your assigned `exp/batch5-*` branch.

@@ -26,6 +26,6 @@
 
 ---
 
-## 3. Active Batch 4 Goal (2 Disjoint Cloud Neon Tracks)
-1. **Track 1 (`exp/batch4-domain-agnostic-cli-sdk-readme` — Agent 1):** Generic QUBO/HUBO builders (`Portfolio`, `Max-Cut`, JSON), working `PravahaClient` & `pravaha-q` CLI (`optimize` + `compile`), and evidence-checked `README.md` overhaul (verified IBM+IQM & Tesla T4 tables, honest limitations, fixed `arXiv:2609.09718` & Sciorilli *Nature Comm* 2025 citations).
-2. **Track 2 (`exp/batch4-cross-vendor-frontend-paper-sync` — Agent 2):** Sync live **IQM Resonance `garnet`**, **`N=27` (`134.22M` states)**, and **`chi=192` dense-MPS** into `paper/build_paper_and_figures.py` (`Fig. 10`), `paper/main.tex`, and the React/TS Verified Hardware Proof UI.
+## 3. Active Batch 5 Goal (2 Disjoint Cloud Neon Tracks — First-Time User Onboarding & UX)
+1. **Track 1 (`exp/batch5-cli-onboarding-ux` — Agent 1):** Zero-friction CLI onboarding (`pravaha-q demo`, `pravaha-q benchmarks`, `pravaha-q doctor`), grouped `--help` with examples, friendly no-arg output, and actionable validation errors.
+2. **Track 2 (`exp/batch5-web-navigation-onboarding-ux` — Agent 2):** Refactor `frontend/` into a crisp 4-tab workspace (`Overview`, `Playground`, `Hardware Proof`, `Quickstart & CLI`), hide advanced physics sliders behind progressive disclosure, add an interactive CLI/Python snippet builder, and move optional `localhost:8000` FastAPI connect out of the topbar so live Vercel visitors never hit accidental red errors.

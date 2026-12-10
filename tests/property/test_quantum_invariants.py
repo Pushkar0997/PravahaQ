@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from hypothesis import given, settings, strategies as st
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from pravaha_q.domain.problem_generator import generate_coupled_problem
 from pravaha_q.math_engine.feasibility_repair import FeasibilityRepairEngine
 from pravaha_q.math_engine.hubo_builder import VaisheshikaHUBOCompiler
 from pravaha_q.math_engine.ising_spin_glass import hubo_to_ising
+from pravaha_q.math_engine.validator import ScheduleValidator, SolverStatus
 
 
 @settings(max_examples=15, deadline=None)
@@ -22,7 +24,8 @@ def test_property_canonical_ordering_and_100pct_feasibility(
     """
     Property Invariant: For ANY generated cluster topology and ANY corrupted
     bitstring, VaisheshikaHUBOCompiler preserves RFC-0001 index ordering and
-    FeasibilityRepairEngine outputs a 100% valid schedule.
+    FeasibilityRepairEngine either outputs an independently validated feasible
+    schedule or honestly certifies PROVEN_INFEASIBLE when demands exceed capacity.
     """
     prob = generate_coupled_problem(
         num_nodes=num_nodes, num_tasks=num_tasks, num_power_states=1, seed=seed
@@ -39,4 +42,8 @@ def test_property_canonical_ordering_and_100pct_feasibility(
     repair = FeasibilityRepairEngine(prob, hubo)
     corrupted = "1" * ising.num_qubits
     decoded = repair.repair_and_decode(corrupted)
-    assert decoded.is_feasible is True
+    if decoded.is_feasible:
+        val = ScheduleValidator(prob).validate(decoded.repaired_bitstring)
+        assert val.is_valid is True
+    else:
+        assert decoded.solver_status == SolverStatus.PROVEN_INFEASIBLE

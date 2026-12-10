@@ -1485,11 +1485,25 @@ input:focus-visible {
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  overflow-x: auto;
+  overflow: hidden;
+  color-scheme: dark;
 }
 
 .pq-cmd-line code {
+  min-width: 0;
+  flex: 1;
+  overflow-x: auto;
   white-space: nowrap;
+  scrollbar-width: thin;
+  scrollbar-color: #334155 #0f172a;
+}
+
+.pq-code-panel pre {
+  color-scheme: dark;
+  white-space: pre-wrap;
+  word-break: break-word;
+  scrollbar-width: thin;
+  scrollbar-color: #334155 #0f172a;
 }
 
 .pq-copy-btn.dark {

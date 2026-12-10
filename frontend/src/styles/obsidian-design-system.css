@@ -1180,3 +1180,9 @@ body {
   color: #0f766e;
   border: 1px solid #99f6e4;
 }
+
+@media (max-width: 768px) {
+  .pq-nav {
+    position: static;
+  }
+}

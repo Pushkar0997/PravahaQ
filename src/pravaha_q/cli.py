@@ -1,19 +1,27 @@
 """
 PravahaQ Command-Line Interface (`pravaha-q`)
 =============================================
-Supports two researcher-ready subcommands:
-  - `optimize`: Run BF-DCQO, Multistage PCE, IQO-BnB, or MPS across
-    `edge_ai`, `portfolio`, `maxcut`, or custom `json` HUBO instances,
-    with optional CVaR / Richardson ZNE+CVaR mitigation and JSON export.
-  - `compile`: Compile a coupled HUBO to Paulihedral-optimized OpenQASM 3.0
-    or NVIDIA CUDA-Q kernel source for `heavy_hex`, `grid`, or `all_to_all`.
+Researcher-ready CLI for domain-agnostic 3-body HUBO optimization, hardware-aware
+circuit compilation, guided onboarding, verified benchmark inspection, and local
+environment diagnostics:
+  - `demo`:       Fast (<3s) 2-part guided tour (Edge-AI 6Q + Portfolio HUBO).
+  - `benchmarks`: Verified Cross-Vendor QPU (IBM + IQM) & Tesla T4 GPU tables.
+  - `doctor`:     Local Python, SDK, GPU/CUDA, and QPU env-var presence check.
+  - `optimize`:   Solve `edge_ai`, `portfolio`, `maxcut`, or custom `json` HUBOs.
+  - `compile`:    Export Paulihedral-routed OpenQASM 3.0 or NVIDIA CUDA-Q kernels.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
+import importlib.util
 import json
+import math
+import os
+import platform
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -41,78 +49,602 @@ from pravaha_q.mitigation import (
     compute_cvar_expectation,
     richardson_zero_noise_extrapolation,
 )
-from pravaha_q.sdk.client import PravahaClient
+from pravaha_q.sdk.client import PravahaClient, _min_pce_qubits_for_vars
+
+_MINIMAL_HUBO_JSON_EXAMPLE = """{
+  "name": "my_custom_hubo",
+  "num_variables": 4,
+  "linear": {"0": -1.0, "1": -1.0},
+  "quadratic": {"0,1": 0.5},
+  "cubic": {"0,1,2": 1.0}
+}"""
+
+_TOP_LEVEL_EPILOG = """Examples:
+  pravaha-q demo
+  pravaha-q benchmarks
+  pravaha-q doctor
+  pravaha-q optimize --domain portfolio --assets 6 --budget 3 --algorithm bf_dcqo --sdk native
+  pravaha-q optimize --domain edge_ai --nodes 2 --tasks 3 --algorithm bf_dcqo --sdk qiskit --mitigation zne_cvar
+  pravaha-q compile --nodes 2 --tasks 3 --target openqasm3 --topology heavy_hex
+"""
+
+_OPTIMIZE_EPILOG = """Examples:
+  # 1. Edge-AI & Microgrid with Richardson ZNE + CVaR mitigation
+  pravaha-q optimize --domain edge_ai --nodes 2 --tasks 3 --algorithm bf_dcqo --sdk qiskit --mitigation zne_cvar
+
+  # 2. Markowitz Portfolio Optimization with slack-free budget cap + 3-body sector triads
+  pravaha-q optimize --domain portfolio --assets 6 --budget 3 --algorithm bf_dcqo --sdk native
+
+  # 3. Weighted Max-Cut
+  pravaha-q optimize --domain maxcut --nodes 6 --algorithm bf_dcqo --sdk native
+
+  # 4. Sub-linear Multistage PCE compression (16 variables -> 4 physical qubits)
+  pravaha-q optimize --domain edge_ai --nodes 4 --tasks 4 --algorithm pce --qubits 4 --sdk native
+
+  # 5. Custom 3-body HUBO from JSON
+  pravaha-q optimize --domain json --input-json problem.json --algorithm bf_dcqo --sdk native
+"""
+
+_COMPILE_EPILOG = """Examples:
+  pravaha-q compile --nodes 2 --tasks 3 --target openqasm3 --topology heavy_hex
+  pravaha-q compile --nodes 2 --tasks 3 --target cudaq --topology grid --out kernel.py
+"""
+
+
+def _pce_capacity_for_qubits(num_qubits: int, max_body_k: int = 3) -> int:
+    if num_qubits < 1:
+        return 0
+    cap = 3 * num_qubits
+    if max_body_k >= 2 and num_qubits >= 2:
+        cap += 3 * math.comb(num_qubits, 2)
+    if max_body_k >= 3 and num_qubits >= 3:
+        cap += 3 * math.comb(num_qubits, 3)
+    return cap
+
+
+def _default_results_dir() -> Path:
+    return Path(__file__).resolve().parents[2] / "experiments" / "results"
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pravaha-q",
         description="PravahaQ v0.1.0 — Domain-Agnostic 3-Body HUBO & Quantum Optimization CLI",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_TOP_LEVEL_EPILOG,
     )
-    subparsers = parser.add_subparsers(dest="command")
+    subparsers = parser.add_subparsers(dest="command", metavar="<command>")
 
+    # 1. demo
+    demo_p = subparsers.add_parser(
+        "demo",
+        help="Run a fast (<3s) 2-part guided tour (Edge-AI 6Q + Markowitz Portfolio HUBO).",
+        description="Run a deterministic 2-part guided tour demonstrating Edge-AI dispatch and Portfolio HUBO optimization.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Examples:\n  pravaha-q demo\n  pravaha-q demo --seed 108\n",
+    )
+    demo_p.add_argument("--seed", type=int, default=42, help="Deterministic RNG seed (default: 42).")
+
+    # 2. benchmarks
+    bench_p = subparsers.add_parser(
+        "benchmarks",
+        help="Display verified Cross-Vendor QPU (IBM + IQM) and Tesla T4 GPU benchmark tables.",
+        description="Read committed hardware & GPU JSON artifacts from experiments/results/ and display summary tables.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Examples:\n  pravaha-q benchmarks\n  pravaha-q benchmarks --json\n",
+    )
+    bench_p.add_argument(
+        "--json",
+        action="store_true",
+        dest="as_json",
+        help="Emit structured JSON instead of formatted terminal tables.",
+    )
+    bench_p.add_argument(
+        "--results-dir",
+        type=Path,
+        default=None,
+        help="Optional override path to experiments/results directory.",
+    )
+
+    # 3. doctor
+    doc_p = subparsers.add_parser(
+        "doctor",
+        help="Check Python runtime, installed quantum/GPU SDKs, and QPU credential presence.",
+        description="Inspect local runtime readiness (never prints credential or token values).",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Examples:\n  pravaha-q doctor\n  pravaha-q doctor --json\n",
+    )
+    doc_p.add_argument(
+        "--json",
+        action="store_true",
+        dest="as_json",
+        help="Emit structured JSON diagnostic report.",
+    )
+
+    # 4. optimize (grouped arguments)
     opt = subparsers.add_parser(
         "optimize",
         help="Solve an Edge-AI/Microgrid, Portfolio, Max-Cut, or custom JSON HUBO instance.",
+        description="Compile and optimize a domain-agnostic QUBO/3-body HUBO instance.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_OPTIMIZE_EPILOG,
     )
-    opt.add_argument(
+    prob_grp = opt.add_argument_group("Problem Selection")
+    prob_grp.add_argument(
         "--domain",
         choices=("edge_ai", "portfolio", "maxcut", "json"),
         default="edge_ai",
         help="Problem domain (default: edge_ai).",
     )
-    opt.add_argument("--nodes", type=int, default=2, help="Number of nodes (edge_ai/maxcut; default: 2).")
-    opt.add_argument("--tasks", type=int, default=3, help="Number of AI tasks (edge_ai; default: 3).")
-    opt.add_argument("--power-states", type=int, default=1, help="Number of microgrid power modes (default: 1).")
-    opt.add_argument("--assets", type=int, default=6, help="Number of portfolio assets (default: 6).")
-    opt.add_argument("--budget", type=int, default=3, help="Portfolio cardinality cap K (default: 3).")
-    opt.add_argument("--input-json", type=Path, default=None, help="Path to custom HUBO JSON (for --domain json).")
-    opt.add_argument(
+    prob_grp.add_argument("--nodes", type=int, default=2, help="Number of nodes (edge_ai/maxcut; default: 2).")
+    prob_grp.add_argument("--tasks", type=int, default=3, help="Number of AI tasks (edge_ai; default: 3).")
+    prob_grp.add_argument("--power-states", type=int, default=1, help="Number of microgrid power modes (default: 1).")
+    prob_grp.add_argument("--assets", type=int, default=6, help="Number of portfolio assets (default: 6).")
+    prob_grp.add_argument("--budget", type=int, default=3, help="Portfolio cardinality cap K (default: 3).")
+    prob_grp.add_argument("--input-json", type=Path, default=None, help="Path to custom HUBO JSON (for --domain json).")
+
+    solver_grp = opt.add_argument_group("Solver & Compression")
+    solver_grp.add_argument(
         "--algorithm",
         choices=("bf_dcqo", "pce", "iqo_bnb", "mps"),
         default="bf_dcqo",
         help="Optimization algorithm (default: bf_dcqo).",
     )
-    opt.add_argument(
+    solver_grp.add_argument(
         "--sdk",
         choices=("qiskit", "pennylane", "cirq", "native"),
         default="qiskit",
         help="Execution SDK backend (default: qiskit).",
     )
-    opt.add_argument("--qubits", type=int, default=None, help="Physical qubits for PCE compression.")
-    opt.add_argument("--shots", type=int, default=512, help="Shot budget for sampling solvers (default: 512).")
-    opt.add_argument(
+    solver_grp.add_argument("--qubits", type=int, default=None, help="Physical qubits for PCE compression.")
+    solver_grp.add_argument("--shots", type=int, default=512, help="Shot budget for sampling solvers (default: 512).")
+    solver_grp.add_argument("--seed", type=int, default=42, help="Deterministic RNG seed (default: 42).")
+
+    mit_grp = opt.add_argument_group("Mitigation & Output")
+    mit_grp.add_argument(
         "--mitigation",
         choices=("none", "cvar", "zne_cvar"),
         default="none",
         help="Optional post-processing error mitigation (default: none).",
     )
-    opt.add_argument("--seed", type=int, default=42, help="Deterministic RNG seed (default: 42).")
-    opt.add_argument("--json-out", type=Path, default=None, help="Optional path to write structured JSON output.")
+    mit_grp.add_argument("--json-out", type=Path, default=None, help="Optional path to write structured JSON output.")
 
+    # 5. compile
     comp = subparsers.add_parser(
         "compile",
         help="Compile a HUBO instance into Paulihedral-optimized OpenQASM 3.0 or CUDA-Q kernel source.",
+        description="Compile a coupled 3-body HUBO into hardware-routed OpenQASM 3.0 or NVIDIA CUDA-Q source.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_COMPILE_EPILOG,
     )
-    comp.add_argument("--nodes", type=int, default=2, help="Number of compute nodes (default: 2).")
-    comp.add_argument("--tasks", type=int, default=3, help="Number of AI tasks (default: 3).")
-    comp.add_argument("--power-states", type=int, default=1, help="Number of microgrid power modes (default: 1).")
-    comp.add_argument(
+    comp_prob = comp.add_argument_group("Problem Selection")
+    comp_prob.add_argument("--nodes", type=int, default=2, help="Number of compute nodes (default: 2).")
+    comp_prob.add_argument("--tasks", type=int, default=3, help="Number of AI tasks (default: 3).")
+    comp_prob.add_argument("--power-states", type=int, default=1, help="Number of microgrid power modes (default: 1).")
+    comp_prob.add_argument("--seed", type=int, default=42, help="Deterministic RNG seed (default: 42).")
+
+    comp_out = comp.add_argument_group("Compilation Target & Output")
+    comp_out.add_argument(
         "--target",
         choices=("openqasm3", "cudaq"),
         default="openqasm3",
         help="Target IR export format (default: openqasm3).",
     )
-    comp.add_argument(
+    comp_out.add_argument(
         "--topology",
         choices=("heavy_hex", "grid", "all_to_all"),
         default="heavy_hex",
         help="Hardware coupling topology (default: heavy_hex).",
     )
-    comp.add_argument("--seed", type=int, default=42, help="Deterministic RNG seed (default: 42).")
-    comp.add_argument("--out", type=Path, default=None, help="Optional file path to save compiled output.")
+    comp_out.add_argument("--out", type=Path, default=None, help="Optional file path to save compiled output.")
 
     return parser
+
+
+def _print_welcome_quickstart() -> int:
+    border = "=" * 74
+    print(border)
+    print("  PravahaQ v0.1.0 -- Domain-Agnostic 3-Body HUBO & Quantum Optimization")
+    print(border)
+    print("Quickstart commands (copy-paste any line):")
+    print("  1. Guided tour (<3s):   pravaha-q demo")
+    print("  2. Hardware & GPU data: pravaha-q benchmarks")
+    print("  3. Environment check:   pravaha-q doctor")
+    print("  4. Portfolio HUBO:      pravaha-q optimize --domain portfolio --assets 6 --budget 3 --algorithm bf_dcqo --sdk native")
+    print("  5. OpenQASM 3.0 export: pravaha-q compile --nodes 2 --tasks 3 --target openqasm3 --topology heavy_hex")
+    print("")
+    print("Run `pravaha-q <command> --help` for full options and examples.")
+    return 0
+
+
+def _run_demo(args: argparse.Namespace) -> int:
+    t_total = time.perf_counter()
+    client = PravahaClient(default_sdk="native")
+
+    # Part 1: Coupled Edge-AI & Microgrid (2N, 3T, 1R -> 6Q)
+    prob = generate_coupled_problem(num_nodes=2, num_tasks=3, num_power_states=1, seed=args.seed)
+    hubo = VaisheshikaHUBOCompiler().compile(prob)
+    ising = hubo_to_ising(hubo)
+    edge_res = client.solve_ising(ising, algorithm="bf_dcqo", sdk="native", shots=512, seed=args.seed)
+    repair = FeasibilityRepairEngine(prob, hubo).repair_and_decode(edge_res.best_bitstring)
+
+    # Part 2: Markowitz Portfolio Optimization (6 assets, budget 3, 3-body cubic triad)
+    mu, cov, budget_k, triads = generate_sample_portfolio(num_assets=6, budget_k=3, seed=args.seed)
+    port_res = client.optimize_portfolio(
+        expected_returns=mu,
+        covariance_matrix=cov,
+        budget_k=budget_k,
+        cubic_sector_triads=triads,
+        algorithm="bf_dcqo",
+        sdk="native",
+        shots=512,
+        seed=args.seed,
+    )
+    pm = port_res.portfolio_metrics
+    total_ms = (time.perf_counter() - t_total) * 1000.0
+
+    border = "=" * 74
+    divider = "-" * 74
+    print(border)
+    print(f"  PravahaQ Guided Demo (seed={args.seed} | total={total_ms:.1f} ms)")
+    print(border)
+    print("[Part 1/2] Coupled Edge-AI & Microgrid Dispatch (6Q BF-DCQO, native)")
+    print(f"  Problem          : {prob.name} ({hubo.num_variables} binary vars, 0 slack qubits)")
+    print(f"  Optimal Bitstring: {edge_res.best_bitstring} (repaired: {repair.repaired_bitstring})")
+    print(f"  Feasibility      : is_feasible={repair.is_feasible}, hamming_distance={repair.hamming_distance}")
+    print(f"  Operational Cost : F(x) = {repair.repaired_operational_cost_f:.6f} (Ising E = {edge_res.best_energy:.6f})")
+    print(divider)
+    print("[Part 2/2] Markowitz Portfolio Optimization + 3-Body Sector Triad (6Q BF-DCQO)")
+    print(f"  Assets / Budget  : 6 assets, cardinality cap K <= {budget_k} (slack-free penalty)")
+    print(f"  Best Bitstring   : {pm.bitstring} -> selected_assets={list(pm.selected_assets)} (valid={pm.is_valid})")
+    print(
+        f"  Return / Risk    : E[R]={pm.expected_return:.4f}, Var={pm.portfolio_variance:.4f}, "
+        f"Cubic={pm.cubic_penalty_value:.4f}, Obj={pm.objective_value:.4f}"
+    )
+    print(divider)
+    print("Try Next:")
+    print("  1. pravaha-q benchmarks")
+    print("  2. pravaha-q compile --nodes 2 --tasks 3 --target openqasm3 --topology heavy_hex")
+    print("  3. pravaha-q optimize --domain maxcut --nodes 6 --algorithm bf_dcqo --sdk native")
+    print(border)
+    return 0
+
+
+def _load_json_if_exists(path: Path) -> dict[str, Any] | None:
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _collect_benchmark_data(results_dir: Path) -> dict[str, Any]:
+    qpu_rows: list[dict[str, Any]] = []
+    gpu_rows: list[dict[str, Any]] = []
+
+    ibm_path = results_dir / "qpu_runs" / "qpu_smoke_least_busy_20261208T080557Z.json"
+    iqm_path = results_dir / "qpu_runs" / "iqm_smoke_garnet_20261208T083351Z.json"
+    for label, arch, path in (
+        ("IBM Heron r2", "156Q Heavy-Hex", ibm_path),
+        ("IQM Resonance", "20Q Square-Lattice", iqm_path),
+    ):
+        raw = _load_json_if_exists(path)
+        if raw is None:
+            continue
+        meta = raw.get("metadata", {})
+        counts = raw.get("bitstring_counts", {})
+        shots = int(raw.get("shots_spent") or meta.get("shots_received") or 0)
+        best_b = str(raw.get("best_bitstring", ""))
+        opt_hits = int(counts.get(best_b, 0)) if isinstance(counts, dict) else 0
+        opt_pct = round(100.0 * opt_hits / shots, 2) if shots > 0 else 0.0
+        top_b = max(counts.items(), key=lambda kv: kv[1])[0] if counts else ""
+        repaired = raw.get("repaired_validation", {})
+        qpu_rows.append(
+            {
+                "vendor": label,
+                "backend": str(meta.get("backend", raw.get("quantum_computer", "unknown"))),
+                "architecture": arch,
+                "job_id": str(raw.get("job_id", meta.get("job_id", ""))),
+                "shots": shots,
+                "transpiled_2q_gates": int(meta.get("transpiled_2q_gates", 0)),
+                "transpiled_depth": int(meta.get("transpiled_depth", 0)),
+                "best_bitstring": best_b,
+                "optimal_hits": opt_hits,
+                "optimal_share_pct": opt_pct,
+                "is_top_mode": bool(top_b == best_b and best_b != ""),
+                "operational_cost_f": round(float(repaired.get("repaired_operational_cost_f", 0.0)), 6),
+                "hamming_distance": int(repaired.get("hamming_distance", 0)),
+                "artifact": str(path.relative_to(results_dir)),
+            }
+        )
+
+    # Tyrone GPU Scaling: BF-DCQO N=22, 24, 26, 27 + Dense-MPS N=16 chi=128 & chi=192
+    n24_doc = _load_json_if_exists(results_dir / "tyrone_runs_batch2" / "bfdcqo_n24_gpu.json")
+    n26_doc = _load_json_if_exists(results_dir / "tyrone_runs_batch2" / "bfdcqo_n26_gpu.json")
+    stretch_doc = _load_json_if_exists(results_dir / "tyrone_runs_batch2" / "batch3_gpu_stretch.json")
+    batch2_summary = _load_json_if_exists(results_dir / "tyrone_runs_batch2" / "summary.json")
+
+    if n24_doc is not None:
+        for entry in n24_doc.get("results", []):
+            nq = int(entry.get("num_qubits", 0))
+            raw_gpu_s = float(entry.get("elapsed_ms", 0.0)) / 1000.0
+            gpu_s = round(raw_gpu_s, 2)
+            # N=22 Xeon CPU reference from Tyrone batch1/batch2 parity log (34.57 s -> 21.33x)
+            cpu_s = 34.57 if nq == 22 else None
+            speedup = round(cpu_s / raw_gpu_s, 2) if (cpu_s and raw_gpu_s > 0) else None
+            gpu_rows.append(
+                {
+                    "engine": "BF-DCQO",
+                    "scale": f"N={nq}",
+                    "state_metric": f"{int(entry.get('statevector_dim', 0)):,} amps",
+                    "cpu_s": cpu_s,
+                    "gpu_s": gpu_s,
+                    "speedup_x": speedup,
+                    "pool_mb": round(float(entry.get("pool_total_mb", 0.0)), 1),
+                    "best_energy": round(float(entry.get("best_energy", 0.0)), 4),
+                    "artifact": "tyrone_runs_batch2/bfdcqo_n24_gpu.json",
+                }
+            )
+
+    if n26_doc is not None:
+        for entry in n26_doc.get("results", []):
+            nq = int(entry.get("num_qubits", 0))
+            gpu_s = round(float(entry.get("elapsed_ms", 0.0)) / 1000.0, 2)
+            gpu_rows.append(
+                {
+                    "engine": "BF-DCQO",
+                    "scale": f"N={nq}",
+                    "state_metric": f"{int(entry.get('statevector_dim', 0)):,} amps",
+                    "cpu_s": None,
+                    "gpu_s": gpu_s,
+                    "speedup_x": None,
+                    "pool_mb": round(float(entry.get("pool_total_mb", 0.0)), 1),
+                    "best_energy": round(float(entry.get("best_energy", 0.0)), 4),
+                    "artifact": "tyrone_runs_batch2/bfdcqo_n26_gpu.json",
+                }
+            )
+
+    if stretch_doc is not None:
+        for entry in stretch_doc.get("results", []):
+            bench_name = str(entry.get("benchmark", ""))
+            gpu_s = round(float(entry.get("elapsed_ms", 0.0)) / 1000.0, 2)
+            if bench_name == "bf_dcqo_n27":
+                gpu_rows.append(
+                    {
+                        "engine": "BF-DCQO",
+                        "scale": f"N={int(entry.get('num_qubits', 27))}",
+                        "state_metric": f"{int(entry.get('statevector_dim', 0)):,} amps",
+                        "cpu_s": None,
+                        "gpu_s": gpu_s,
+                        "speedup_x": None,
+                        "pool_mb": round(float(entry.get("pool_total_mb", 0.0)), 1),
+                        "best_energy": round(float(entry.get("best_energy", 0.0)), 4),
+                        "artifact": "tyrone_runs_batch2/batch3_gpu_stretch.json",
+                    }
+                )
+
+    if batch2_summary is not None:
+        scaling_entries = batch2_summary.get("summary", {}).get("gpu_scaling", [])
+        n16_chi128_gpu = next(
+            (
+                r
+                for r in scaling_entries
+                if r.get("num_qubits") == 16
+                and r.get("max_bond_dim") == 128
+                and r.get("backend_active") == "cupy"
+            ),
+            None,
+        )
+        n16_chi128_cpu = next(
+            (
+                r
+                for r in scaling_entries
+                if r.get("num_qubits") == 16
+                and r.get("max_bond_dim") == 128
+                and r.get("backend_active") == "numpy"
+            ),
+            None,
+        )
+        if n16_chi128_gpu is not None and n16_chi128_cpu is not None:
+            gpu_s = round(float(n16_chi128_gpu["elapsed_ms"]) / 1000.0, 2)
+            cpu_s = round(float(n16_chi128_cpu["elapsed_ms"]) / 1000.0, 2)
+            gpu_rows.append(
+                {
+                    "engine": "Dense-MPS",
+                    "scale": "N=16, chi=128",
+                    "state_metric": f"trunc={float(n16_chi128_gpu.get('truncation_error', 0.0)):.4f}",
+                    "cpu_s": cpu_s,
+                    "gpu_s": gpu_s,
+                    "speedup_x": round(cpu_s / gpu_s, 2) if gpu_s > 0 else None,
+                    "pool_mb": round(float(n16_chi128_gpu.get("peak_vram_mb", 0.0)), 1),
+                    "best_energy": round(float(n16_chi128_gpu.get("best_energy", 0.0)), 4),
+                    "artifact": "tyrone_runs_batch2/summary.json",
+                }
+            )
+
+    if stretch_doc is not None:
+        for entry in stretch_doc.get("results", []):
+            if str(entry.get("benchmark", "")) == "dense_mps_chi192":
+                gpu_s = round(float(entry.get("elapsed_ms", 0.0)) / 1000.0, 2)
+                gpu_rows.append(
+                    {
+                        "engine": "Dense-MPS",
+                        "scale": f"N={int(entry.get('num_qubits', 16))}, chi={int(entry.get('max_bond_dim', 192))}",
+                        "state_metric": f"trunc={float(entry.get('truncation_error', 0.0)):.4f}",
+                        "cpu_s": None,
+                        "gpu_s": gpu_s,
+                        "speedup_x": None,
+                        "pool_mb": round(float(entry.get("pool_total_mb", 0.0)), 1),
+                        "best_energy": round(float(entry.get("best_energy", 0.0)), 4),
+                        "artifact": "tyrone_runs_batch2/batch3_gpu_stretch.json",
+                    }
+                )
+
+    return {
+        "status": "ok",
+        "results_dir": str(results_dir),
+        "cross_vendor_qpus": qpu_rows,
+        "tyrone_gpu_scaling": gpu_rows,
+    }
+
+
+def _run_benchmarks(args: argparse.Namespace) -> int:
+    results_dir = args.results_dir if args.results_dir is not None else _default_results_dir()
+    if not results_dir.exists():
+        missing_payload = {
+            "status": "missing_results_dir",
+            "results_dir": str(results_dir),
+            "message": (
+                "Committed benchmark artifacts directory was not found. "
+                "Run from a PravahaQ git checkout or pass --results-dir <path/to/experiments/results>."
+            ),
+            "cross_vendor_qpus": [],
+            "tyrone_gpu_scaling": [],
+        }
+        if args.as_json:
+            print(json.dumps(missing_payload, indent=2))
+        else:
+            print(f"[!] Benchmark artifacts not found at: {results_dir}")
+            print("    Hint: Clone https://github.com/Pushkar0997/PravahaQ.git or pass --results-dir <path>.")
+        return 0
+
+    data = _collect_benchmark_data(results_dir)
+    if args.as_json:
+        print(json.dumps(data, indent=2))
+        return 0
+
+    border = "=" * 96
+    print(border)
+    print("  PravahaQ Verified Benchmarks (Loaded Live from experiments/results/)")
+    print(border)
+    print("\n1. Cross-Vendor Superconducting QPUs (6-Qubit Coupled HUBO)")
+    print(f"  {'Backend':<20} {'Job ID':<38} {'Shots':>5} {'2Q/Dep':>8} {'Opt Share':>17} {'F(x)':>10}")
+    print("  " + "-" * 94)
+    for row in data["cross_vendor_qpus"]:
+        backend_label = f"{row['vendor']} ({row['backend']})"
+        if len(backend_label) > 20:
+            backend_label = f"{row['backend']} ({row['vendor'].split()[0]})"
+        mode_tag = " #1" if row["is_top_mode"] else ""
+        share = f"{row['optimal_hits']}/{row['shots']} ({row['optimal_share_pct']:.1f}%){mode_tag}"
+        gates_dep = f"{row['transpiled_2q_gates']}/{row['transpiled_depth']}"
+        print(
+            f"  {backend_label:<20} {row['job_id']:<38} {row['shots']:>5} "
+            f"{gates_dep:>8} {share:>17} {row['operational_cost_f']:>10.6f}"
+        )
+
+    print("\n2. NVIDIA Tesla T4 GPU Scaling (Tyrone: cupy/complex64 vs. Xeon numpy/complex128)")
+    print(f"  {'Engine':<11} {'Scale':<15} {'State / Accuracy':<18} {'CPU (s)':>9} {'GPU (s)':>9} {'Speedup':>9} {'Pool (MB)':>10}")
+    print("  " + "-" * 94)
+    for row in data["tyrone_gpu_scaling"]:
+        cpu_str = f"{row['cpu_s']:.2f}" if row["cpu_s"] is not None else "--"
+        spd_str = f"{row['speedup_x']:.2f}x" if row["speedup_x"] is not None else "--"
+        print(
+            f"  {row['engine']:<11} {row['scale']:<15} {row['state_metric']:<18} "
+            f"{cpu_str:>9} {row['gpu_s']:>9.2f} {spd_str:>9} {row['pool_mb']:>10.1f}"
+        )
+    print(border)
+    return 0
+
+
+def _probe_package(import_name: str, dist_name: str) -> dict[str, Any]:
+    spec = importlib.util.find_spec(import_name)
+    if spec is None:
+        return {"installed": False, "version": None}
+    try:
+        ver = importlib.metadata.version(dist_name)
+    except importlib.metadata.PackageNotFoundError:
+        ver = "installed"
+    return {"installed": True, "version": ver}
+
+
+def _collect_doctor_report() -> dict[str, Any]:
+    pkg_specs = (
+        ("numpy", "numpy"),
+        ("scipy", "scipy"),
+        ("qiskit", "qiskit"),
+        ("pennylane", "pennylane"),
+        ("cirq", "cirq"),
+        ("qiskit_ibm_runtime", "qiskit-ibm-runtime"),
+        ("cupy", "cupy"),
+    )
+    packages = {imp: _probe_package(imp, dist) for imp, dist in pkg_specs}
+
+    cuda_available = False
+    cuda_device_count = 0
+    if packages["cupy"]["installed"]:
+        try:
+            import cupy as cp  # type: ignore[import-not-found]
+
+            cuda_device_count = int(cp.cuda.runtime.getDeviceCount())
+            cuda_available = cuda_device_count > 0
+        except (ImportError, RuntimeError, OSError):
+            cuda_available = False
+            cuda_device_count = 0
+
+    # Presence-only credential checks (NEVER read or print values)
+    ibm_configured = bool(os.environ.get("IBM_QUANTUM_TOKEN", "").strip())
+    iqm_configured = bool(
+        os.environ.get("IQM_API_Key", "").strip() or os.environ.get("IQM_TOKEN", "").strip()
+    )
+
+    local_ready = bool(packages["numpy"]["installed"] and packages["scipy"]["installed"])
+    return {
+        "python_version": sys.version.split()[0],
+        "platform": platform.platform(),
+        "packages": packages,
+        "gpu": {
+            "cupy_installed": packages["cupy"]["installed"],
+            "cuda_available": cuda_available,
+            "cuda_device_count": cuda_device_count,
+        },
+        "credentials": {
+            "IBM_QUANTUM_TOKEN": "configured" if ibm_configured else "not set",
+            "IQM_TOKEN_OR_API_KEY": "configured" if iqm_configured else "not set",
+        },
+        "readiness": {
+            "local_simulators": "ready" if local_ready else "missing core deps",
+            "gpu_acceleration": (
+                f"ready ({cuda_device_count} CUDA device(s))"
+                if cuda_available
+                else "cpu-only (cupy/CUDA not active)"
+            ),
+            "live_qpu_credentials": (
+                f"IBM={'configured' if ibm_configured else 'not set'}, "
+                f"IQM={'configured' if iqm_configured else 'not set'}"
+            ),
+        },
+    }
+
+
+def _run_doctor(args: argparse.Namespace) -> int:
+    report = _collect_doctor_report()
+    if args.as_json:
+        print(json.dumps(report, indent=2))
+        return 0
+
+    border = "=" * 74
+    print(border)
+    print("  PravahaQ Environment Doctor")
+    print(border)
+    print(f"  Python   : {report['python_version']}")
+    print(f"  Platform : {report['platform']}")
+    print("\nInstalled Packages:")
+    for name, info in report["packages"].items():
+        status = f"v{info['version']}" if info["installed"] else "not installed"
+        print(f"  {name:<22} : {status}")
+
+    print("\nLive QPU Credentials (presence only -- values are never printed):")
+    for env_label, status in report["credentials"].items():
+        print(f"  {env_label:<22} : {status}")
+
+    print("\nReadiness Summary:")
+    print(f"  Local Simulators       : {report['readiness']['local_simulators']}")
+    print(f"  GPU Acceleration       : {report['readiness']['gpu_acceleration']}")
+    print(f"  Live QPU Credentials   : {report['readiness']['live_qpu_credentials']}")
+    print(border)
+    return 0
 
 
 def _compute_mitigation_summary(
@@ -180,6 +712,22 @@ def _compute_mitigation_summary(
     }
 
 
+def _validate_pce_qubits(args: argparse.Namespace, num_vars: int) -> int | None:
+    if args.algorithm != "pce" or args.qubits is None:
+        return None
+    min_q = _min_pce_qubits_for_vars(num_vars)
+    cap = _pce_capacity_for_qubits(args.qubits)
+    if args.qubits < 1 or cap < num_vars:
+        print(
+            f"[ERROR] --qubits {args.qubits} can encode at most {cap} variables under 3-body PCE, "
+            f"but this instance has {num_vars} binary variables.\n"
+            f"        Hint: Re-run with `--qubits {min_q}` (minimum required) or omit `--qubits` to auto-select.",
+            file=sys.stderr,
+        )
+        return 2
+    return None
+
+
 def _run_optimize(args: argparse.Namespace) -> int:
     client = PravahaClient(default_sdk=args.sdk)
     domain_report: dict[str, Any] = {}
@@ -193,6 +741,9 @@ def _run_optimize(args: argparse.Namespace) -> int:
         )
         hubo = VaisheshikaHUBOCompiler().compile(prob)
         ising = hubo_to_ising(hubo)
+        err_rc = _validate_pce_qubits(args, ising.num_qubits)
+        if err_rc is not None:
+            return err_rc
         res = client.solve_ising(
             ising,
             algorithm=args.algorithm,
@@ -223,6 +774,9 @@ def _run_optimize(args: argparse.Namespace) -> int:
             cubic_sector_triads=triads,
         )
         ising = hubo_to_ising(inst.hubo)
+        err_rc = _validate_pce_qubits(args, ising.num_qubits)
+        if err_rc is not None:
+            return err_rc
         res = client.solve_ising(
             ising,
             algorithm=args.algorithm,
@@ -255,6 +809,9 @@ def _run_optimize(args: argparse.Namespace) -> int:
         edges = generate_sample_maxcut(num_nodes=num_vertices, seed=args.seed)
         inst = build_maxcut_hubo(num_nodes=num_vertices, edges=edges)
         ising = hubo_to_ising(inst.hubo)
+        err_rc = _validate_pce_qubits(args, ising.num_qubits)
+        if err_rc is not None:
+            return err_rc
         res = client.solve_ising(
             ising,
             algorithm=args.algorithm,
@@ -272,10 +829,27 @@ def _run_optimize(args: argparse.Namespace) -> int:
         }
     else:  # json
         if args.input_json is None:
-            print("[ERROR] --input-json is required when --domain json.", file=sys.stderr)
+            print(
+                "[ERROR] --input-json is required when --domain json.\n"
+                "        Example: pravaha-q optimize --domain json --input-json problem.json --sdk native\n"
+                "        Minimal HUBO JSON schema:\n"
+                f"{_MINIMAL_HUBO_JSON_EXAMPLE}",
+                file=sys.stderr,
+            )
+            return 2
+        if not args.input_json.exists():
+            print(
+                f"[ERROR] HUBO JSON file not found: {args.input_json}\n"
+                "        Minimal HUBO JSON schema:\n"
+                f"{_MINIMAL_HUBO_JSON_EXAMPLE}",
+                file=sys.stderr,
+            )
             return 2
         inst = load_hubo_from_json(args.input_json)
         ising = hubo_to_ising(inst.hubo)
+        err_rc = _validate_pce_qubits(args, ising.num_qubits)
+        if err_rc is not None:
+            return err_rc
         res = client.solve_ising(
             ising,
             algorithm=args.algorithm,
@@ -381,13 +955,18 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
 
+    if args.command == "demo":
+        return _run_demo(args)
+    if args.command == "benchmarks":
+        return _run_benchmarks(args)
+    if args.command == "doctor":
+        return _run_doctor(args)
     if args.command == "optimize":
         return _run_optimize(args)
     if args.command == "compile":
         return _run_compile(args)
 
-    parser.print_help()
-    return 1
+    return _print_welcome_quickstart()
 
 
 if __name__ == "__main__":

@@ -110,12 +110,14 @@ export interface QpuBitstringCount {
   isRawOptimal: boolean;
 }
 
-export interface VerifiedIbmQpuRun {
+export interface VerifiedQpuRun {
   artifactDate: string;
   timestampUtc: string;
   sourceArtifact: string;
+  provider: string;
   backend: string;
   processor: string;
+  topology: string;
   backendQubits: number;
   jobId: string;
   executionMode: "HARDWARE";
@@ -130,6 +132,8 @@ export interface VerifiedIbmQpuRun {
   executionTimeMs: number;
   bestBitstring: string;
   bestBitstringCounts: number;
+  optimalProbabilityPct: number;
+  optimalRank: number;
   bestEnergy: number;
   expectationEnergy: number;
   rawValid: boolean;
@@ -137,6 +141,8 @@ export interface VerifiedIbmQpuRun {
   hammingRepairDistance: number;
   topBitstrings: QpuBitstringCount[];
 }
+
+export type VerifiedIbmQpuRun = VerifiedQpuRun;
 
 export interface BfDcqoScalingPoint {
   numQubits: number;
@@ -154,12 +160,13 @@ export interface BfDcqoScalingPoint {
 export interface DenseMpsCrossoverPoint {
   numQubits: number;
   chi: number;
-  cpuC128Ms: number;
+  cpuC128Ms: number | null;
   gpuC64Ms: number;
-  speedupGpuVsCpu: number;
+  speedupGpuVsCpu: number | null;
   truncationError: number;
   vramMiB: number;
   autoRouteTarget: "CPU" | "GPU";
+  note?: string;
 }
 
 export interface VerifiedAblationRow {
@@ -193,9 +200,13 @@ export interface VerifiedHardwareBenchmarks {
     cupyVersion: string;
     batch1GitSha: string;
     batch2GitSha: string;
+    batch3GitSha: string;
     qpuArtifactPath: string;
+    iqmArtifactPath: string;
+    batch3StretchPath: string;
   };
-  ibmQpu: VerifiedIbmQpuRun;
+  ibmQpu: VerifiedQpuRun;
+  iqmQpu: VerifiedQpuRun;
   bfDcqoScaling: BfDcqoScalingPoint[];
   denseMpsCrossover: DenseMpsCrossoverPoint[];
   ablationRows: VerifiedAblationRow[];

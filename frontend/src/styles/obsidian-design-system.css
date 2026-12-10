@@ -256,7 +256,7 @@ body {
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+  box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
   transition: transform 0.15s ease, background 0.15s ease;
 }
 
@@ -379,7 +379,7 @@ body {
 
 .pq-step-card.active {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
 }
 
 .pq-step-num {
@@ -1152,4 +1152,31 @@ body {
     grid-template-columns: 64px 1fr 68px;
     gap: 0.4rem;
   }
+}
+
+.pq-hw-compare-panel {
+  margin-bottom: 1.15rem;
+}
+
+.pq-hw-vendor-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+}
+
+.pq-hw-vendor-pill.ibm {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+
+.pq-hw-vendor-pill.iqm {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
 }

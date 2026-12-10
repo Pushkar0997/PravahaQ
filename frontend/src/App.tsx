@@ -835,13 +835,13 @@ export function App() {
               <div>
                 <h2>
                   {audience === "plain"
-                    ? "Verified Real Hardware Benchmarks"
-                    : "Verified Hardware Telemetry (IBM Heron r2 QPU & Tyrone Tesla T4)"}
+                    ? "Verified Cross-Vendor QPU & GPU Benchmarks"
+                    : "Verified Hardware Telemetry (IBM Heron r2, IQM Garnet & Tyrone Tesla T4)"}
                 </h2>
                 <p>
                   {audience === "plain"
-                    ? "Recorded measurements from a real 156-qubit IBM quantum computer and our campus NVIDIA Tesla T4 GPU cluster—kept strictly separate from the interactive browser sandbox above."
-                    : "Verbatim empirical telemetry from committed JSON artifacts: 156Q IBM Heron r2 (ibm_marrakesh), Tesla T4 CuPy BF-DCQO (N=8..26), Dense-MPS (chi=16..128), 5-seed ablation, and hardware-calibrated ZNE."}
+                    ? "Recorded measurements from two real superconducting quantum computers (156Q IBM Heron r2 and 20Q IQM Resonance Garnet) plus our campus NVIDIA Tesla T4 GPU cluster—kept strictly separate from the interactive browser sandbox above."
+                    : "Verbatim empirical telemetry from committed JSON artifacts: 156Q IBM Heron r2 (ibm_marrakesh), 20Q IQM Resonance (garnet), Tesla T4 CuPy BF-DCQO (N=8..27), Dense-MPS (chi=16..192), 5-seed ablation, and hardware-calibrated ZNE."}
                 </p>
               </div>
               <div className="pq-hw-badge-row">
@@ -857,18 +857,17 @@ export function App() {
             <div className="pq-hw-provenance">
               <span>
                 <strong>IBM QPU:</strong>{" "}
-                <code>{VERIFIED_HARDWARE_BENCHMARKS.ibmQpu.backend}</code> · Job{" "}
-                <code>{VERIFIED_HARDWARE_BENCHMARKS.ibmQpu.jobId}</code>
+                <code>{VERIFIED_HARDWARE_BENCHMARKS.ibmQpu.backend}</code> (
+                <code>{VERIFIED_HARDWARE_BENCHMARKS.ibmQpu.jobId}</code>)
+              </span>
+              <span>
+                <strong>IQM QPU:</strong>{" "}
+                <code>{VERIFIED_HARDWARE_BENCHMARKS.iqmQpu.backend}</code> (
+                <code>{VERIFIED_HARDWARE_BENCHMARKS.iqmQpu.jobId}</code>)
               </span>
               <span>
                 <strong>GPU Node:</strong> {VERIFIED_HARDWARE_BENCHMARKS.provenance.tyroneHost} (
-                {VERIFIED_HARDWARE_BENCHMARKS.provenance.gpuModel},{" "}
-                {VERIFIED_HARDWARE_BENCHMARKS.provenance.cupyVersion})
-              </span>
-              <span>
-                <strong>Commits:</strong>{" "}
-                <code>{VERIFIED_HARDWARE_BENCHMARKS.provenance.batch1GitSha}</code> /{" "}
-                <code>{VERIFIED_HARDWARE_BENCHMARKS.provenance.batch2GitSha}</code>
+                {VERIFIED_HARDWARE_BENCHMARKS.provenance.gpuModel})
               </span>
             </div>
 
@@ -880,8 +879,8 @@ export function App() {
                 onClick={() => setHwTab("qpu")}
               >
                 {audience === "plain"
-                  ? "Real IBM Quantum Computer"
-                  : "IBM Heron r2 QPU (ibm_marrakesh)"}
+                  ? "Cross-Vendor QPUs (IBM + IQM)"
+                  : "Cross-Vendor QPU Proof (IBM Heron r2 vs IQM Garnet)"}
               </button>
               <button
                 role="tab"
@@ -890,8 +889,8 @@ export function App() {
                 onClick={() => setHwTab("gpu")}
               >
                 {audience === "plain"
-                  ? "Tesla T4 GPU Speedups (Up to 26Q)"
-                  : "Tesla T4 BF-DCQO (N=8..26) & Dense-MPS"}
+                  ? "Tesla T4 GPU Speedups (Up to 27Q)"
+                  : "Tesla T4 BF-DCQO (N=8..27) & Dense-MPS (chi=192)"}
               </button>
               <button
                 role="tab"
@@ -906,61 +905,146 @@ export function App() {
             </div>
 
             {hwTab === "qpu" && (() => {
-              const qpu = VERIFIED_HARDWARE_BENCHMARKS.ibmQpu;
-              const maxCount = Math.max(...qpu.topBitstrings.map((b) => b.counts), 1);
+              const ibm = VERIFIED_HARDWARE_BENCHMARKS.ibmQpu;
+              const iqm = VERIFIED_HARDWARE_BENCHMARKS.iqmQpu;
+              const ibmMax = Math.max(...ibm.topBitstrings.map((b) => b.counts), 1);
+              const iqmMax = Math.max(...iqm.topBitstrings.map((b) => b.counts), 1);
               return (
                 <div>
                   <div className="pq-hw-kpi-grid">
+                    <div className="pq-hw-kpi">
+                      <div className="pq-hw-kpi-label">IBM Heron r2 ({ibm.backend})</div>
+                      <div className="pq-hw-kpi-value">{ibm.optimalProbabilityPct.toFixed(2)}%</div>
+                      <div className="pq-hw-kpi-sub">
+                        {ibm.topology} · {ibm.shots} shots · d={ibm.transpiledDepth}, {ibm.transpiled2qGates} 2Q
+                      </div>
+                    </div>
                     <div className="pq-hw-kpi highlight">
-                      <div className="pq-hw-kpi-label">Quantum Processor</div>
-                      <div className="pq-hw-kpi-value">{qpu.backend}</div>
-                      <div className="pq-hw-kpi-sub">
-                        {qpu.processor} · {qpu.backendQubits} physical qubits
-                      </div>
-                    </div>
-                    <div className="pq-hw-kpi">
-                      <div className="pq-hw-kpi-label">
-                        {audience === "plain" ? "Raw Schedule Quality" : "Raw Optimal F(x)"}
-                      </div>
-                      <div className="pq-hw-kpi-value">{qpu.operationalCostF.toFixed(6)}</div>
-                      <div className="pq-hw-kpi-sub">
-                        Bitstring <code>{qpu.bestBitstring}</code> ({qpu.bestBitstringCounts} shots) ·
-                        Hamming repair: {qpu.hammingRepairDistance}
-                      </div>
-                    </div>
-                    <div className="pq-hw-kpi">
-                      <div className="pq-hw-kpi-label">Transpiled Circuit</div>
+                      <div className="pq-hw-kpi-label">IQM Resonance ({iqm.backend})</div>
                       <div className="pq-hw-kpi-value">
-                        {qpu.transpiled2qGates} 2Q · d={qpu.transpiledDepth}
+                        #1 Mode ({iqm.optimalProbabilityPct.toFixed(2)}%)
                       </div>
                       <div className="pq-hw-kpi-sub">
-                        {qpu.shots} shots · {qpu.problemQubits}Q ({qpu.problemName})
+                        {iqm.topology} · {iqm.shots} shots · d={iqm.transpiledDepth}, {iqm.transpiled2qGates} 2Q
+                      </div>
+                    </div>
+                    <div className="pq-hw-kpi highlight">
+                      <div className="pq-hw-kpi-label">
+                        {audience === "plain" ? "Identical Raw Optimum" : "Cross-Vendor Raw F(x)"}
+                      </div>
+                      <div className="pq-hw-kpi-value">{iqm.operationalCostF.toFixed(6)}</div>
+                      <div className="pq-hw-kpi-sub">
+                        State <code>{iqm.bestBitstring}</code> · Hamming repair: 0 on both QPUs
                       </div>
                     </div>
                     <div className="pq-hw-kpi">
-                      <div className="pq-hw-kpi-label">Execution Mode & Job</div>
-                      <div className="pq-hw-kpi-value">{qpu.executionMode}</div>
+                      <div className="pq-hw-kpi-label">Square vs Heavy-Hex</div>
+                      <div className="pq-hw-kpi-value">-39.8% Depth</div>
                       <div className="pq-hw-kpi-sub">
-                        <code>{qpu.jobId}</code> ({(qpu.executionTimeMs / 1000).toFixed(2)}s)
+                        Depth {ibm.transpiledDepth} &rarr; {iqm.transpiledDepth} · 2Q {ibm.transpiled2qGates} &rarr; {iqm.transpiled2qGates} (-15.7%)
                       </div>
                     </div>
                   </div>
 
+                  {/* Side-by-Side Cross-Vendor Comparison Table */}
+                  <div className="pq-hw-panel pq-hw-compare-panel">
+                    <h3>
+                      {audience === "plain"
+                        ? "Side-by-Side Comparison: IBM Heron r2 vs. IQM Resonance Garnet"
+                        : "Cross-Vendor Superconducting QPU Execution Matrix (2N-3T-1R, 6Q)"}
+                    </h3>
+                    <p className="pq-hw-panel-sub">
+                      {audience === "plain"
+                        ? "The exact same 6-qubit schedule ran on two independent quantum hardware architectures with zero simulator fallback (is_fallback = false)."
+                        : "Compiled from identical 90-2Q-gate Paulihedral IR; both QPUs executed in ExecutionMode.HARDWARE with single-register measurement and big-endian decoding."}
+                    </p>
+                    <div className="pq-hw-table-wrap">
+                      <table className="pq-hw-table">
+                        <thead>
+                          <tr>
+                            <th>Metric</th>
+                            <th>
+                              <span className="pq-hw-vendor-pill ibm">IBM · {ibm.backend}</span>
+                            </th>
+                            <th>
+                              <span className="pq-hw-vendor-pill iqm">IQM · {iqm.backend}</span>
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td className="text-col">Architecture / Topology</td>
+                            <td>
+                              {ibm.processor} ({ibm.topology})
+                            </td>
+                            <td>
+                              {iqm.processor} ({iqm.topology})
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="text-col">Live Hardware Job ID</td>
+                            <td>{ibm.jobId}</td>
+                            <td>{iqm.jobId}</td>
+                          </tr>
+                          <tr>
+                            <td className="text-col">Shots / Wall-Clock Time</td>
+                            <td>
+                              {ibm.shots} shots · {(ibm.executionTimeMs / 1000).toFixed(2)}s
+                            </td>
+                            <td>
+                              {iqm.shots} shots · {(iqm.executionTimeMs / 1000).toFixed(2)}s
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="text-col">Transpiled Depth / 2Q Gates</td>
+                            <td>
+                              depth {ibm.transpiledDepth} · {ibm.transpiled2qGates} 2Q (from {ibm.routed2qGates} routed)
+                            </td>
+                            <td>
+                              depth {iqm.transpiledDepth} · {iqm.transpiled2qGates} 2Q (from {iqm.routed2qGates} routed)
+                            </td>
+                          </tr>
+                          <tr className="pq-hw-row-highlight">
+                            <td className="text-col">Optimal &quot;010101&quot; Raw Hit Rate</td>
+                            <td>
+                              {ibm.bestBitstringCounts}/{ibm.shots} ({ibm.optimalProbabilityPct.toFixed(2)}%, rank #{ibm.optimalRank})
+                            </td>
+                            <td>
+                              <strong>
+                                {iqm.bestBitstringCounts}/{iqm.shots} ({iqm.optimalProbabilityPct.toFixed(2)}%, #1 mode)
+                              </strong>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="text-col">Raw Cost F(x) &amp; Repair</td>
+                            <td>
+                              VALID · {ibm.operationalCostF.toFixed(6)} · Hamming={ibm.hammingRepairDistance}
+                            </td>
+                            <td>
+                              VALID · {iqm.operationalCostF.toFixed(6)} · Hamming={iqm.hammingRepairDistance}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Side-by-Side Top-10 Bitstring Distributions */}
                   <div className="pq-hw-two-col">
                     <div className="pq-hw-panel">
                       <h3>
                         {audience === "plain"
-                          ? "Top-10 Measured Quantum Schedules (512 Shots)"
-                          : "Measured ibm_marrakesh Bitstring Distribution (Top-10 / 512 Shots)"}
+                          ? "IBM ibm_marrakesh — Top-10 Schedules (512 Shots)"
+                          : "IBM Heron r2 (ibm_marrakesh) Top-10 Distribution"}
                       </h3>
                       <p className="pq-hw-panel-sub">
-                        {audience === "plain"
-                          ? "Teal bar marks the exact optimal valid schedule (010101) sampled directly from the QPU with zero classical repair edits."
-                          : "Raw hardware bitstring counts after big-endian decoding. Optimal valid state 010101 (24 counts, 4.69%) satisfies all constraints with raw_valid=true and hamming=0."}
+                        Teal bar marks raw valid optimal <code>{ibm.bestBitstring}</code> (
+                        {ibm.bestBitstringCounts}/{ibm.shots} = {ibm.optimalProbabilityPct.toFixed(2)}%,
+                        depth {ibm.transpiledDepth}, {ibm.transpiled2qGates} 2Q).
                       </p>
                       <div className="pq-hw-bar-list">
-                        {qpu.topBitstrings.map((item) => (
-                          <div key={item.bitstring} className="pq-hw-bar-row">
+                        {ibm.topBitstrings.map((item) => (
+                          <div key={`ibm-${item.bitstring}`} className="pq-hw-bar-row">
                             <span className="pq-hw-bar-label">
                               {item.bitstring}
                               {item.isRawOptimal ? " *" : ""}
@@ -968,7 +1052,7 @@ export function App() {
                             <div className="pq-hw-bar-track">
                               <div
                                 className={`pq-hw-bar-fill ${item.isRawOptimal ? "teal" : "navy"}`}
-                                style={{ width: `${(item.counts / maxCount) * 100}%` }}
+                                style={{ width: `${(item.counts / ibmMax) * 100}%` }}
                               />
                             </div>
                             <span className="pq-hw-bar-val">
@@ -982,56 +1066,32 @@ export function App() {
                     <div className="pq-hw-panel">
                       <h3>
                         {audience === "plain"
-                          ? "Hardware Run Audit Trail"
-                          : "Qiskit Runtime SamplerV2 Provenance & Validation"}
+                          ? "IQM Garnet — Top-10 Schedules (256 Shots)"
+                          : "IQM Resonance (garnet) Top-10 Distribution"}
                       </h3>
                       <p className="pq-hw-panel-sub">
-                        Exact fields verified from <code>{qpu.sourceArtifact}</code>.
+                        Square-lattice routing cuts depth to {iqm.transpiledDepth} ({iqm.transpiled2qGates} 2Q),
+                        elevating raw optimal <code>{iqm.bestBitstring}</code> to #1 mode (
+                        {iqm.bestBitstringCounts}/{iqm.shots} = {iqm.optimalProbabilityPct.toFixed(2)}%).
                       </p>
-                      <div className="pq-hw-table-wrap">
-                        <table className="pq-hw-table">
-                          <tbody>
-                            <tr>
-                              <td className="text-col">Backend / Architecture</td>
-                              <td>
-                                {qpu.backend} ({qpu.processor}, {qpu.backendQubits}Q)
-                              </td>
-                            </tr>
-                            <tr>
-                              <td className="text-col">IBM Runtime Job ID</td>
-                              <td>{qpu.jobId}</td>
-                            </tr>
-                            <tr>
-                              <td className="text-col">Timestamp (UTC)</td>
-                              <td>{qpu.timestampUtc}</td>
-                            </tr>
-                            <tr>
-                              <td className="text-col">IR vs Transpiled 2Q Gates</td>
-                              <td>
-                                {qpu.ir2qGates} IR / {qpu.routed2qGates} routed /{" "}
-                                {qpu.transpiled2qGates} opt-3
-                              </td>
-                            </tr>
-                            <tr>
-                              <td className="text-col">Best / Mean Ising Energy</td>
-                              <td>
-                                {qpu.bestEnergy.toFixed(4)} / {qpu.expectationEnergy.toFixed(4)}
-                              </td>
-                            </tr>
-                            <tr className="pq-hw-row-highlight">
-                              <td className="text-col">Raw Validator Verdict</td>
-                              <td>
-                                VALID · F(x)={qpu.operationalCostF.toFixed(6)} · Hamming=
-                                {qpu.hammingRepairDistance}
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                      <div className="pq-hw-note">
-                        {audience === "plain"
-                          ? "Unlike simulator demos, this job ran on physical superconducting qubits (is_fallback = false) and returned a constraint-valid optimal schedule directly from hardware shots."
-                          : "Confirmed ExecutionMode.HARDWARE with is_fallback=false, single-register measurement, and exact parity against StructuredEnumerationSolver optimum F*(x)=7.167322."}
+                      <div className="pq-hw-bar-list">
+                        {iqm.topBitstrings.map((item) => (
+                          <div key={`iqm-${item.bitstring}`} className="pq-hw-bar-row">
+                            <span className="pq-hw-bar-label">
+                              {item.bitstring}
+                              {item.isRawOptimal ? " *" : ""}
+                            </span>
+                            <div className="pq-hw-bar-track">
+                              <div
+                                className={`pq-hw-bar-fill ${item.isRawOptimal ? "teal" : "amber"}`}
+                                style={{ width: `${(item.counts / iqmMax) * 100}%` }}
+                              />
+                            </div>
+                            <span className="pq-hw-bar-val">
+                              {item.counts} ({item.probabilityPct.toFixed(1)}%)
+                            </span>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </div>
@@ -1053,14 +1113,14 @@ export function App() {
                     <div className="pq-hw-kpi-label">Dense-MPS Peak Speedup</div>
                     <div className="pq-hw-kpi-value">22.03×</div>
                     <div className="pq-hw-kpi-sub">
-                      N=16, chi=128: 15.15s T4 c64 vs 333.79s CPU
+                      N=16, chi=128: 15.15s T4 vs 333.79s CPU (chi=192: 31.91s)
                     </div>
                   </div>
-                  <div className="pq-hw-kpi">
+                  <div className="pq-hw-kpi highlight">
                     <div className="pq-hw-kpi-label">Max Statevector Scale</div>
-                    <div className="pq-hw-kpi-value">N = 26 (67.11M)</div>
+                    <div className="pq-hw-kpi-value">N = 27 (134.22M)</div>
                     <div className="pq-hw-kpi-sub">
-                      29.76s on single Tesla T4 · 4.25 GiB VRAM pool
+                      63.23s on single Tesla T4 · 8.50 GiB VRAM pool
                     </div>
                   </div>
                   <div className="pq-hw-kpi">
@@ -1076,13 +1136,13 @@ export function App() {
                   <div className="pq-hw-panel">
                     <h3>
                       {audience === "plain"
-                        ? "Statevector Scaling on Tesla T4 (8 to 26 Qubits)"
-                        : "BF-DCQO Scaling: Xeon CPU vs Tesla T4 (N=8..26)"}
+                        ? "Statevector Scaling on Tesla T4 (8 to 27 Qubits)"
+                        : "BF-DCQO Scaling: Xeon CPU vs Tesla T4 (N=8..27)"}
                     </h3>
                     <p className="pq-hw-panel-sub">
                       {audience === "plain"
-                        ? "GPU overtakes CPU at 16 qubits (2.09×) and reaches 21.33× at 22 qubits, scaling all the way to 67.11 million amplitudes at 26 qubits."
-                        : "On-device xp diagonal cuts N=22 c64 runtime to 1.62s (21.33× vs 34.57s CPU), enabling N=24 (6.46s) and N=26 (29.76s, 4.25 GiB pool) within 15 GiB VRAM."}
+                        ? "GPU overtakes CPU at 16 qubits (2.09×), reaches 21.33× at 22 qubits, and scales to 134.22 million amplitudes at 27 qubits on a single 15 GiB Tesla T4."
+                        : "On-device xp diagonal cuts N=22 c64 runtime to 1.62s (21.33× vs 34.57s CPU), enabling N=24 (6.46s), N=26 (29.76s), and N=27 (63.23s, 8.50 GiB pool) within 15 GiB VRAM."}
                     </p>
                     <div className="pq-hw-table-wrap">
                       <table className="pq-hw-table">
@@ -1101,7 +1161,7 @@ export function App() {
                             <tr
                               key={row.numQubits}
                               className={
-                                row.numQubits === 22 || row.numQubits === 26
+                                row.numQubits === 22 || row.numQubits === 27
                                   ? "pq-hw-row-highlight"
                                   : ""
                               }
@@ -1148,18 +1208,21 @@ export function App() {
                   <div className="pq-hw-panel">
                     <h3>
                       {audience === "plain"
-                        ? "Dense Tensor-Network Crossover (16 Qubits)"
-                        : "Dense-MPS SVD Crossover (N=16, chi=16..128)"}
+                        ? "Dense Tensor-Network Crossover (16 Qubits, up to chi=192)"
+                        : "Dense-MPS SVD Crossover (N=16, chi=16..192)"}
                     </h3>
                     <p className="pq-hw-panel-sub">
                       {audience === "plain"
-                        ? "Validates why PravahaQ automatically keeps small bond dimensions on CPU and dispatches chi >= 64 to GPU (22.03× faster at chi = 128)."
-                        : "Empirically validates MPSSimulator backend='auto' crossover: cuSOLVER launch latency dominates at chi <= 32, flipping to 5.59× (chi=64) and 22.03× (chi=128) on Tesla T4."}
+                        ? "Validates why PravahaQ automatically keeps small bond dimensions on CPU and dispatches chi >= 64 to GPU (22.03× faster at chi = 128, scaling to chi = 192 in 31.91s)."
+                        : "Empirically validates MPSSimulator backend='auto' crossover: cuSOLVER launch latency dominates at chi <= 32, flipping to 5.59× (chi=64), 22.03× (chi=128), and chi=192 stretch (31.91s, trunc_err=0.4103)."}
                     </p>
                     <div className="pq-hw-bar-list" style={{ marginBottom: "1rem" }}>
                       {VERIFIED_HARDWARE_BENCHMARKS.denseMpsCrossover.map((pt) => {
                         const logMax = Math.log10(350000);
-                        const cpuPct = Math.max(8, (Math.log10(pt.cpuC128Ms) / logMax) * 100);
+                        const cpuPct =
+                          pt.cpuC128Ms != null
+                            ? Math.max(8, (Math.log10(pt.cpuC128Ms) / logMax) * 100)
+                            : 0;
                         const gpuPct = Math.max(8, (Math.log10(pt.gpuC64Ms) / logMax) * 100);
                         return (
                           <div key={pt.chi} style={{ marginBottom: "0.45rem" }}>
@@ -1180,25 +1243,28 @@ export function App() {
                                     pt.autoRouteTarget === "GPU" ? "gpu" : "cpu"
                                   }`}
                                 >
-                                  {pt.speedupGpuVsCpu.toFixed(2)}× · auto &rarr;{" "}
-                                  {pt.autoRouteTarget}
+                                  {pt.speedupGpuVsCpu != null
+                                    ? `${pt.speedupGpuVsCpu.toFixed(2)}× · auto → ${pt.autoRouteTarget}`
+                                    : `GPU stretch · err=${pt.truncationError.toFixed(4)}`}
                                 </span>
                               </span>
                             </div>
-                            <div className="pq-hw-bar-row">
-                              <span className="pq-hw-bar-label">CPU c128</span>
-                              <div className="pq-hw-bar-track">
-                                <div
-                                  className="pq-hw-bar-fill navy"
-                                  style={{ width: `${cpuPct}%` }}
-                                />
+                            {pt.cpuC128Ms != null && (
+                              <div className="pq-hw-bar-row">
+                                <span className="pq-hw-bar-label">CPU c128</span>
+                                <div className="pq-hw-bar-track">
+                                  <div
+                                    className="pq-hw-bar-fill navy"
+                                    style={{ width: `${cpuPct}%` }}
+                                  />
+                                </div>
+                                <span className="pq-hw-bar-val">
+                                  {pt.cpuC128Ms >= 1000
+                                    ? `${(pt.cpuC128Ms / 1000).toFixed(2)}s`
+                                    : `${pt.cpuC128Ms.toFixed(0)}ms`}
+                                </span>
                               </div>
-                              <span className="pq-hw-bar-val">
-                                {pt.cpuC128Ms >= 1000
-                                  ? `${(pt.cpuC128Ms / 1000).toFixed(2)}s`
-                                  : `${pt.cpuC128Ms.toFixed(0)}ms`}
-                              </span>
-                            </div>
+                            )}
                             <div className="pq-hw-bar-row" style={{ marginTop: "0.2rem" }}>
                               <span className="pq-hw-bar-label">T4 c64</span>
                               <div className="pq-hw-bar-track">
@@ -1219,8 +1285,10 @@ export function App() {
                     </div>
                     <div className="pq-hw-note">
                       At <code>N=16, chi=128</code>, Tesla T4 cuts dense-MPS runtime from{" "}
-                      <strong>333.79s</strong> to <strong>15.15s</strong> (5.34 GiB VRAM) with
-                      matching truncation error (1.0426 vs 1.0430 CPU).
+                      <strong>333.79s</strong> to <strong>15.15s</strong> (22.03×). Stretching to{" "}
+                      <code>chi=192</code> finishes in <strong>31.91s</strong> (10.09 GiB pool),
+                      cutting truncation error from <strong>1.0426</strong> down to{" "}
+                      <strong>0.4103</strong>.
                     </div>
                   </div>
                 </div>
@@ -1410,7 +1478,7 @@ export function App() {
                       const intensity = Math.min(1, Math.abs(val) / 2.2);
                       const bg =
                         val >= 0
-                          ? `rgba(79, 70, 229, ${0.08 + intensity * 0.65})`
+                          ? `rgba(15, 118, 110, ${0.08 + intensity * 0.65})`
                           : `rgba(225, 29, 72, ${0.08 + intensity * 0.55})`;
                       const textColor = intensity > 0.55 ? "#ffffff" : "#0f172a";
                       return (
@@ -1431,7 +1499,7 @@ export function App() {
                     Reading the Coupling Matrix
                   </strong>
                   Diagonal entries represent single-qubit bias fields (local task/power cost), while off-diagonal
-                  indigo cells represent pairwise penalty couplings enforcing one-hot task assignment and capacity limits.
+                  teal cells represent pairwise penalty couplings enforcing one-hot task assignment and capacity limits.
                 </div>
               </div>
             )}
@@ -1440,7 +1508,7 @@ export function App() {
               <div className="pq-node-strip" style={{ marginTop: 0 }}>
                 <div className="pq-node-tile">
                   <div className="pq-metric-label">Oracle Test Suite</div>
-                  <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>33 / 33 Automated Checks</div>
+                  <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>62+ Automated Checks</div>
                   <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: "0.2rem" }}>
                     Matrix-oracle verification for Pauli-Y indexing, AGP commutators, and rotated-Z mixers to 1e-13.
                   </div>

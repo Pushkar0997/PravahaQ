@@ -1,0 +1,153 @@
+{
+  "timestamp_utc": "2026-12-08T08:37:00.101448+00:00",
+  "gpu_model": "Tesla T4",
+  "seeds": [
+    42,
+    108,
+    256
+  ],
+  "summary": [
+    {
+      "num_qubits": 18,
+      "statevector_dim": 262144,
+      "seeds": [
+        42,
+        108,
+        256
+      ],
+      "mean_elapsed_ms": 158.23,
+      "std_elapsed_ms": 4.4,
+      "min_elapsed_ms": 153.75,
+      "max_elapsed_ms": 162.54,
+      "mean_best_energy": -16.621
+    },
+    {
+      "num_qubits": 20,
+      "statevector_dim": 1048576,
+      "seeds": [
+        42,
+        108,
+        256
+      ],
+      "mean_elapsed_ms": 387.74,
+      "std_elapsed_ms": 24.22,
+      "min_elapsed_ms": 373.51,
+      "max_elapsed_ms": 415.7,
+      "mean_best_energy": -16.5875
+    },
+    {
+      "num_qubits": 22,
+      "statevector_dim": 4194304,
+      "seeds": [
+        42,
+        108,
+        256
+      ],
+      "mean_elapsed_ms": 1460.17,
+      "std_elapsed_ms": 9.93,
+      "min_elapsed_ms": 1450.71,
+      "max_elapsed_ms": 1470.51,
+      "mean_best_energy": -18.8555
+    },
+    {
+      "num_qubits": 24,
+      "statevector_dim": 16777216,
+      "seeds": [
+        42,
+        108,
+        256
+      ],
+      "mean_elapsed_ms": 6503.4,
+      "std_elapsed_ms": 70.46,
+      "min_elapsed_ms": 6446.57,
+      "max_elapsed_ms": 6582.24,
+      "mean_best_energy": -22.218
+    }
+  ],
+  "raw_runs": [
+    {
+      "num_qubits": 18,
+      "seed": 42,
+      "elapsed_ms": 162.54,
+      "expectation_energy": -10.271289,
+      "best_energy": -17.4008
+    },
+    {
+      "num_qubits": 18,
+      "seed": 108,
+      "elapsed_ms": 153.75,
+      "expectation_energy": -10.602255,
+      "best_energy": -17.8869
+    },
+    {
+      "num_qubits": 18,
+      "seed": 256,
+      "elapsed_ms": 158.4,
+      "expectation_energy": -8.460995,
+      "best_energy": -14.5754
+    },
+    {
+      "num_qubits": 20,
+      "seed": 42,
+      "elapsed_ms": 415.7,
+      "expectation_energy": -7.833232,
+      "best_energy": -14.9807
+    },
+    {
+      "num_qubits": 20,
+      "seed": 108,
+      "elapsed_ms": 374.0,
+      "expectation_energy": -9.920428,
+      "best_energy": -16.6374
+    },
+    {
+      "num_qubits": 20,
+      "seed": 256,
+      "elapsed_ms": 373.51,
+      "expectation_energy": -10.15269,
+      "best_energy": -18.1444
+    },
+    {
+      "num_qubits": 22,
+      "seed": 42,
+      "elapsed_ms": 1470.51,
+      "expectation_energy": -11.32034,
+      "best_energy": -18.8434
+    },
+    {
+      "num_qubits": 22,
+      "seed": 108,
+      "elapsed_ms": 1459.29,
+      "expectation_energy": -10.688876,
+      "best_energy": -17.4054
+    },
+    {
+      "num_qubits": 22,
+      "seed": 256,
+      "elapsed_ms": 1450.71,
+      "expectation_energy": -12.784949,
+      "best_energy": -20.3177
+    },
+    {
+      "num_qubits": 24,
+      "seed": 42,
+      "elapsed_ms": 6446.57,
+      "expectation_energy": -13.547256,
+      "best_energy": -23.5932
+    },
+    {
+      "num_qubits": 24,
+      "seed": 108,
+      "elapsed_ms": 6481.38,
+      "expectation_energy": -12.411602,
+      "best_energy": -20.6522
+    },
+    {
+      "num_qubits": 24,
+      "seed": 256,
+      "elapsed_ms": 6582.24,
+      "expectation_energy": -12.770643,
+      "best_energy": -22.4086
+    }
+  ]
+}

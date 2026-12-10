@@ -11,20 +11,33 @@
 
 ## Pending GPU Queue (`Tyrone` — 4× Tesla T4, 96-core Xeon, 446 GiB RAM)
 
-- [ ] **Batch 3 — Optional `N=27` (`134.2M`-amp) `BF-DCQO complex64` & `chi=256` Dense-MPS Stretch**
-  - **Goal:** `N=26` (`67.11M` amps) already succeeded in `29.76s` (`4.25 GiB` VRAM pool); next optional stretch is `N=27` (`~8.5 GiB` VRAM on a free T4) or `chi=256` dense-MPS.
+- [ ] **Optional Next Stretch — `chi=256` Dense-MPS (`N=16`) or Multi-Seed 3-Body Portfolio Variance Sweep**
+  - **Goal:** `N=20, chi=128` (`68.60s`) and `24`-asset 3-body Portfolio HUBO (`38.80s`) already succeeded; optional follow-up if needed for journal revision.
   - **Target:** `Tyrone` (Tesla T4 GPU 0).
 
 ---
 
 ## Pending QPU Queue (IBM Quantum / IQM Resonance / Real QPU Backends)
 
-- [ ] **IBM Open Plan Budget Guard (`10 min/mo`):** Only ~2–4s used so far (`ibm_marrakesh`, 512 shots, `dcbrknco36ts73d685m0`). Keep remaining budget for 1–2 higher-value ZNE (`c=1,3`) or 12Q Heron runs after checking `--dry-run`.
-- [ ] **IQM Resonance Live Multi-QPU Cross-Validation:** Once IQM adapter is merged (Batch 3 Task 1), run 1 frugal `--dry-run` + `512`-shot 6Q coupled instance on IQM Resonance (`garnet` / `sirius`) to demonstrate cross-vendor superconducting QPU execution (IBM Heron r2 + IQM).
+- [ ] **IBM Open Plan Budget Guard (`10 min/mo`):** Only ~5–8s total used across `ibm_marrakesh` (`6Q`, 512 shots) and `ibm_fez` (`10Q`, 1024 shots). Keep remaining budget (~590s) for a future 10Q–12Q ZNE (`c=1,3`) or sparse 3-Body Portfolio QPU run after `--dry-run`.
 
 ---
 
 ## Completed Runs
+- **[x] 2026-12-10 — LIVE 10-QUBIT COUPLED EDGE-AI + 2-MODE MICROGRID HUBO on IBM Heron r2 (`ibm_fez`, 156 qubits)** (`main @ 529d46d`, artifact: `experiments/results/qpu_runs/qpu_smoke_least_busy_20261210T083928Z.json`)
+  - **Job ID:** `dcd696co4aoc73fh4c60` (`execution_mode = HARDWARE`, `is_fallback = false`, auto-selected via `least_busy`, `pending_jobs = 1`, `median_2q_error = 0.00268`).
+  - **Circuit & Shots:** `IBM-Smoke-2N-3T-2R` (`10` qubits, `1,024` states — **16× larger Hilbert space** than 6Q, coupling BOTH task routing and 2-mode microgrid power selection!), `1,024` shots, transpiled (`opt_level=3`) to `188` native 2Q gates, depth `328`.
+  - **Observed Hardware Output & Key Empirical Finding:**
+    - Out of `1,024` states, only **`26` (`2.54%`)** are feasible. **`ibm_fez` sampled `108 / 1,024` (`10.55%`) raw feasible shots — a `4.15×` feasibility enrichment over uniform random guessing**, hitting **`25 / 26`** feasible states!
+    - **`ibm_fez` directly sampled the EXACT global optimum `"0101011001"` (`F(x) = 6.367322`, `4` shots) and the #2 optimum `"0101101010"` (`F(x) = 7.581103`, `9` shots)!**
+    - Because an infeasible state (`"0101011010"`, `E_ising = 3.091`) sat lower in unbalanced Ising penalty energy than the true feasible optimum (`"0101011001"`, `E_ising = 6.041`), raw `argmin(E_ising)` + MILP repair produced feasible `"0110011010"` (`F = 10.106794`, Hamming `2`), whereas **validator-filtered post-selection** over the exact same real `ibm_fez` shots recovered the **exact global optimum `F = 6.367322` (`-37.0%` cost)**.
+- **[x] 2026-12-10 — Live Domain-Agnostic 3-Body Markowitz Portfolio HUBO (`16, 20, 24` Assets) + `N=20, chi=128` Dense-MPS + 3-Seed `N=18..24` Variance Sweep on `Tyrone` Tesla T4 GPU 0** (`main @ 529d46d`, artifacts: `experiments/results/tyrone_runs_batch2/batch5_portfolio_and_mps_stretch_gpu.json`, `experiments/results/tyrone_runs_batch2/multiseed_t4_variance.json`)
+  - **3-Body Markowitz Portfolio HUBO (`BF-DCQO`, slack-free budget cap + cubic sector triads):**
+    - `16` Assets (`K=8`, `5` triads, `65.5K` states): `778.35 ms` T4 `c64` vs `2,728.98 ms` Xeon (`3.51×`), valid budget (`7 <= 8`, `E[R] = 1.3854`).
+    - `20` Assets (`K=10`, `6` triads, `1.05M` states): **`2,742.45 ms` (`2.74s`) T4 `c64`** vs `38,359.77 ms` (`38.36s`) Xeon (**`13.99×` speedup**, `68.0 MiB` pool), valid budget (`10 <= 10`, `E[R] = 1.9170`).
+    - `24` Assets (`K=12`, `8` triads, **`16.78M` states**): **`38.80s` T4 `c64`** (`1.06 GiB` pool), valid budget (`11 <= 12`, `E[R] = 2.3050`, `Var = 1.17972`).
+  - **`Dense-MPS N=20, chi=128`:** Completed in **`68.60s`** (`achieved_max_bond = 128`, `5.08 GiB` pool, `best = -22.8451`).
+  - **3-Seed (`42, 108, 256`) `BF-DCQO` T4 Variance Sweep (`multiseed_t4_variance.json`):** `N=18`: `158.23 ± 4.40 ms`; `N=20`: `387.74 ± 24.22 ms`; **`N=22`: `1,460.17 ± 9.93 ms` (`0.68%` CV, `23.67×` mean speedup vs Xeon `34.57s`)**; `N=24`: `6,503.40 ± 70.46 ms` (`1.08%` CV).
 - **[x] 2026-12-08 — SECOND REAL-QPU VENDOR LIVE EXECUTION on IQM Resonance (`garnet`, 20-qubit square-lattice QPU)** (`main @ 5daf76e`, artifact: `experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json`)
   - **Job ID:** `01a254c8-8f80-724c-b84c-0c87d9f11e2e` (`execution_mode = HARDWARE`, `is_fallback = false`, `256` shots — ultra-frugal!).
   - **Topology Advantage (`square-lattice` vs `heavy-hex`):** Transpiled to only **`91` 2Q gates / depth `145`** (vs `108` 2Q / depth `241` on `ibm_marrakesh`).

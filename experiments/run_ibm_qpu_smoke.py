@@ -233,7 +233,10 @@ def main(argv: list[str] | None = None) -> int:
     summary["best_energy"] = solver_res.best_energy
     summary["expectation_energy"] = solver_res.expectation_energy
     summary["bitstring_counts"] = solver_res.bitstring_counts
-    summary["metadata"] = dict(solver_res.metadata)
+    meta_clean = dict(solver_res.metadata)
+    if meta_clean.get("instance"):
+        meta_clean["instance"] = "REDACTED_BY_CLI"
+    summary["metadata"] = meta_clean
     summary["raw_validation"] = {
         "is_valid": raw_val.is_valid,
         "operational_cost_f": raw_val.operational_cost_f,

@@ -1,0 +1,66 @@
+{
+  "timestamp_utc": "2026-12-10T08:42:50.946732+00:00",
+  "gpu_model": "Tesla T4",
+  "portfolio_hubo_3body_scaling": [
+    {
+      "num_assets": 16,
+      "budget_k": 8,
+      "num_cubic_triads": 5,
+      "statevector_dim": 65536,
+      "cpu_c128_ms": 2728.98,
+      "gpu_c64_ms": 778.35,
+      "speedup_c64_vs_cpu": 3.51,
+      "pool_total_mb": 4.25,
+      "best_bitstring": "1011011000110000",
+      "best_energy": -1.35158,
+      "selected_count": 7,
+      "is_valid_budget": true,
+      "expected_return": 1.3854,
+      "portfolio_variance": 0.44264
+    },
+    {
+      "num_assets": 20,
+      "budget_k": 10,
+      "num_cubic_triads": 6,
+      "statevector_dim": 1048576,
+      "cpu_c128_ms": 38359.77,
+      "gpu_c64_ms": 2742.45,
+      "speedup_c64_vs_cpu": 13.99,
+      "pool_total_mb": 68.0,
+      "best_bitstring": "10110111001001100010",
+      "best_energy": -1.481395,
+      "selected_count": 10,
+      "is_valid_budget": true,
+      "expected_return": 1.917,
+      "portfolio_variance": 0.87121
+    },
+    {
+      "num_assets": 24,
+      "budget_k": 12,
+      "num_cubic_triads": 8,
+      "statevector_dim": 16777216,
+      "cpu_c128_ms": null,
+      "gpu_c64_ms": 38802.02,
+      "speedup_c64_vs_cpu": null,
+      "pool_total_mb": 1088.0,
+      "best_bitstring": "101101100001010000110011",
+      "best_energy": -1.854029,
+      "selected_count": 11,
+      "is_valid_budget": true,
+      "expected_return": 2.305,
+      "portfolio_variance": 1.17972
+    }
+  ],
+  "dense_mps_n20_stretch": [
+    {
+      "num_qubits": 20,
+      "max_bond_dim": 128,
+      "achieved_max_bond": 128,
+      "elapsed_ms": 68597.37,
+      "truncation_error": 1.702592,
+      "expectation_energy": -10.813595,
+      "best_energy": -22.8451,
+      "pool_total_mb": 5201.94
+    }
+  ]
+}

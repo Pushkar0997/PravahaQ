@@ -187,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
         "mode": "LIVE_SUBMIT" if is_live_submit else "DRY_RUN",
         "backend_requested": backend_name,
         "channel": args.channel,
-        "instance": session.instance,
+        "instance": "REDACTED_BY_CLI" if session.instance else None,
         "credentials_configured": session.is_hardware_configured(),
         "problem_name": problem.name,
         "num_qubits": ising.num_qubits,

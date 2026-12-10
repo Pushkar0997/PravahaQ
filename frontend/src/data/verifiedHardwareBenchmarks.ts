@@ -5,11 +5,13 @@ import { VerifiedHardwareBenchmarks } from "../types/engine";
  * --------------------------------------------------
  * Transcribed verbatim from committed JSON outputs in:
  *   - experiments/results/qpu_runs/qpu_smoke_least_busy_20261208T080557Z.json
+ *   - experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json
  *   - experiments/results/tyrone_runs/summary.json
  *   - experiments/results/tyrone_runs/high_n_bfdcqo_scaling.json
  *   - experiments/results/tyrone_runs_batch2/summary.json
  *   - experiments/results/tyrone_runs_batch2/bfdcqo_n24_gpu.json
  *   - experiments/results/tyrone_runs_batch2/bfdcqo_n26_gpu.json
+ *   - experiments/results/tyrone_runs_batch2/batch3_gpu_stretch.json
  *
  * Strictly separated from the interactive browser physics sandbox.
  */
@@ -22,8 +24,13 @@ export const VERIFIED_HARDWARE_BENCHMARKS: VerifiedHardwareBenchmarks = {
     cupyVersion: "cupy-cuda12x 14.2.0",
     batch1GitSha: "f9a1837",
     batch2GitSha: "314a9d4",
+    batch3GitSha: "bbb12ba",
     qpuArtifactPath:
       "experiments/results/qpu_runs/qpu_smoke_least_busy_20261208T080557Z.json",
+    iqmArtifactPath:
+      "experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json",
+    batch3StretchPath:
+      "experiments/results/tyrone_runs_batch2/batch3_gpu_stretch.json",
   },
 
   ibmQpu: {
@@ -31,8 +38,10 @@ export const VERIFIED_HARDWARE_BENCHMARKS: VerifiedHardwareBenchmarks = {
     timestampUtc: "2026-12-08T08:05:35Z",
     sourceArtifact:
       "experiments/results/qpu_runs/qpu_smoke_least_busy_20261208T080557Z.json",
+    provider: "ibm_quantum_platform",
     backend: "ibm_marrakesh",
     processor: "IBM Heron r2",
+    topology: "156Q Heavy-Hex",
     backendQubits: 156,
     jobId: "dcbrknco36ts73d685m0",
     executionMode: "HARDWARE",
@@ -47,6 +56,8 @@ export const VERIFIED_HARDWARE_BENCHMARKS: VerifiedHardwareBenchmarks = {
     executionTimeMs: 22469.09,
     bestBitstring: "010101",
     bestBitstringCounts: 24,
+    optimalProbabilityPct: 4.69,
+    optimalRank: 3,
     bestEnergy: 9.386137,
     expectationEnergy: 21.206104,
     rawValid: true,
@@ -63,6 +74,50 @@ export const VERIFIED_HARDWARE_BENCHMARKS: VerifiedHardwareBenchmarks = {
       { bitstring: "100101", counts: 17, probabilityPct: 3.32, isRawOptimal: false },
       { bitstring: "100110", counts: 17, probabilityPct: 3.32, isRawOptimal: false },
       { bitstring: "001010", counts: 15, probabilityPct: 2.93, isRawOptimal: false },
+    ],
+  },
+
+  iqmQpu: {
+    artifactDate: "2026-12-08",
+    timestampUtc: "2026-12-08T08:32:28Z",
+    sourceArtifact:
+      "experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json",
+    provider: "iqm_resonance",
+    backend: "garnet",
+    processor: "IQM Resonance Garnet",
+    topology: "20Q Square-Lattice",
+    backendQubits: 20,
+    jobId: "01a254c8-8f80-724c-b84c-0c87d9f11e2e",
+    executionMode: "HARDWARE",
+    problemName: "IQM-Smoke-2N-3T-1R",
+    problemQubits: 6,
+    shots: 256,
+    ir1qGates: 129,
+    ir2qGates: 90,
+    routed2qGates: 163,
+    transpiled2qGates: 91,
+    transpiledDepth: 145,
+    executionTimeMs: 83117.2,
+    bestBitstring: "010101",
+    bestBitstringCounts: 24,
+    optimalProbabilityPct: 9.38,
+    optimalRank: 1,
+    bestEnergy: 9.386137,
+    expectationEnergy: 21.440433,
+    rawValid: true,
+    operationalCostF: 7.167322,
+    hammingRepairDistance: 0,
+    topBitstrings: [
+      { bitstring: "010101", counts: 24, probabilityPct: 9.38, isRawOptimal: true },
+      { bitstring: "010110", counts: 15, probabilityPct: 5.86, isRawOptimal: false },
+      { bitstring: "100101", counts: 15, probabilityPct: 5.86, isRawOptimal: false },
+      { bitstring: "000100", counts: 14, probabilityPct: 5.47, isRawOptimal: false },
+      { bitstring: "000101", counts: 10, probabilityPct: 3.91, isRawOptimal: false },
+      { bitstring: "000001", counts: 9, probabilityPct: 3.52, isRawOptimal: false },
+      { bitstring: "010100", counts: 9, probabilityPct: 3.52, isRawOptimal: false },
+      { bitstring: "010001", counts: 9, probabilityPct: 3.52, isRawOptimal: false },
+      { bitstring: "010111", counts: 9, probabilityPct: 3.52, isRawOptimal: false },
+      { bitstring: "100001", counts: 8, probabilityPct: 3.13, isRawOptimal: false },
     ],
   },
 
@@ -160,6 +215,18 @@ export const VERIFIED_HARDWARE_BENCHMARKS: VerifiedHardwareBenchmarks = {
       bestEnergy: -19.2259,
       note: "29.76s, 4.25 GiB VRAM pool",
     },
+    {
+      numQubits: 27,
+      statevectorDim: 134217728,
+      dimLabel: "134.22M",
+      cpuC128Ms: null,
+      gpuC128Ms: null,
+      gpuC64Ms: 63233.2,
+      speedupC64VsCpu: null,
+      vramMiB: 8704.0,
+      bestEnergy: -23.4311,
+      note: "63.23s, 8.50 GiB VRAM pool",
+    },
   ],
 
   denseMpsCrossover: [
@@ -202,6 +269,17 @@ export const VERIFIED_HARDWARE_BENCHMARKS: VerifiedHardwareBenchmarks = {
       truncationError: 1.0426,
       vramMiB: 5470.82,
       autoRouteTarget: "GPU",
+    },
+    {
+      numQubits: 16,
+      chi: 192,
+      cpuC128Ms: null,
+      gpuC64Ms: 31907.62,
+      speedupGpuVsCpu: null,
+      truncationError: 0.410323,
+      vramMiB: 10327.09,
+      autoRouteTarget: "GPU",
+      note: "31.91s, 10.09 GiB pool (trunc_err 0.4103)",
     },
   ],
 

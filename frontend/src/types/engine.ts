@@ -11,9 +11,17 @@ export type HardwareTopology = "heavy_hex" | "planar_grid" | "all_to_all";
 
 export type AudienceMode = "plain" | "technical";
 
+export type WorkspaceView = "overview" | "playground" | "hardware" | "quickstart";
+
 export type ScenarioPresetId = "balanced" | "peak" | "overload";
 
-export type HardwareProofTab = "qpu" | "gpu" | "ablation";
+export type HardwareProofTab = "qpu" | "gpu" | "ablation" | "zne";
+
+export type QuickstartDomain = "edge_ai" | "portfolio" | "maxcut" | "json";
+
+export type QuickstartAlgorithm = "bf_dcqo" | "pce" | "iqo_bnb" | "mps";
+
+export type QuickstartSdk = "native" | "qiskit" | "pennylane" | "cirq";
 
 export interface SimulationState {
   numNodes: number;

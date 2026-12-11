@@ -26,6 +26,7 @@
 
 ---
 
-## 3. Active Batch 5 Goal (2 Disjoint Cloud Neon Tracks — First-Time User Onboarding & UX)
-1. **Track 1 (`exp/batch5-cli-onboarding-ux` — Agent 1):** Zero-friction CLI onboarding (`pravaha-q demo`, `pravaha-q benchmarks`, `pravaha-q doctor`), grouped `--help` with examples, friendly no-arg output, and actionable validation errors.
-2. **Track 2 (`exp/batch5-web-navigation-onboarding-ux` — Agent 2):** Refactor `frontend/` into a crisp 4-tab workspace (`Overview`, `Playground`, `Hardware Proof`, `Quickstart & CLI`), hide advanced physics sliders behind progressive disclosure, add an interactive CLI/Python snippet builder, and move optional `localhost:8000` FastAPI connect out of the topbar so live Vercel visitors never hit accidental red errors.
+## 3. Active Direction & Validation Gate (Locked 2026-12-11 — Read `docs/PRODUCT_DIRECTION_AND_OUTREACH.md`)
+- **Pause New Feature Builds Until External Signal:** Stage is *built & hardware-verified, `0` external users*. Run targeted outreach to 8–10 quantum researchers / Qiskit Advocates first.
+- **Rejected Explicitly:** No hosted web login or BYOK QPU key submission on `vercel.app` (zero credential trust, `$0` hosting lock, crowded by qBraid/Strangeworks/Classiq/IBM). Keep website as zero-login showcase + interactive sandbox.
+- **Gated Next Build (`>= 3/8` workflow-pull replies):** PyPI release (`pip install pravaha-q` / `uvx`), universal `--json` CLI output, and thin local **PravahaQ MCP Server + `SKILL.md`** for coding agents (Claude Code, Antigravity, Cursor, Codex) using users' own local `.env` QPU keys and GPUs. If `< 3/8`, package as arXiv-style report + LinkedIn teardown flagship and move on.

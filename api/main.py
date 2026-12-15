@@ -8,6 +8,8 @@ NVIDIA CUDA-Q code generation, and Prometheus observability.
 
 from __future__ import annotations
 
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
@@ -15,6 +17,26 @@ from fastapi.responses import PlainTextResponse
 from api.routes import benchmarks, compiler, optimize, topology
 from pravaha_q.infrastructure.observability import GLOBAL_TELEMETRY
 from pravaha_q.version import __compiler_codename__, __version__
+
+DEFAULT_CORS_ORIGINS: tuple[str, ...] = (
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+    "https://pravaha-q.vercel.app",
+)
+
+
+def resolve_cors_origins() -> list[str]:
+    """Return explicit allowed origins, optionally extended via PRAVAHA_CORS_ORIGINS."""
+    origins = list(DEFAULT_CORS_ORIGINS)
+    raw_extra = os.environ.get("PRAVAHA_CORS_ORIGINS", "")
+    for item in raw_extra.split(","):
+        cleaned = item.strip()
+        if cleaned and cleaned != "*" and cleaned not in origins:
+            origins.append(cleaned)
+    return origins
+
 
 app = FastAPI(
     title="PravahaQ Control Plane API",
@@ -27,8 +49,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=resolve_cors_origins(),
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

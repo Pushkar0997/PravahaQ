@@ -323,12 +323,16 @@ def _load_json_if_exists(path: Path) -> dict[str, Any] | None:
 def _collect_benchmark_data(results_dir: Path) -> dict[str, Any]:
     qpu_rows: list[dict[str, Any]] = []
     gpu_rows: list[dict[str, Any]] = []
+    portfolio_gpu_rows: list[dict[str, Any]] = []
+    multiseed_variance_rows: list[dict[str, Any]] = []
 
     ibm_path = results_dir / "qpu_runs" / "qpu_smoke_least_busy_20261208T080557Z.json"
     iqm_path = results_dir / "qpu_runs" / "iqm_smoke_garnet_20261208T083351Z.json"
+    ibm_fez_path = results_dir / "qpu_runs" / "qpu_smoke_least_busy_20261210T083928Z.json"
     for label, arch, path in (
         ("IBM Heron r2", "156Q Heavy-Hex", ibm_path),
         ("IQM Resonance", "20Q Square-Lattice", iqm_path),
+        ("IBM Heron r2", "156Q Heavy-Hex", ibm_fez_path),
     ):
         raw = _load_json_if_exists(path)
         if raw is None:
@@ -336,16 +340,62 @@ def _collect_benchmark_data(results_dir: Path) -> dict[str, Any]:
         meta = raw.get("metadata", {})
         counts = raw.get("bitstring_counts", {})
         shots = int(raw.get("shots_spent") or meta.get("shots_received") or 0)
+        exact_10q = raw.get("exact_10q_analysis")
+        repaired = raw.get("repaired_validation", {})
+
+        if isinstance(exact_10q, dict):
+            best_b = str(exact_10q.get("exact_global_optimum_bitstring", ""))
+            opt_hits = int(exact_10q.get("exact_global_optimum_raw_hits", 0))
+            opt_pct = round(100.0 * opt_hits / shots, 2) if shots > 0 else 0.0
+            opt_cost = round(float(exact_10q.get("exact_global_optimum_cost_f", 0.0)), 6)
+            blind_cost = float(repaired.get("repaired_operational_cost_f", 0.0))
+            cost_drop_pct = (
+                round(100.0 * (blind_cost - opt_cost) / blind_cost, 1)
+                if blind_cost > 0
+                else 0.0
+            )
+            qpu_rows.append(
+                {
+                    "vendor": label,
+                    "backend": str(meta.get("backend", "ibm_fez")),
+                    "architecture": arch,
+                    "num_qubits": int(raw.get("num_qubits", 10)),
+                    "job_id": str(raw.get("job_id", meta.get("job_id", ""))),
+                    "shots": shots,
+                    "transpiled_2q_gates": int(meta.get("transpiled_2q_gates", 0)),
+                    "transpiled_depth": int(meta.get("transpiled_depth", 0)),
+                    "best_bitstring": best_b,
+                    "optimal_hits": opt_hits,
+                    "optimal_share_pct": opt_pct,
+                    "is_top_mode": False,
+                    "operational_cost_f": opt_cost,
+                    "hamming_distance": 0,
+                    "raw_feasible_shots": int(exact_10q.get("hardware_raw_feasible_shots", 0)),
+                    "raw_feasible_rate_pct": float(exact_10q.get("hardware_raw_feasible_rate_pct", 0.0)),
+                    "feasibility_enrichment_vs_random": float(
+                        exact_10q.get("feasibility_enrichment_vs_random", 0.0)
+                    ),
+                    "distinct_feasible_states_sampled": int(
+                        exact_10q.get("distinct_feasible_states_sampled", 0)
+                    ),
+                    "total_feasible_states": int(exact_10q.get("total_feasible_states", 0)),
+                    "blind_repaired_cost_f": round(blind_cost, 6),
+                    "validator_postselection_cost_reduction_pct": cost_drop_pct,
+                    "artifact": str(path.relative_to(results_dir)),
+                }
+            )
+            continue
+
         best_b = str(raw.get("best_bitstring", ""))
         opt_hits = int(counts.get(best_b, 0)) if isinstance(counts, dict) else 0
         opt_pct = round(100.0 * opt_hits / shots, 2) if shots > 0 else 0.0
         top_b = max(counts.items(), key=lambda kv: kv[1])[0] if counts else ""
-        repaired = raw.get("repaired_validation", {})
         qpu_rows.append(
             {
                 "vendor": label,
                 "backend": str(meta.get("backend", raw.get("quantum_computer", "unknown"))),
                 "architecture": arch,
+                "num_qubits": int(raw.get("num_qubits", 6)),
                 "job_id": str(raw.get("job_id", meta.get("job_id", ""))),
                 "shots": shots,
                 "transpiled_2q_gates": int(meta.get("transpiled_2q_gates", 0)),
@@ -360,11 +410,17 @@ def _collect_benchmark_data(results_dir: Path) -> dict[str, Any]:
             }
         )
 
-    # Tyrone GPU Scaling: BF-DCQO N=22, 24, 26, 27 + Dense-MPS N=16 chi=128 & chi=192
+    # Tyrone GPU Scaling: BF-DCQO N=22, 24, 26, 27 + Dense-MPS N=16 chi=128/192 & N=20 chi=128
     n24_doc = _load_json_if_exists(results_dir / "tyrone_runs_batch2" / "bfdcqo_n24_gpu.json")
     n26_doc = _load_json_if_exists(results_dir / "tyrone_runs_batch2" / "bfdcqo_n26_gpu.json")
     stretch_doc = _load_json_if_exists(results_dir / "tyrone_runs_batch2" / "batch3_gpu_stretch.json")
     batch2_summary = _load_json_if_exists(results_dir / "tyrone_runs_batch2" / "summary.json")
+    batch5_doc = _load_json_if_exists(
+        results_dir / "tyrone_runs_batch2" / "batch5_portfolio_and_mps_stretch_gpu.json"
+    )
+    variance_doc = _load_json_if_exists(
+        results_dir / "tyrone_runs_batch2" / "multiseed_t4_variance.json"
+    )
 
     if n24_doc is not None:
         for entry in n24_doc.get("results", []):
@@ -482,11 +538,83 @@ def _collect_benchmark_data(results_dir: Path) -> dict[str, Any]:
                     }
                 )
 
+    if batch5_doc is not None:
+        for entry in batch5_doc.get("dense_mps_n20_stretch", []):
+            gpu_s = round(float(entry.get("elapsed_ms", 0.0)) / 1000.0, 2)
+            gpu_rows.append(
+                {
+                    "engine": "Dense-MPS",
+                    "scale": f"N={int(entry.get('num_qubits', 20))}, chi={int(entry.get('max_bond_dim', 128))}",
+                    "state_metric": f"trunc={float(entry.get('truncation_error', 0.0)):.4f}",
+                    "cpu_s": None,
+                    "gpu_s": gpu_s,
+                    "speedup_x": None,
+                    "pool_mb": round(float(entry.get("pool_total_mb", 0.0)), 1),
+                    "best_energy": round(float(entry.get("best_energy", 0.0)), 4),
+                    "artifact": "tyrone_runs_batch2/batch5_portfolio_and_mps_stretch_gpu.json",
+                }
+            )
+        for entry in batch5_doc.get("portfolio_hubo_3body_scaling", []):
+            cpu_ms = entry.get("cpu_c128_ms")
+            gpu_s = round(float(entry.get("gpu_c64_ms", 0.0)) / 1000.0, 2)
+            cpu_s = round(float(cpu_ms) / 1000.0, 2) if cpu_ms is not None else None
+            spd = entry.get("speedup_c64_vs_cpu")
+            portfolio_gpu_rows.append(
+                {
+                    "num_assets": int(entry.get("num_assets", 0)),
+                    "budget_k": int(entry.get("budget_k", 0)),
+                    "num_cubic_triads": int(entry.get("num_cubic_triads", 0)),
+                    "statevector_dim": int(entry.get("statevector_dim", 0)),
+                    "cpu_s": cpu_s,
+                    "gpu_s": gpu_s,
+                    "speedup_x": round(float(spd), 2) if spd is not None else None,
+                    "pool_mb": round(float(entry.get("pool_total_mb", 0.0)), 1),
+                    "is_valid_budget": bool(entry.get("is_valid_budget", False)),
+                    "artifact": "tyrone_runs_batch2/batch5_portfolio_and_mps_stretch_gpu.json",
+                }
+            )
+
+    if variance_doc is not None:
+        high_n_doc = _load_json_if_exists(results_dir / "tyrone_runs" / "high_n_bfdcqo_scaling.json")
+        xeon_n22_ms = 34566.06
+        if high_n_doc is not None:
+            for h_row in high_n_doc.get("results", []):
+                if (
+                    int(h_row.get("num_qubits", 0)) == 22
+                    and h_row.get("backend") == "numpy"
+                    and h_row.get("dtype") == "complex128"
+                ):
+                    xeon_n22_ms = float(h_row.get("elapsed_ms", xeon_n22_ms))
+                    break
+        for entry in variance_doc.get("summary", []):
+            nq = int(entry.get("num_qubits", 0))
+            mean_ms = float(entry.get("mean_elapsed_ms", 0.0))
+            mean_s = mean_ms / 1000.0
+            std_s = float(entry.get("std_elapsed_ms", 0.0)) / 1000.0
+            cv_pct = round(100.0 * std_s / mean_s, 2) if mean_s > 0 else 0.0
+            speedup_vs_xeon = (
+                round(xeon_n22_ms / mean_ms, 2) if (nq == 22 and mean_ms > 0) else None
+            )
+            multiseed_variance_rows.append(
+                {
+                    "num_qubits": nq,
+                    "statevector_dim": int(entry.get("statevector_dim", 0)),
+                    "seeds": list(entry.get("seeds", [])),
+                    "mean_s": round(mean_s, 2),
+                    "std_s": round(std_s, 2),
+                    "cv_pct": cv_pct,
+                    "speedup_vs_xeon_x": speedup_vs_xeon,
+                    "artifact": "tyrone_runs_batch2/multiseed_t4_variance.json",
+                }
+            )
+
     return {
         "status": "ok",
         "results_dir": str(results_dir),
         "cross_vendor_qpus": qpu_rows,
         "tyrone_gpu_scaling": gpu_rows,
+        "portfolio_hubo_gpu_scaling": portfolio_gpu_rows,
+        "multiseed_t4_variance": multiseed_variance_rows,
     }
 
 
@@ -502,6 +630,8 @@ def _run_benchmarks(args: argparse.Namespace) -> int:
             ),
             "cross_vendor_qpus": [],
             "tyrone_gpu_scaling": [],
+            "portfolio_hubo_gpu_scaling": [],
+            "multiseed_t4_variance": [],
         }
         if args.as_json:
             print(json.dumps(missing_payload, indent=2))
@@ -519,15 +649,18 @@ def _run_benchmarks(args: argparse.Namespace) -> int:
     print(border)
     print("  PravahaQ Verified Benchmarks (Loaded Live from experiments/results/)")
     print(border)
-    print("\n1. Cross-Vendor Superconducting QPUs (6-Qubit Coupled HUBO)")
-    print(f"  {'Backend':<20} {'Job ID':<38} {'Shots':>5} {'2Q/Dep':>8} {'Opt Share':>17} {'F(x)':>10}")
+    print("\n1. Cross-Vendor Superconducting QPUs (6Q & 10Q Coupled HUBO)")
+    print(f"  {'Backend':<20} {'Job ID':<38} {'Shots':>5} {'2Q/Dep':>8} {'Opt / Feas':>17} {'F(x)':>10}")
     print("  " + "-" * 94)
     for row in data["cross_vendor_qpus"]:
-        backend_label = f"{row['vendor']} ({row['backend']})"
+        backend_label = f"{row['backend']} ({row.get('num_qubits', 6)}Q)"
         if len(backend_label) > 20:
-            backend_label = f"{row['backend']} ({row['vendor'].split()[0]})"
-        mode_tag = " #1" if row["is_top_mode"] else ""
-        share = f"{row['optimal_hits']}/{row['shots']} ({row['optimal_share_pct']:.1f}%){mode_tag}"
+            backend_label = backend_label[:20]
+        if "feasibility_enrichment_vs_random" in row:
+            share = f"{row['raw_feasible_shots']}/{row['shots']} ({row['feasibility_enrichment_vs_random']:.2f}x)"
+        else:
+            mode_tag = " #1" if row["is_top_mode"] else ""
+            share = f"{row['optimal_hits']}/{row['shots']} ({row['optimal_share_pct']:.1f}%){mode_tag}"
         gates_dep = f"{row['transpiled_2q_gates']}/{row['transpiled_depth']}"
         print(
             f"  {backend_label:<20} {row['job_id']:<38} {row['shots']:>5} "
@@ -544,6 +677,36 @@ def _run_benchmarks(args: argparse.Namespace) -> int:
             f"  {row['engine']:<11} {row['scale']:<15} {row['state_metric']:<18} "
             f"{cpu_str:>9} {row['gpu_s']:>9.2f} {spd_str:>9} {row['pool_mb']:>10.1f}"
         )
+
+    if data["portfolio_hubo_gpu_scaling"]:
+        print("\n3. 3-Body Markowitz Portfolio HUBO GPU Scaling (Tesla T4, Slack-Free Budget)")
+        print(f"  {'Scale':<14} {'Triads':>6} {'Amplitudes':>14} {'CPU (s)':>9} {'GPU (s)':>9} {'Speedup':>9} {'Pool (MB)':>10}")
+        print("  " + "-" * 94)
+        for row in data["portfolio_hubo_gpu_scaling"]:
+            cpu_str = f"{row['cpu_s']:.2f}" if row["cpu_s"] is not None else "--"
+            spd_str = f"{row['speedup_x']:.2f}x" if row["speedup_x"] is not None else "--"
+            scale_lbl = f"{row['num_assets']}A (K={row['budget_k']})"
+            print(
+                f"  {scale_lbl:<14} {row['num_cubic_triads']:>6} {row['statevector_dim']:>14,} "
+                f"{cpu_str:>9} {row['gpu_s']:>9.2f} {spd_str:>9} {row['pool_mb']:>10.1f}"
+            )
+
+    if data["multiseed_t4_variance"]:
+        print("\n4. 3-Seed Tesla T4 BF-DCQO Runtime Stability (Seeds: 42, 108, 256)")
+        print(f"  {'Scale':<10} {'Amplitudes':>14} {'Mean +/- Std (s)':>18} {'CV (%)':>9} {'vs. Xeon':>10}")
+        print("  " + "-" * 94)
+        for row in data["multiseed_t4_variance"]:
+            spd_str = (
+                f"{row['speedup_vs_xeon_x']:.2f}x"
+                if row["speedup_vs_xeon_x"] is not None
+                else "--"
+            )
+            mean_std = f"{row['mean_s']:.2f} +/- {row['std_s']:.2f}"
+            print(
+                f"  {'N=' + str(row['num_qubits']):<10} {row['statevector_dim']:>14,} "
+                f"{mean_std:>18} {row['cv_pct']:>8.2f}% {spd_str:>10}"
+            )
+
     print(border)
     return 0
 
@@ -557,6 +720,15 @@ def _probe_package(import_name: str, dist_name: str) -> dict[str, Any]:
     except importlib.metadata.PackageNotFoundError:
         ver = "installed"
     return {"installed": True, "version": ver}
+
+
+def _format_package_status(info: dict[str, Any]) -> str:
+    if not info["installed"]:
+        return "not installed"
+    ver = info.get("version")
+    if not ver or ver == "installed":
+        return "installed"
+    return f"v{ver}"
 
 
 def _collect_doctor_report() -> dict[str, Any]:
@@ -632,7 +804,7 @@ def _run_doctor(args: argparse.Namespace) -> int:
     print(f"  Platform : {report['platform']}")
     print("\nInstalled Packages:")
     for name, info in report["packages"].items():
-        status = f"v{info['version']}" if info["installed"] else "not installed"
+        status = _format_package_status(info)
         print(f"  {name:<22} : {status}")
 
     print("\nLive QPU Credentials (presence only -- values are never printed):")

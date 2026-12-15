@@ -1,19 +1,20 @@
 \begin{table*}[t]
 \centering
-\caption{Multi-Algorithm and Multi-SDK Ablation Benchmarks on Coupled Edge-AI \& 3-Phase Microgrid Instances (PravahaQ \texttt{v0.1.0}).}
+\caption{Recomputed Multi-Seed Operational Cost $F(x)$ and Feasibility Ablation Benchmarks (PravahaQ \texttt{v0.1.0}).}
 \label{tab:ablation}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llcccccc}
 \toprule
-\textbf{Algorithm / Regime} & \textbf{SDK Backend} & \textbf{Vars ($N$)} & \textbf{Qubits ($n$)} & \textbf{QPU Calls} & \textbf{Energy} & \textbf{Approx. Ratio} & \textbf{SLA Valid} \\
+\textbf{Method / Pipeline} & \textbf{Execution Mode} & \textbf{Raw Valid} & \textbf{Repaired Valid} & \textbf{Mean $F(x)$} & \textbf{Worst $F(x)$} & \textbf{Avg Hamming} & \textbf{p95 Latency} \\
 \midrule
-Exact Spectral & NumPy/SciPy & 8 & 8 & 1 & -23.148 & 1.000 & 100\% \\
-BF-DCQO (4 Impulses) & Qiskit v2.x & 8 & 8 & 4 & -23.148 & 1.000 & 100\% \\
-IQO-BnB (Backtracking) & Hybrid Qiskit/SciPy & 8 & 8 & 8 & -23.148 & 1.000 & 100\% \\
-CD-WarmQAOA (p=2) & Qiskit/SciPy & 8 & 8 & 35 & -23.148 & 1.000 & 100\% \\
-Multistage PCE (2.0x) & PennyLane QNode & 8 & 4 & 70 & -23.148 & 1.000 & 100\% \\
-Planar GridQubit QAOA & Google Cirq & 8 & 8 & 1 & -23.148 & 1.000 & 100\% \\
-MPS Surrogate (chi=32) & Tensor Network & 8 & 8 & 1 & -23.148 & 1.000 & 100\% \\
-Multistage PCE (7.2x) & PennyLane QNode & 36 & 5 & 70 & -54.821 & 0.942 & 100\% \\
+StructuredExact (Reference) & \texttt{CLASSICAL\_REFERENCE} & 100.0\% & 100.0\% & 5.060 & 6.367 & 0.00 & 1.26\,ms \\
+Random + MILP Repair & \texttt{CLASSICAL\_REFERENCE} & 0.0\% & 100.0\% & 9.815 & 13.707 & 2.33 & 2.45\,ms \\
+Separate Routing/Mode + Repair & \texttt{CLASSICAL\_REFERENCE} & 100.0\% & 100.0\% & 8.615 & 11.659 & 0.00 & 0.10\,ms \\
+Joint Greedy + MILP Repair & \texttt{CLASSICAL\_REFERENCE} & 100.0\% & 100.0\% & 5.842 & 6.367 & 0.00 & 0.14\,ms \\
+Simulated Annealing + Repair & \texttt{CLASSICAL\_REFERENCE} & 100.0\% & 100.0\% & 6.360 & 7.581 & 0.00 & 2.45\,ms \\
+BF-DCQO (Shot Sim) + Repair & \texttt{SHOT\_SIMULATION} & 33.3\% & 100.0\% & 8.165 & 11.659 & 1.33 & 35.64\,ms \\
+Multistage PCE (4Q) + Repair & \texttt{IDEAL\_STATEVECTOR} & 33.3\% & 100.0\% & 7.778 & 11.659 & 1.33 & 179.13\,ms \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}

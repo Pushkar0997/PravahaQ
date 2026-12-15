@@ -11,19 +11,32 @@ and writes:
 
 from __future__ import annotations
 
-from dataclasses import asdict
 import json
-from pathlib import Path
 import sys
+from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR / "src"))
 
-from pravaha_q.benchmarks.shadow_evaluator import run_shadow_mode_evaluation
-from pravaha_q.benchmarks.suite_runner import run_full_ablation_suite
+from pravaha_q.benchmarks.shadow_evaluator import run_shadow_mode_evaluation  # noqa: E402
+from pravaha_q.benchmarks.suite_runner import run_full_ablation_suite  # noqa: E402
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
+
+
+def _escape_latex_text(value: str) -> str:
+    """Escape LaTeX special characters in plain text cells."""
+    escaped = value.replace("\\", "\\textbackslash{}")
+    for raw, rep in (
+        ("_", "\\_"),
+        ("&", "\\&"),
+        ("%", "\\%"),
+        ("#", "\\#"),
+    ):
+        escaped = escaped.replace(raw, rep)
+    return escaped
 
 
 def run_benchmark_matrix() -> dict[str, Any]:
@@ -48,6 +61,7 @@ def run_benchmark_matrix() -> dict[str, Any]:
         "\\centering",
         "\\caption{Recomputed Multi-Seed Operational Cost $F(x)$ and Feasibility Ablation Benchmarks (PravahaQ \\texttt{v0.1.0}).}",
         "\\label{tab:ablation}",
+        "\\resizebox{\\textwidth}{!}{%",
         "\\begin{tabular}{llcccccc}",
         "\\toprule",
         "\\textbf{Method / Pipeline} & \\textbf{Execution Mode} & \\textbf{Raw Valid} & \\textbf{Repaired Valid} & \\textbf{Mean $F(x)$} & \\textbf{Worst $F(x)$} & \\textbf{Avg Hamming} & \\textbf{p95 Latency} \\\\",
@@ -64,16 +78,19 @@ def run_benchmark_matrix() -> dict[str, Any]:
             if stat["worst_case_operational_cost_f"] is not None
             else "N/A"
         )
+        solver_label = _escape_latex_text(str(stat["solver_label"]))
+        exec_mode = f"\\texttt{{{_escape_latex_text(str(stat['execution_mode']))}}}"
         tex_lines.append(
-            f"{stat['solver_label']} & {stat['execution_mode']} & "
+            f"{solver_label} & {exec_mode} & "
             f"{stat['raw_feasibility_rate_pct']:.1f}\\% & {stat['repaired_feasibility_rate_pct']:.1f}\\% & "
             f"{mean_f} & {worst_f} & {stat['mean_hamming_repair_distance']:.2f} & "
-            f"{stat['p95_latency_ms']:.2f}\\,\\text{{ms}} \\\\"
+            f"{stat['p95_latency_ms']:.2f}\\,ms \\\\"
         )
     tex_lines.extend(
         [
             "\\bottomrule",
-            "\\end{tabular}",
+            "\\end{tabular}%",
+            "}",
             "\\end{table*}",
         ]
     )

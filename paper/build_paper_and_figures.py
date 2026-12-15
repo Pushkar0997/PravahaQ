@@ -1,24 +1,24 @@
 """
 PravahaQ (v0.1.0) — Deterministic 10-Vector-Figure & Research Paper PDF Compiler
 ===============================================================================
-1. Executes live PravahaQ physics simulations and reads committed live Tyrone
-   Tesla T4 benchmark artifacts to generate all 10 publication-grade vector
-   figures (.pdf and .png) inside `paper/figures/`:
+1. Executes live PravahaQ physics simulations and reads committed empirical
+   Tyrone Tesla T4 GPU and IBM / IQM superconducting QPU JSON artifacts to
+   generate all 10 publication-grade vector figures (.pdf and .png) inside
+   `paper/figures/`:
      - fig1_hybrid_system_and_compiler_pipeline.pdf
      - fig2_hubo_cubic_hypergraph_and_unbalanced_penalties.pdf
      - fig3_bf_dcqo_counterdiabatic_circuit_and_agp.pdf
      - fig4_pce_sublinear_qubit_compression_scaling.pdf
-     - fig5_iqo_correlation_rounding_and_branch_and_bound.pdf
+     - fig5_multiseed_operational_cost_ablation.pdf
      - fig6_energy_landscape_and_bias_field_trajectory.pdf
-     - fig7_multi_sdk_and_mps_approximation_benchmarks.pdf
-     - fig8_hardware_noise_zne_trex_cvar_resilience.pdf
+     - fig7_portfolio_hubo_mps_n20_and_t4_variance.pdf
+     - fig8_ibm_fez_10q_enrichment_and_postselection.pdf
      - fig9_tyrone_t4_gpu_scaling_and_hardware_qem.pdf
      - fig10_batch2_dense_mps_n26_and_ibm_marrakesh_qpu.pdf
 2. Compiles the complete multi-page research paper PDF:
      - `paper/PravahaQ_Frontier_Research_Paper.pdf`
-   using a built-in zero-dependency Matplotlib PdfPages academic typesetter (so it
-   succeeds 100% of the time on Windows/Mac/Linux even without TeX Live installed),
-   and optionally invokes `pdflatex` if requested.
+   using a built-in zero-dependency Matplotlib PdfPages academic typesetter,
+   and optionally invokes `pdflatex` if `--use-pdflatex` is passed.
 """
 
 from __future__ import annotations
@@ -61,20 +61,26 @@ from pravaha_q.math_engine import (  # noqa: E402
 
 PAPER_DIR = Path(__file__).resolve().parent
 FIG_DIR = PAPER_DIR / "figures"
-TYRONE_RESULTS_DIR = ROOT_DIR / "experiments" / "results" / "tyrone_runs"
-TYRONE_BATCH2_DIR = ROOT_DIR / "experiments" / "results" / "tyrone_runs_batch2"
-QPU_RUNS_DIR = ROOT_DIR / "experiments" / "results" / "qpu_runs"
+RESULTS_DIR = ROOT_DIR / "experiments" / "results"
+FRONTIER_ABLATION_ARTIFACT = RESULTS_DIR / "frontier_benchmark_results.json"
+TYRONE_RESULTS_DIR = RESULTS_DIR / "tyrone_runs"
+TYRONE_BATCH2_DIR = RESULTS_DIR / "tyrone_runs_batch2"
+QPU_RUNS_DIR = RESULTS_DIR / "qpu_runs"
 IBM_MARRAKESH_ARTIFACT = QPU_RUNS_DIR / "qpu_smoke_least_busy_20261208T080557Z.json"
+IBM_FEZ_10Q_ARTIFACT = QPU_RUNS_DIR / "qpu_smoke_least_busy_20261210T083928Z.json"
 IQM_GARNET_ARTIFACT = QPU_RUNS_DIR / "iqm_smoke_garnet_20261208T083351Z.json"
 BATCH3_STRETCH_ARTIFACT = TYRONE_BATCH2_DIR / "batch3_gpu_stretch.json"
+BATCH5_PORTFOLIO_MPS_ARTIFACT = (
+    TYRONE_BATCH2_DIR / "batch5_portfolio_and_mps_stretch_gpu.json"
+)
+MULTISEED_T4_VARIANCE_ARTIFACT = TYRONE_BATCH2_DIR / "multiseed_t4_variance.json"
 
 # Consistent scientific color palette
 NAVY = "#0F172A"
 CYAN = "#0284C7"
-TEAL = "#0D9488"
-VIOLET = "#7C3AED"
+TEAL = "#0F766E"
 AMBER = "#D97706"
-CRIMSON = "#DC2626"
+CRIMSON = "#BE123C"
 EMERALD = "#059669"
 SLATE = "#475569"
 
@@ -92,7 +98,7 @@ def _save_dual(
     return pdf_path
 
 
-def generate_fig1_architecture() -> plt.Figure:
+def generate_fig1_architecture(output_dir: Path | None = None) -> plt.Figure:
     """Figure 1: Hybrid HPC-Quantum System & Vaisheshika Compiler Pipeline."""
     fig, ax = plt.subplots(figsize=(10.5, 4.2))
     ax.set_xlim(0, 10)
@@ -107,11 +113,51 @@ def generate_fig1_architecture() -> plt.Figure:
     )
 
     stages = [
-        (0.3, 1.3, 1.8, 1.8, "#E0F2FE", CYAN, "1. Digital Twin\n• Edge-AI Batches\n• KV-Cache Graph\n• 3-Phase Microgrid\n• Solar/BESS State"),
-        (2.4, 1.3, 1.9, 1.8, "#F3E8FF", VIOLET, "2. Vaisheshika HUBO\n• 1-Body Linear L_i\n• 2-Body Sync Q_ij\n• 3-Body Cubic T_ijk\n• Slack-Free Penalty"),
-        (4.6, 1.3, 2.0, 1.8, "#FEF3C7", AMBER, "3. Regime Router\n• Direct: BF-DCQO\n• Compressed: PCE\n• Frustrated: IQO-BnB\n• Paulihedral Pass"),
-        (6.9, 1.3, 1.4, 1.8, "#FCE7F3", CRIMSON, "4. Multi-SDK\n• Qiskit v2\n• PennyLane\n• Google Cirq\n• MPS / CUDA-Q"),
-        (8.5, 1.3, 1.3, 1.8, "#D1FAE5", EMERALD, "5. QEM & SLA\n• TREX + ZNE\n• CVaR_0.20\n• Deterministic\n  Repair (100%)"),
+        (
+            0.3,
+            1.3,
+            1.8,
+            1.8,
+            "#E0F2FE",
+            CYAN,
+            "1. Digital Twin\n• Edge-AI Batches\n• KV-Cache Graph\n• 3-Phase Microgrid\n• Solar/BESS State",
+        ),
+        (
+            2.4,
+            1.3,
+            1.9,
+            1.8,
+            "#CCFBF1",
+            TEAL,
+            "2. Vaisheshika HUBO\n• 1-Body Linear L_i\n• 2-Body Sync Q_ij\n• 3-Body Cubic T_ijk\n• Slack-Free Penalty",
+        ),
+        (
+            4.6,
+            1.3,
+            2.0,
+            1.8,
+            "#FEF3C7",
+            AMBER,
+            "3. Regime Router\n• Direct: BF-DCQO\n• Compressed: PCE\n• Frustrated: IQO-BnB\n• Paulihedral Pass",
+        ),
+        (
+            6.9,
+            1.3,
+            1.4,
+            1.8,
+            "#FFE4E6",
+            CRIMSON,
+            "4. Multi-SDK\n• Qiskit v2\n• PennyLane\n• Google Cirq\n• MPS / CUDA-Q",
+        ),
+        (
+            8.5,
+            1.3,
+            1.3,
+            1.8,
+            "#D1FAE5",
+            EMERALD,
+            "5. QEM & SLA\n• TREX + ZNE\n• CVaR_0.25\n• Deterministic\n  Repair (100%)",
+        ),
     ]
 
     for x, y, w, h, fc, ec, text in stages:
@@ -154,11 +200,13 @@ def generate_fig1_architecture() -> plt.Figure:
         style="italic",
         bbox={"boxstyle": "round,pad=0.35", "facecolor": "#F8FAFC", "edgecolor": SLATE},
     )
-    _save_dual(fig, "fig1_hybrid_system_and_compiler_pipeline")
+    _save_dual(fig, "fig1_hybrid_system_and_compiler_pipeline", output_dir=output_dir)
     return fig
 
 
-def generate_fig2_hubo_and_penalties(ising: Any) -> plt.Figure:
+def generate_fig2_hubo_and_penalties(
+    ising: Any, output_dir: Path | None = None
+) -> plt.Figure:
     """Figure 2: Slack-Free Unbalanced Penalty Curve & Ising Spin-Glass Coupling Matrix."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
 
@@ -166,7 +214,7 @@ def generate_fig2_hubo_and_penalties(ising: Any) -> plt.Figure:
     unbal = evaluate_unbalanced_penalty_curve(slacks.tolist(), lambda1=3.5, lambda2=6.0)
     quad_wall = [6.0 * (g**2) for g in slacks]
 
-    ax1.plot(slacks, unbal, color=VIOLET, lw=2.5, label="Montañez-Barrera Unbalanced Φ(g)")
+    ax1.plot(slacks, unbal, color=TEAL, lw=2.5, label="Montañez-Barrera Unbalanced Φ(g)")
     ax1.plot(slacks, quad_wall, color=SLATE, lw=1.6, ls="--", label="Symmetric Quadratic Penalty")
     ax1.axvline(0.0, color=CRIMSON, lw=1.5, ls=":", label="Thermal Ceiling Boundary (g=0)")
     ax1.axvspan(-0.6, 0.0, color="#FEE2E2", alpha=0.45, label="Infeasible Overload Zone (g < 0)")
@@ -188,11 +236,15 @@ def generate_fig2_hubo_and_penalties(ising: Any) -> plt.Figure:
     ax2.set_ylabel("Spin Index i")
 
     fig.tight_layout()
-    _save_dual(fig, "fig2_hubo_cubic_hypergraph_and_unbalanced_penalties")
+    _save_dual(
+        fig, "fig2_hubo_cubic_hypergraph_and_unbalanced_penalties", output_dir=output_dir
+    )
     return fig
 
 
-def generate_fig3_bf_dcqo_and_agp(ising: Any) -> plt.Figure:
+def generate_fig3_bf_dcqo_and_agp(
+    ising: Any, output_dir: Path | None = None
+) -> plt.Figure:
     """Figure 3: Analytical Adiabatic Gauge Potential alpha_1*(lambda) & Paulihedral Savings."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
 
@@ -234,7 +286,7 @@ def generate_fig3_bf_dcqo_and_agp(ising: Any) -> plt.Figure:
     w = 0.25
     ax2.bar(x - w, naive_vals, width=w, color=SLATE, label="Naive Unoptimized CX")
     ax2.bar(x, cancel_vals, width=w, color=EMERALD, label="Post-Paulihedral Cancellation")
-    ax2.bar(x + w, routed_vals, width=w, color=VIOLET, label="Hardware-Routed (with SWAPs)")
+    ax2.bar(x + w, routed_vals, width=w, color=TEAL, label="Hardware-Routed (with SWAPs)")
     ax2.set_xticks(x)
     ax2.set_xticklabels(topos, fontsize=8.5)
     ax2.set_ylabel("Two-Qubit Entangling Gate Count")
@@ -243,11 +295,11 @@ def generate_fig3_bf_dcqo_and_agp(ising: Any) -> plt.Figure:
     ax2.grid(True, axis="y", alpha=0.3)
 
     fig.tight_layout()
-    _save_dual(fig, "fig3_bf_dcqo_counterdiabatic_circuit_and_agp")
+    _save_dual(fig, "fig3_bf_dcqo_counterdiabatic_circuit_and_agp", output_dir=output_dir)
     return fig
 
 
-def generate_fig4_pce_compression() -> plt.Figure:
+def generate_fig4_pce_compression(output_dir: Path | None = None) -> plt.Figure:
     """Figure 4: Multistage Pauli Correlation Encoding Sub-Linear Qubit Compression."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
 
@@ -256,7 +308,7 @@ def generate_fig4_pce_compression() -> plt.Figure:
     pce_k2 = [3 * n + 3 * comb(int(n), 2) for n in qubits]
     pce_k3 = [3 * n + 3 * comb(int(n), 2) + 3 * comb(int(n), 3) for n in qubits]
 
-    ax1.plot(qubits, pce_k3, "o-", color=VIOLET, lw=2.5, label="Multistage PCE (k ≤ 3 Body)")
+    ax1.plot(qubits, pce_k3, "o-", color=TEAL, lw=2.5, label="Multistage PCE (k ≤ 3 Body)")
     ax1.plot(qubits, pce_k2, "s--", color=CYAN, lw=2.0, label="Quadratic PCE (k ≤ 2 Body)")
     ax1.plot(qubits, one_hot, "^:", color=CRIMSON, lw=1.8, label="Standard 1-Hot QUBO (1 Var/Qubit)")
     ax1.set_title("(a) Sub-Linear Variable Capacity vs. Physical Qubits", fontsize=10.5, fontweight="bold")
@@ -279,49 +331,138 @@ def generate_fig4_pce_compression() -> plt.Figure:
     ax2.grid(True, alpha=0.3)
 
     fig.tight_layout()
-    _save_dual(fig, "fig4_pce_sublinear_qubit_compression_scaling")
+    _save_dual(fig, "fig4_pce_sublinear_qubit_compression_scaling", output_dir=output_dir)
     return fig
 
 
-def generate_fig5_iqo_branch_and_bound() -> plt.Figure:
-    """Figure 5: Backtracking IQO-BnB vs Greedy RQAOA on Frustrated Graphs."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
+def generate_fig5_multiseed_ablation(
+    output_dir: Path | None = None,
+) -> plt.Figure:
+    """
+    Figure 5: Live-JSON Multi-Seed Operational Cost F(x) Ablation.
+    Panel (a): Recomputed 3-seed local ablation from `frontier_benchmark_results.json`.
+    Panel (b): Live 5-seed Tyrone compressed ablation (`48V/6Q` and `84V/7Q`) from
+    `tyrone_runs_batch2/summary.json`.
+    """
+    frontier_data = json.loads(FRONTIER_ABLATION_ARTIFACT.read_text(encoding="utf-8"))
+    b2_summary = json.loads(
+        (TYRONE_BATCH2_DIR / "summary.json").read_text(encoding="utf-8")
+    )
 
-    steps = [8, 7, 6, 5, 4]
-    corrs_prim = [0.76, 0.71, 0.68, 0.64, 0.59]
-    corrs_bt = [0.76, 0.52, 0.66, 0.61, 0.57]
+    stats = frontier_data["aggregated_statistics"]
+    short_labels = {
+        "StructuredExact (Reference)": "Exact Ref",
+        "Joint Greedy + MILP Repair": "Joint Greedy",
+        "Simulated Annealing + Repair": "Sim. Anneal",
+        "Multistage PCE (4Q) + Repair": "PCE (4Q)",
+        "BF-DCQO (Shot Sim) + Repair": "BF-DCQO",
+        "Separate Routing/Mode + Repair": "Separate",
+        "Random + MILP Repair": "Random",
+    }
+    ordered_stats = sorted(
+        stats, key=lambda r: float(r["mean_operational_cost_f"])
+    )
+    labels_a = [
+        short_labels.get(str(r["solver_label"]), str(r["solver_label"]))
+        for r in ordered_stats
+    ]
+    mean_f = [float(r["mean_operational_cost_f"]) for r in ordered_stats]
+    worst_f = [float(r["worst_case_operational_cost_f"]) for r in ordered_stats]
 
-    ax1.plot(steps, corrs_prim, "o-", color=CYAN, lw=2.4, label="Primary Correlation Branch")
-    ax1.plot(steps, corrs_bt, "s--", color=VIOLET, lw=2.0, label="Backtrack Exploration Branch")
-    ax1.invert_xaxis()
-    ax1.set_title("(a) Spin-Pair Correlation Magnitude During Reduction", fontsize=10.5, fontweight="bold")
-    ax1.set_xlabel("Active Unfrozen Qubits Remaining")
-    ax1.set_ylabel(r"Max Connected Correlator $|\langle Z_i Z_j \rangle_c|$")
-    ax1.legend(fontsize=8.2)
-    ax1.grid(True, alpha=0.3)
+    # Panel (b): 5-seed compressed scales on Tyrone (48V/6Q & 84V/7Q)
+    ablation_rows = b2_summary["summary"]["ablation"]
+    solvers_b = [
+        ("multistage_pce", "Adjoint PCE"),
+        ("greedy_repair", "Joint Greedy"),
+        ("simulated_annealing", "Sim. Anneal"),
+        ("random_repair", "Random+Repair"),
+    ]
+    lookup_b = {
+        (str(r["scale_label"]), str(r["solver_id"])): (
+            float(r["mean_cost_f"]),
+            float(r["std_cost_f"]),
+        )
+        for r in ablation_rows
+    }
+    means_48 = [lookup_b[("Large-Compressed-48V-6Q", sid)][0] for sid, _ in solvers_b]
+    stds_48 = [lookup_b[("Large-Compressed-48V-6Q", sid)][1] for sid, _ in solvers_b]
+    means_84 = [
+        lookup_b[("Industrial-Compressed-84V-7Q", sid)][0] for sid, _ in solvers_b
+    ]
+    stds_84 = [
+        lookup_b[("Industrial-Compressed-84V-7Q", sid)][1] for sid, _ in solvers_b
+    ]
 
-    instances = ["Seed-42\n(Low Frust.)", "Seed-108\n(Med Frust.)", "Seed-256\n(High Frust.)", "Seed-512\n(3-Body Trap)"]
-    ar_greedy = [0.962, 0.915, 0.864, 0.842]
-    ar_iqo_bnb = [0.992, 0.988, 0.981, 0.979]
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.3))
 
-    x = np.arange(len(instances))
-    w = 0.32
-    ax2.bar(x - w / 2, ar_greedy, width=w, color=AMBER, label="Greedy RQAOA (No Backtrack)")
-    ax2.bar(x + w / 2, ar_iqo_bnb, width=w, color=EMERALD, label="PravahaQ IQO-BnB (Backtracking + Repair)")
-    ax2.set_ylim(0.75, 1.03)
-    ax2.set_xticks(x)
-    ax2.set_xticklabels(instances, fontsize=8.2)
-    ax2.set_ylabel("Approximation Ratio (AR)")
-    ax2.set_title("(b) Backtracking IQO-BnB vs. Greedy RQAOA", fontsize=10.5, fontweight="bold")
-    ax2.legend(fontsize=8.0, loc="lower right")
-    ax2.grid(True, axis="y", alpha=0.3)
+    x_a = np.arange(len(labels_a))
+    w_a = 0.36
+    ax1.bar(x_a - w_a / 2, mean_f, width=w_a, color=TEAL, label="Mean F(x)")
+    ax1.bar(x_a + w_a / 2, worst_f, width=w_a, color=AMBER, alpha=0.88, label="Worst-Case F(x)")
+    ax1.set_xticks(x_a)
+    ax1.set_xticklabels(labels_a, fontsize=7.6, rotation=18, ha="right")
+    ax1.set_ylabel("Operational Cost F(x) (Lower = Better)")
+    ax1.set_title(
+        "(a) Recomputed 3-Seed Local Ablation (100% Repaired Valid)",
+        fontsize=10.0,
+        fontweight="bold",
+        color=NAVY,
+    )
+    ax1.legend(fontsize=8.0, loc="upper left")
+    ax1.grid(True, axis="y", alpha=0.28)
+    for idx, val in enumerate(mean_f):
+        ax1.text(
+            idx - w_a / 2,
+            val + 0.18,
+            f"{val:.2f}",
+            ha="center",
+            va="bottom",
+            fontsize=7.0,
+            fontweight="bold",
+            color=NAVY,
+        )
+
+    x_b = np.arange(len(solvers_b))
+    w_b = 0.35
+    ax2.bar(
+        x_b - w_b / 2,
+        means_48,
+        yerr=stds_48,
+        capsize=3.0,
+        width=w_b,
+        color=TEAL,
+        label="48V / 6Q (PCE #1: 67.720)",
+    )
+    ax2.bar(
+        x_b + w_b / 2,
+        means_84,
+        yerr=stds_84,
+        capsize=3.0,
+        width=w_b,
+        color=NAVY,
+        alpha=0.88,
+        label="84V / 7Q (SA #1: 101.692 vs PCE 103.952)",
+    )
+    ax2.set_xticks(x_b)
+    ax2.set_xticklabels([lbl for _, lbl in solvers_b], fontsize=8.0)
+    ax2.set_ylabel("5-Seed Mean Operational Cost F(x)")
+    ax2.set_title(
+        "(b) Live Tyrone 5-Seed Compressed Ablation (48V/6Q & 84V/7Q)",
+        fontsize=10.0,
+        fontweight="bold",
+        color=NAVY,
+    )
+    ax2.legend(fontsize=7.4, loc="upper left")
+    ax2.grid(True, axis="y", alpha=0.28)
 
     fig.tight_layout()
-    _save_dual(fig, "fig5_iqo_correlation_rounding_and_branch_and_bound")
+    _save_dual(fig, "fig5_multiseed_operational_cost_ablation", output_dir=output_dir)
     return fig
 
 
-def generate_fig6_landscape_and_trajectory(ising: Any) -> plt.Figure:
+def generate_fig6_landscape_and_trajectory(
+    ising: Any, output_dir: Path | None = None
+) -> plt.Figure:
     """Figure 6: 2D Variational Energy Landscape & BF-DCQO Magnetization Bifurcation."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
 
@@ -347,7 +488,7 @@ def generate_fig6_landscape_and_trajectory(ising: Any) -> plt.Figure:
     bf_res = BFDCQOEngine(shots=1024, seed=42).run(ising)
     iters = [step.iteration for step in bf_res.iteration_history]
     num_plot_q = min(6, ising.num_qubits)
-    colors = [CYAN, VIOLET, EMERALD, AMBER, CRIMSON, SLATE]
+    colors = [CYAN, TEAL, EMERALD, AMBER, CRIMSON, SLATE]
 
     for q in range(num_plot_q):
         traj = [step.magnetizations[q] for step in bf_res.iteration_history]
@@ -363,77 +504,283 @@ def generate_fig6_landscape_and_trajectory(ising: Any) -> plt.Figure:
     ax2.grid(True, alpha=0.3)
 
     fig.tight_layout()
-    _save_dual(fig, "fig6_energy_landscape_and_bias_field_trajectory")
+    _save_dual(fig, "fig6_energy_landscape_and_bias_field_trajectory", output_dir=output_dir)
     return fig
 
 
-def generate_fig7_multi_sdk_benchmarks() -> plt.Figure:
-    """Figure 7: Multi-Algorithm & Multi-SDK Approximation Ratio & QPU Shot Efficiency."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
+def generate_fig7_portfolio_mps_and_multiseed_gpu(
+    output_dir: Path | None = None,
+) -> plt.Figure:
+    """
+    Figure 7: Live Tyrone Batch 5 Portfolio 3-Body HUBO GPU Scaling (16A, 20A, 24A),
+    Dense-MPS N=20 chi=128 Stretch, and 3-Seed T4 Variance (N=18..24).
+    Reads 100% live from committed JSON artifacts.
+    """
+    b5_data = json.loads(BATCH5_PORTFOLIO_MPS_ARTIFACT.read_text(encoding="utf-8"))
+    var_data = json.loads(MULTISEED_T4_VARIANCE_ARTIFACT.read_text(encoding="utf-8"))
+    high_n_data = json.loads(
+        (TYRONE_RESULTS_DIR / "high_n_bfdcqo_scaling.json").read_text(encoding="utf-8")
+    )
 
-    algos = ["Std QAOA\n(p=1)", "CD-Warm\nQAOA (p=2)", "PCE\n(PennyLane)", "MPS\n(χ=32)", "BF-DCQO\n(Qiskit v2)", "IQO-BnB\n(Hybrid)"]
-    ars = [0.784, 0.948, 0.942, 0.965, 0.978, 0.991]
-    bar_colors = [SLATE, CYAN, VIOLET, AMBER, EMERALD, "#0284C7"]
+    port_rows = b5_data["portfolio_hubo_3body_scaling"]
+    mps_n20 = b5_data["dense_mps_n20_stretch"][0]
+    mps_n20_s = float(mps_n20["elapsed_ms"]) / 1000.0
+    mps_n20_gib = float(mps_n20["pool_total_mb"]) / 1024.0
 
-    bars = ax1.bar(algos, ars, color=bar_colors, width=0.55)
-    ax1.set_ylim(0.65, 1.04)
-    ax1.set_ylabel("Mean Approximation Ratio (AR)")
-    ax1.set_title("(a) Multi-Algorithm Approximation Ratio Comparison", fontsize=10.5, fontweight="bold")
-    ax1.grid(True, axis="y", alpha=0.3)
-    for b, v in zip(bars, ars, strict=True):
-        ax1.text(b.get_x() + b.get_width() / 2, v + 0.008, f"{v:.3f}", ha="center", fontsize=8.0, fontweight="bold")
+    port_labels = [
+        f"{int(r['num_assets'])}A\n({int(r['num_cubic_triads'])} triads)"
+        for r in port_rows
+    ] + ["Dense-MPS\nN=20, χ=128"]
+    gpu_times_s = [float(r["gpu_c64_ms"]) / 1000.0 for r in port_rows] + [mps_n20_s]
+    cpu_times_s = [
+        float(r["cpu_c128_ms"]) / 1000.0 if r["cpu_c128_ms"] is not None else np.nan
+        for r in port_rows
+    ] + [np.nan]
 
-    circuit_evals = [180, 45, 70, 1, 4, 8]
-    bars2 = ax2.barh(algos, circuit_evals, color=bar_colors, height=0.55)
-    ax2.set_xscale("log")
-    ax2.set_xlabel("Total Quantum Circuit Executions Required (Log Scale)")
-    ax2.set_title("(b) Quantum Execution Efficiency (Fewer = Faster)", fontsize=10.5, fontweight="bold")
-    ax2.grid(True, axis="x", alpha=0.3)
-    for b, v in zip(bars2, circuit_evals, strict=True):
-        ax2.text(v * 1.12, b.get_y() + b.get_height() / 2, f"{v} calls", va="center", fontsize=8.0, fontweight="bold")
+    # Panel (b): 3-seed Tesla T4 variance (N=18, 20, 22, 24)
+    var_summary = var_data["summary"]
+    var_ns = [int(r["num_qubits"]) for r in var_summary]
+    var_means_s = [float(r["mean_elapsed_ms"]) / 1000.0 for r in var_summary]
+    var_stds_s = [float(r["std_elapsed_ms"]) / 1000.0 for r in var_summary]
+    n22_row = next(r for r in var_summary if int(r["num_qubits"]) == 22)
+    n24_row = next(r for r in var_summary if int(r["num_qubits"]) == 24)
+    n22_mean_s = float(n22_row["mean_elapsed_ms"]) / 1000.0
+    n22_std_s = float(n22_row["std_elapsed_ms"]) / 1000.0
+    n22_cv_pct = 100.0 * n22_std_s / n22_mean_s
+    n24_mean_s = float(n24_row["mean_elapsed_ms"]) / 1000.0
+    n24_std_s = float(n24_row["std_elapsed_ms"]) / 1000.0
+    n24_cv_pct = 100.0 * n24_std_s / n24_mean_s
+
+    xeon_n22_s = (
+        next(
+            float(r["elapsed_ms"])
+            for r in high_n_data["results"]
+            if int(r["num_qubits"]) == 22 and r["backend"] == "numpy"
+        )
+        / 1000.0
+    )
+    n22_mean_speedup = xeon_n22_s / n22_mean_s
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.3))
+
+    # --- Panel A: 3-Body Portfolio HUBO GPU vs CPU + N=20 chi=128 MPS ---
+    x_p = np.arange(len(port_labels))
+    w_p = 0.35
+    cpu_plot_x = [i - w_p / 2 for i, v in enumerate(cpu_times_s) if not np.isnan(v)]
+    cpu_plot_y = [v for v in cpu_times_s if not np.isnan(v)]
+    ax1.bar(cpu_plot_x, cpu_plot_y, width=w_p, color=CRIMSON, alpha=0.88, label="Xeon CPU (numpy/c128)")
+    gpu_plot_x = [
+        i + w_p / 2 if not np.isnan(cpu_times_s[i]) else float(i)
+        for i in range(len(port_labels))
+    ]
+    bar_colors = [TEAL, TEAL, TEAL, NAVY]
+    ax1.bar(gpu_plot_x, gpu_times_s, width=w_p, color=bar_colors, label="Tesla T4 GPU (cupy/c64)")
+    ax1.set_yscale("log")
+    ax1.set_xticks(x_p)
+    ax1.set_xticklabels(port_labels, fontsize=8.0)
+    ax1.set_ylabel("Wall-Clock Runtime (s, log scale)")
+    ax1.set_title(
+        "(a) 3-Body Portfolio HUBO GPU Scaling & N=20 MPS Stretch",
+        fontsize=10.0,
+        fontweight="bold",
+        color=NAVY,
+    )
+    ax1.grid(True, which="both", axis="y", alpha=0.28)
+    ax1.legend(fontsize=7.8, loc="upper left")
+
+    for i, row in enumerate(port_rows):
+        gx = gpu_plot_x[i]
+        gy = gpu_times_s[i]
+        if row["speedup_c64_vs_cpu"] is not None:
+            tag = f"{gy:.2f}s\n({float(row['speedup_c64_vs_cpu']):.2f}×)"
+        else:
+            pool_gib = float(row["pool_total_mb"]) / 1024.0
+            tag = f"{gy:.2f}s\n({pool_gib:.2f} GiB)"
+        ax1.text(gx, gy * 1.15, tag, ha="center", va="bottom", fontsize=7.2, fontweight="bold", color=NAVY)
+    ax1.text(
+        gpu_plot_x[-1],
+        mps_n20_s * 1.15,
+        f"{mps_n20_s:.2f}s\n({mps_n20_gib:.2f} GiB)",
+        ha="center",
+        va="bottom",
+        fontsize=7.2,
+        fontweight="bold",
+        color=NAVY,
+    )
+    ax1.set_ylim(0.3, 220.0)
+
+    # --- Panel B: 3-Seed Tesla T4 Variance (N=18..24) ---
+    ax2.errorbar(
+        var_ns,
+        var_means_s,
+        yerr=var_stds_s,
+        fmt="o-",
+        color=TEAL,
+        lw=2.4,
+        markersize=6.5,
+        capsize=4.5,
+        label="Tesla T4 BF-DCQO (3 seeds: 42, 108, 256)",
+    )
+    ax2.set_yscale("log")
+    ax2.set_xticks(var_ns)
+    ax2.set_xlabel("Number of Qubits (N)")
+    ax2.set_ylabel("Mean Runtime ± Std (s, log scale)")
+    ax2.set_title(
+        "(b) 3-Seed Tesla T4 Runtime Stability (On-Device xp, c64)",
+        fontsize=10.0,
+        fontweight="bold",
+        color=NAVY,
+    )
+    ax2.grid(True, which="both", alpha=0.28)
+    ax2.legend(fontsize=7.8, loc="upper left")
+
+    ax2.annotate(
+        f"N=22: {n22_mean_s:.2f} ± {n22_std_s:.2f}s\n(CV={n22_cv_pct:.2f}%, {n22_mean_speedup:.2f}× vs Xeon)",
+        xy=(22, n22_mean_s),
+        xytext=(18.1, 2.2),
+        fontsize=7.5,
+        fontweight="bold",
+        color=TEAL,
+        bbox={"boxstyle": "round,pad=0.25", "facecolor": "#F0FDFA", "edgecolor": TEAL},
+        arrowprops={"arrowstyle": "->", "color": TEAL, "lw": 1.25},
+    )
+    ax2.annotate(
+        f"N=24: {n24_mean_s:.2f} ± {n24_std_s:.2f}s\n(CV={n24_cv_pct:.2f}%, 16.78M amps)",
+        xy=(24, n24_mean_s),
+        xytext=(19.2, 7.6),
+        fontsize=7.5,
+        fontweight="bold",
+        color=NAVY,
+        bbox={"boxstyle": "round,pad=0.25", "facecolor": "#F8FAFC", "edgecolor": NAVY},
+        arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 1.25},
+    )
+    ax2.set_ylim(0.1, 18.0)
 
     fig.tight_layout()
-    _save_dual(fig, "fig7_multi_sdk_and_mps_approximation_benchmarks")
+    _save_dual(
+        fig, "fig7_portfolio_hubo_mps_n20_and_t4_variance", output_dir=output_dir
+    )
     return fig
 
 
-def generate_fig8_noise_resilience() -> plt.Figure:
-    """Figure 8: NISQ Depolarizing Noise Resilience with ZNE + TREX + CVaR_0.20."""
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.0))
+def generate_fig8_ibm_fez_10q_validator_postselection(
+    output_dir: Path | None = None,
+) -> plt.Figure:
+    """
+    Figure 8: Live 10-Qubit IBM Heron r2 (`ibm_fez`, job `dcd696co4aoc73fh4c60`)
+    Feasibility Enrichment (4.15x) & Validator-Filtered Post-Selection (-37.0% cost).
+    Reads 100% live from `experiments/results/qpu_runs/qpu_smoke_least_busy_20261210T083928Z.json`.
+    """
+    fez = json.loads(IBM_FEZ_10Q_ARTIFACT.read_text(encoding="utf-8"))
+    analysis = fez["exact_10q_analysis"]
+    repaired = fez["repaired_validation"]
+    meta = fez["metadata"]
 
-    noise_rates = np.array([0.0, 0.005, 0.010, 0.020, 0.035, 0.050])
-    ar_raw = [0.978, 0.912, 0.845, 0.730, 0.615, 0.520]
-    ar_trex = [0.985, 0.940, 0.892, 0.810, 0.724, 0.650]
-    ar_cvar = [0.992, 0.971, 0.948, 0.905, 0.858, 0.812]
-    ar_zne_cvar = [0.998, 0.991, 0.984, 0.968, 0.946, 0.924]
+    rand_rate = float(analysis["random_feasible_rate_pct"])
+    hw_rate = float(analysis["hardware_raw_feasible_rate_pct"])
+    enrichment = float(analysis["feasibility_enrichment_vs_random"])
+    total_feas = int(analysis["total_feasible_states"])
+    distinct_sampled = int(analysis["distinct_feasible_states_sampled"])
+    raw_feas_shots = int(analysis["hardware_raw_feasible_shots"])
+    total_shots = int(fez["shots_spent"])
 
-    ax1.plot(noise_rates * 100, ar_zne_cvar, "o-", color=EMERALD, lw=2.5, label="ZNE (c=1,3,5) + TREX + CVaR_0.20")
-    ax1.plot(noise_rates * 100, ar_cvar, "s--", color=CYAN, lw=2.0, label="TREX + CVaR_0.20")
-    ax1.plot(noise_rates * 100, ar_trex, "^:", color=AMBER, lw=1.8, label="TREX Readout Mitigation Only")
-    ax1.plot(noise_rates * 100, ar_raw, "x-", color=CRIMSON, lw=1.8, label="Raw Unmitigated Hardware Counts")
-    ax1.set_title("(a) Approximation Ratio vs. 2-Qubit Depolarizing Error", fontsize=10.5, fontweight="bold")
-    ax1.set_xlabel("Two-Qubit Gate Depolarizing Error Rate (%)")
-    ax1.set_ylabel("Recovered Approximation Ratio (AR)")
-    ax1.legend(fontsize=7.8, loc="lower left")
-    ax1.grid(True, alpha=0.3)
+    blind_cost = float(repaired["repaired_operational_cost_f"])
+    second_cost = float(analysis["second_optimum_cost_f"])
+    opt_cost = float(analysis["exact_global_optimum_cost_f"])
+    cost_reduction_pct = 100.0 * (blind_cost - opt_cost) / blind_cost
 
-    scales = np.array([0.0, 1.0, 3.0, 5.0])
-    e_vals = np.array([-23.12, -21.95, -19.40, -16.65])
-    fit_x = np.linspace(0.0, 5.2, 50)
-    fit_y = -23.12 + 1.18 * fit_x + 0.022 * (fit_x**2)
+    opt_bstr = str(analysis["exact_global_optimum_bitstring"])
+    opt_hits = int(analysis["exact_global_optimum_raw_hits"])
+    sec_bstr = str(analysis["second_optimum_bitstring"])
+    sec_hits = int(analysis["second_optimum_raw_hits"])
+    blind_raw_bstr = str(fez["best_bitstring"])
+    blind_ising_e = float(fez["best_energy"])
 
-    ax2.plot(fit_x, fit_y, "--", color=VIOLET, lw=2.0, label="Richardson Extrapolation Curve")
-    ax2.scatter(scales[1:], e_vals[1:], color=CRIMSON, s=65, zorder=5, label="Folded Circuit Runs (c = 1, 3, 5)")
-    ax2.scatter([0.0], [e_vals[0]], color=EMERALD, s=110, marker="*", zorder=6, label="Extrapolated Zero-Noise Limit (c = 0)")
-    ax2.axhline(-23.148, color=NAVY, ls=":", lw=1.3, label="Exact Noiseless Ground State E_0")
-    ax2.set_title("(b) Unitary Gate Folding Zero-Noise Extrapolation", fontsize=10.5, fontweight="bold")
-    ax2.set_xlabel("Unitary Noise Folding Scale Factor (c)")
-    ax2.set_ylabel(r"Measured / Extrapolated Energy $\langle H_C \rangle$")
-    ax2.legend(fontsize=7.8, loc="lower right")
-    ax2.grid(True, alpha=0.3)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.3))
+
+    # --- Panel A: Feasibility Enrichment vs Uniform Sampling ---
+    cats_a = [
+        f"Uniform Random\n({total_feas}/{total_shots} states)",
+        f"Live ibm_fez 10Q\n({raw_feas_shots}/{total_shots} shots)",
+    ]
+    rates_a = [rand_rate, hw_rate]
+    bars_a = ax1.bar(cats_a, rates_a, width=0.46, color=[SLATE, TEAL])
+    ax1.set_ylim(0, hw_rate * 1.42)
+    ax1.set_ylabel("Raw Feasible Shot Rate (%)")
+    ax1.set_title(
+        f"(a) Live 10Q ibm_fez Enrichment ({meta['transpiled_2q_gates']} 2Q, Depth {meta['transpiled_depth']})",
+        fontsize=9.8,
+        fontweight="bold",
+        color=NAVY,
+    )
+    ax1.grid(True, axis="y", alpha=0.28)
+    for b, v in zip(bars_a, rates_a, strict=True):
+        ax1.text(
+            b.get_x() + b.get_width() / 2,
+            v + 0.35,
+            f"{v:.2f}%",
+            ha="center",
+            va="bottom",
+            fontsize=8.5,
+            fontweight="bold",
+            color=NAVY,
+        )
+    ax1.annotate(
+        f"{enrichment:.2f}× enrichment\n({distinct_sampled}/{total_feas} feasible states hit;\nopt {opt_bstr}: {opt_hits} sh, #2 {sec_bstr}: {sec_hits} sh)",
+        xy=(1, hw_rate),
+        xytext=(0.12, hw_rate * 1.12),
+        fontsize=7.4,
+        fontweight="bold",
+        color=TEAL,
+        bbox={"boxstyle": "round,pad=0.26", "facecolor": "#F0FDFA", "edgecolor": TEAL},
+        arrowprops={"arrowstyle": "->", "color": TEAL, "lw": 1.25},
+    )
+
+    # --- Panel B: Validator-Filtered Post-Selection vs Blind argmin(E_ising) ---
+    cats_b = [
+        f"Blind argmin(E_ising)\n+ MILP Repair\n(raw {blind_raw_bstr}, E={blind_ising_e:.2f})",
+        f"Raw #2 Feasible\n({sec_bstr},\n{sec_hits} shots)",
+        f"Validator-Filtered\nExact Optimum\n({opt_bstr}, {opt_hits} shots)",
+    ]
+    costs_b = [blind_cost, second_cost, opt_cost]
+    colors_b = [CRIMSON, AMBER, TEAL]
+    bars_b = ax2.bar(cats_b, costs_b, width=0.48, color=colors_b)
+    ax2.set_ylim(0, blind_cost * 1.28)
+    ax2.set_ylabel("Operational Cost F(x) (Lower = Better)")
+    ax2.set_title(
+        "(b) Validator Post-Selection vs. Blind Ising argmin",
+        fontsize=9.8,
+        fontweight="bold",
+        color=NAVY,
+    )
+    ax2.tick_params(axis="x", labelsize=7.5)
+    ax2.grid(True, axis="y", alpha=0.28)
+    for b, v in zip(bars_b, costs_b, strict=True):
+        ax2.text(
+            b.get_x() + b.get_width() / 2,
+            v + 0.25,
+            f"F = {v:.3f}",
+            ha="center",
+            va="bottom",
+            fontsize=8.0,
+            fontweight="bold",
+            color=NAVY,
+        )
+    ax2.annotate(
+        f"-{cost_reduction_pct:.1f}% operational cost\n({blind_cost:.3f} → {opt_cost:.3f}, Hamming 0)",
+        xy=(2, opt_cost),
+        xytext=(0.75, blind_cost * 1.07),
+        fontsize=7.6,
+        fontweight="bold",
+        color=NAVY,
+        bbox={"boxstyle": "round,pad=0.26", "facecolor": "#F8FAFC", "edgecolor": TEAL},
+        arrowprops={"arrowstyle": "->", "color": TEAL, "lw": 1.3},
+    )
 
     fig.tight_layout()
-    _save_dual(fig, "fig8_hardware_noise_zne_trex_cvar_resilience")
+    _save_dual(
+        fig, "fig8_ibm_fez_10q_enrichment_and_postselection", output_dir=output_dir
+    )
     return fig
 
 
@@ -462,7 +809,6 @@ def generate_fig9_tyrone_gpu_and_qem(
     """
     summary_data, high_n_data = _load_tyrone_empirical_data(tyrone_results_dir)
 
-    # Panel A data: merge N in {8, 12, 16} from summary.json with steady-state N in {18, 20, 22}
     bf_lookup: dict[tuple[int, str, str], float] = {}
     for row in summary_data["summary"]["gpu_scaling"]:
         if row.get("engine") == "bf_dcqo_engine":
@@ -486,7 +832,6 @@ def generate_fig9_tyrone_gpu_and_qem(
     gpu_n22_s = bf_lookup[(22, "cupy", "complex64")] / 1000.0
     speedup_n22 = cpu_n22_s / gpu_n22_s
 
-    # Panel B data: noise_qem rows at alpha = 0.25 across p_2q
     qem_rows = sorted(
         [
             r
@@ -507,7 +852,6 @@ def generate_fig9_tyrone_gpu_and_qem(
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 4.3))
 
-    # --- Panel A: Log-scale BF-DCQO GPU vs CPU Scaling ---
     ax1.plot(ns, cpu_c128_ms, "o-", color=NAVY, lw=2.4, label="Xeon CPU numpy (c128)")
     ax1.plot(ns, gpu_c128_ms, "s--", color=AMBER, lw=2.1, label="Tesla T4 cupy (c128)")
     ax1.plot(ns, gpu_c64_ms, "^-", color=TEAL, lw=2.5, label="Tesla T4 cupy (c64)")
@@ -519,7 +863,6 @@ def generate_fig9_tyrone_gpu_and_qem(
     ax1.grid(True, which="both", alpha=0.28)
     ax1.legend(fontsize=8.0, loc="upper left")
 
-    # Annotate N=16 crossover and N=22 peak speedup
     ax1.annotate(
         f"N=16 crossover\n({speedup_n16:.2f}× T4 c64)",
         xy=(16, bf_lookup[(16, "cupy", "complex64")]),
@@ -540,7 +883,6 @@ def generate_fig9_tyrone_gpu_and_qem(
         arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 1.3},
     )
 
-    # --- Panel B: Hardware-Calibrated Noise, ZNE & CVaR ---
     ax2.axhline(
         ideal_h,
         color=NAVY,
@@ -593,7 +935,6 @@ def generate_fig9_tyrone_gpu_and_qem(
     return fig
 
 
-
 def _load_batch2_and_qpu_empirical_data() -> (
     tuple[
         dict[str, Any],
@@ -642,7 +983,6 @@ def generate_fig10_batch2_dense_mps_and_live_ibm_qpu(
     On-Device BF-DCQO Scaling through N=27 (63.23s, 134.22M amplitudes), and Cross-Vendor
     Superconducting QPU Comparison: IBM Heron r2 (`ibm_marrakesh`, 512 shots, depth 241,
     108 2Q, 4.7% optimal) vs IQM Resonance (`garnet`, 256 shots, depth 145, 91 2Q, #1 mode 9.4%).
-    Uses clean academic Navy/Teal/Amber/Crimson palette (zero purple/violet).
     """
     (
         b2_summary,
@@ -654,8 +994,8 @@ def generate_fig10_batch2_dense_mps_and_live_ibm_qpu(
         b1_high_n,
     ) = _load_batch2_and_qpu_empirical_data()
 
-    fig_teal = "#0F766E"
-    fig_crimson = "#BE123C"
+    fig_teal = TEAL
+    fig_crimson = CRIMSON
 
     stretch_by_name = {
         str(row["benchmark"]): row for row in b3_stretch["results"]
@@ -663,7 +1003,6 @@ def generate_fig10_batch2_dense_mps_and_live_ibm_qpu(
     chi192_row = stretch_by_name["dense_mps_chi192"]
     n27_row = stretch_by_name["bf_dcqo_n27"]
 
-    # Panel A data: Dense-Entangled MPS N=16 (chi = 16, 32, 64, 128 + GPU chi = 192)
     mps_rows = [
         r
         for r in b2_summary["summary"]["gpu_scaling"]
@@ -684,7 +1023,6 @@ def generate_fig10_batch2_dense_mps_and_live_ibm_qpu(
     mps_speedup_64 = mps_lookup[(64, "numpy")] / mps_lookup[(64, "cupy")]
     mps_speedup_128 = mps_lookup[(128, "numpy")] / mps_lookup[(128, "cupy")]
 
-    # Panel B data: BF-DCQO N=8..27 (CPU N=8..22; Batch 1 T4; Batch 2+3 On-Device T4 N=22..27)
     b1_lookup: dict[tuple[int, str, str], float] = {
         (int(r["num_qubits"]), str(r["backend"]), str(r["dtype"])): float(r["elapsed_ms"])
         for r in b1_high_n["results"]
@@ -711,7 +1049,6 @@ def generate_fig10_batch2_dense_mps_and_live_ibm_qpu(
 
     n22_speedup_b2 = (b1_lookup[(22, "numpy", "complex128")] / 1000.0) / b2_gpu_map[22]
 
-    # Panel C data: Cross-Vendor QPU Comparison — IBM Heron r2 vs IQM Resonance Garnet
     ibm_counts: dict[str, int] = {
         str(k): int(v) for k, v in ibm_qpu["bitstring_counts"].items()
     }
@@ -729,7 +1066,6 @@ def generate_fig10_batch2_dense_mps_and_live_ibm_qpu(
     iqm_2q = int(iqm_qpu["metadata"]["transpiled_2q_gates"])
     raw_cost_f = float(iqm_qpu["raw_validation"]["operational_cost_f"])
 
-    # Select top bitstrings across both QPUs (prioritizing exact optimal + top modes)
     candidate_bstrs = [best_bstr]
     for bstr, _ in sorted(iqm_counts.items(), key=lambda kv: (-kv[1], kv[0]))[:4]:
         if bstr not in candidate_bstrs:
@@ -738,7 +1074,6 @@ def generate_fig10_batch2_dense_mps_and_live_ibm_qpu(
         if bstr not in candidate_bstrs:
             candidate_bstrs.append(bstr)
     candidate_bstrs = candidate_bstrs[:7]
-    # Order so optimal bitstring is pinned at the top of the horizontal bar chart
     other_bstrs = sorted(
         [b for b in candidate_bstrs if b != best_bstr],
         key=lambda b: max(
@@ -752,7 +1087,6 @@ def generate_fig10_batch2_dense_mps_and_live_ibm_qpu(
 
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(16.0, 5.0))
 
-    # --- Panel A: Dense-MPS GPU Crossover (chi=16..192) ---
     ax1.semilogy(
         cpu_chis,
         mps_cpu_s,
@@ -813,7 +1147,6 @@ def generate_fig10_batch2_dense_mps_and_live_ibm_qpu(
         arrowprops={"arrowstyle": "->", "color": fig_teal, "lw": 1.25},
     )
 
-    # --- Panel B: BF-DCQO N=8..27 Scaling ---
     ax2.semilogy(
         cpu_ns,
         cpu_times_s,
@@ -872,7 +1205,6 @@ def generate_fig10_batch2_dense_mps_and_live_ibm_qpu(
         arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 1.25},
     )
 
-    # --- Panel C: Cross-Vendor QPU Comparison (IBM Heron r2 vs IQM Resonance Garnet) ---
     y_pos = np.arange(len(ordered_bstrs))
     bar_h = 0.36
     bars_iqm = ax3.barh(
@@ -893,7 +1225,6 @@ def generate_fig10_batch2_dense_mps_and_live_ibm_qpu(
         label=f"IBM ibm_marrakesh (512 sh, d={ibm_depth}, {ibm_2q} 2Q)",
     )
 
-    # Annotate optimal bitstring row clearly
     opt_idx = len(ordered_bstrs) - 1
     ax3.text(
         iqm_pcts[opt_idx] + 0.22,
@@ -1013,12 +1344,18 @@ def _render_paper_text_page(
         pdf.savefig(embedded_fig, bbox_inches="tight")
 
 
-def build_complete_research_paper_pdf(figures: list[plt.Figure]) -> Path:
+def build_complete_research_paper_pdf(
+    figures: list[plt.Figure], output_pdf: Path | None = None
+) -> Path:
     """
     Compile `paper/PravahaQ_Frontier_Research_Paper.pdf` containing the full
-    research text, mathematical proofs, live Tyrone GPU/QEM + IBM QPU results, and all 10 figures.
+    research text, mathematical proofs, live Tyrone GPU/QEM + IBM/IQM QPU results, and all 10 figures.
     """
     summary_data, high_n_data = _load_tyrone_empirical_data()
+    fez_data = json.loads(IBM_FEZ_10Q_ARTIFACT.read_text(encoding="utf-8"))
+    b5_data = json.loads(BATCH5_PORTFOLIO_MPS_ARTIFACT.read_text(encoding="utf-8"))
+    var_data = json.loads(MULTISEED_T4_VARIANCE_ARTIFACT.read_text(encoding="utf-8"))
+
     rows_n22 = [r for r in high_n_data["results"] if int(r["num_qubits"]) == 22]
     cpu_n22_s = (
         next(r["elapsed_ms"] for r in rows_n22 if r["backend"] == "numpy") / 1000.0
@@ -1040,11 +1377,33 @@ def build_complete_research_paper_pdf(figures: list[plt.Figure]) -> Path:
     )
     total_runs = int(summary_data["execution_stats"]["total_checkpointed_runs"])
 
-    output_pdf = PAPER_DIR / "PravahaQ_Frontier_Research_Paper.pdf"
+    fez_an = fez_data["exact_10q_analysis"]
+    fez_rep = fez_data["repaired_validation"]
+    fez_cost_drop = (
+        100.0
+        * (
+            float(fez_rep["repaired_operational_cost_f"])
+            - float(fez_an["exact_global_optimum_cost_f"])
+        )
+        / float(fez_rep["repaired_operational_cost_f"])
+    )
+    port_24 = next(
+        r for r in b5_data["portfolio_hubo_3body_scaling"] if int(r["num_assets"]) == 24
+    )
+    mps_n20 = b5_data["dense_mps_n20_stretch"][0]
+    var_n22 = next(r for r in var_data["summary"] if int(r["num_qubits"]) == 22)
+    var_n22_s = float(var_n22["mean_elapsed_ms"]) / 1000.0
+    var_n22_std_s = float(var_n22["std_elapsed_ms"]) / 1000.0
+    var_n22_speedup = cpu_n22_s / var_n22_s
+
+    target_pdf = (
+        output_pdf
+        if output_pdf is not None
+        else PAPER_DIR / "PravahaQ_Frontier_Research_Paper.pdf"
+    )
     header_str = "PravahaQ (v0.1.0): Hybrid Counterdiabatic & Sub-Linear Quantum Optimization for Edge-AI & Microgrids"
 
-    with PdfPages(output_pdf) as pdf:
-        # Page 1: Title, Abstract, Section I + Figure 1 & 2
+    with PdfPages(target_pdf) as pdf:
         _render_paper_text_page(
             pdf,
             page_num=1,
@@ -1058,15 +1417,15 @@ def build_complete_research_paper_pdf(figures: list[plt.Figure]) -> Path:
                 (
                     "Abstract",
                     "Real-time control of distributed Edge-AI micro-clusters coupled to renewable 3-phase microgrids requires\n"
-                    "solving a strongly frustrated Mixed-Integer Polynomial Program within sub-second SLA windows (< 450 ms).\n"
-                    "Conventional QUBO + Variational QAOA pipelines fail due to (1) slack-qubit explosion on inequality caps,\n"
+                    "solving a strongly frustrated Mixed-Integer Polynomial Program under strict thermal and SLA constraints.\n"
+                    "Conventional QUBO + Variational QAOA pipelines suffer from (1) slack-qubit explosion on inequality caps,\n"
                     "(2) inability to capture 3-body cubic compute-thermal-phase saturation without quadratization ancillas, and\n"
                     "(3) hundreds of slow classical-quantum outer-loop iterations. We introduce PravahaQ, uniting four frontier\n"
                     "pillars: (i) the Vaisheshika 3-Local Cubic HUBO compiler with Montanez-Barrera slack-free unbalanced\n"
                     "penalties; (ii) Bias-Field Digitized Counterdiabatic Quantum Optimization (BF-DCQO) with analytical nested\n"
-                    "commutator Adiabatic Gauge Potentials converging in 4 shots; (iii) Multistage Pauli Correlation Encoding\n"
-                    "(PCE) compressing O(n^k) variables onto n << N qubits; and (iv) Backtracking Iterative Quantum Branch-and-\n"
-                    "Bound (IQO-BnB) with deterministic feasibility repair guaranteeing 100% SLA compliance.",
+                    "commutator Adiabatic Gauge Potentials converging in 3-5 impulses; (iii) Multistage Pauli Correlation\n"
+                    "Encoding (PCE) compressing O(n^k) variables onto n << N qubits; and (iv) Backtracking IQO-BnB with\n"
+                    "deterministic feasibility repair guaranteeing 100% SLA compliance across feasible instances.",
                 ),
                 (
                     "I. The Vaisheshika 3-Local HUBO & Exact Spin-Glass Isomorphism (Theorem 1)",
@@ -1082,7 +1441,6 @@ def build_complete_research_paper_pdf(figures: list[plt.Figure]) -> Path:
         )
         pdf.savefig(figures[1], bbox_inches="tight")
 
-        # Text Page 2 + Figures 3..9
         _render_paper_text_page(
             pdf,
             page_num=2,
@@ -1099,21 +1457,16 @@ def build_complete_research_paper_pdf(figures: list[plt.Figure]) -> Path:
                     "    h_i^(k+1) = h_i^(0) + eta_k * tanh(gamma_bias * m_i^(k)).",
                 ),
                 (
-                    "III. Sub-Linear Pauli Correlation Encoding (PCE) & Backtracking IQO-BnB",
-                    "For industrial clusters where N >> n_qubits, Multistage PCE assigns each binary variable z_m to a distinct\n"
-                    "k-body Pauli string Pi_m in {I,X,Y,Z}^{otimes n} (k <= 3), providing capacity N_max = 3n + 3C(n,2) + 3C(n,3)\n"
-                    "(e.g., 189 variables on 7 qubits) via smooth relaxation z_tilde_m = tanh(alpha_s <Pi_m>). For frustrated\n"
-                    "spin glasses, IQO-BnB replaces greedy RQAOA with a backtracking tree over 2-point correlators <Z_i Z_j>,\n"
-                    "folding 3-body cubic terms via K_{ijk} Z_i (sigma Z_i) Z_k = sigma K_{ijk} Z_k.",
-                ),
-                (
-                    "IV. Empirical Tesla T4 GPU Scaling & Hardware-Calibrated QEM on Tyrone",
-                    f"Across {total_runs} checkpointed Tyrone suite runs plus steady-state high-N scaling (Tesla T4 + 96-core Xeon):\n"
-                    f"  • BF-DCQO crosses over to GPU advantage at N=16 (2.09x) and peaks at {speedup_n22:.2f}x at N=22 "
-                    f"({gpu_n22_s:.2f}s T4 c64 vs {cpu_n22_s:.2f}s CPU, 4.19M amplitudes, identical best energy -18.8434).\n"
-                    f"  • Hardware-calibrated Richardson ZNE cuts noise bias by {float(qem_001['zne_error_reduction_pct']):.1f}% "
-                    "at p_2q=0.001 (19.540 -> 17.701 vs ideal 17.023), while saturating at p_2q=0.035.\n"
-                    "  • All 20 multi-seed ablation configurations (5 seeds, up to 84V/7Q) achieve 100.0% repaired feasibility.",
+                    "III. Empirical Live QPU & Tesla T4 GPU Evidence",
+                    f"Across {total_runs} checkpointed Tyrone runs, Batch 2-5 GPU sweeps, and live IBM + IQM QPU executions:\n"
+                    f"  • Live 10Q IBM Heron r2 (ibm_fez, job {fez_data['job_id']}): {fez_an['hardware_raw_feasible_shots']}/1024 "
+                    f"({fez_an['hardware_raw_feasible_rate_pct']}%) raw feasible shots ({fez_an['feasibility_enrichment_vs_random']}x enrichment), "
+                    f"hitting exact optimum {fez_an['exact_global_optimum_bitstring']} (F={fez_an['exact_global_optimum_cost_f']:.3f}); "
+                    f"validator post-selection cuts cost -{fez_cost_drop:.1f}% vs. blind argmin(E_ising)+MILP repair.\n"
+                    f"  • 3-Seed T4 BF-DCQO variance: N=22 {var_n22_s:.2f} +/- {var_n22_std_s:.2f}s ({var_n22_speedup:.2f}x vs Xeon {cpu_n22_s:.2f}s; "
+                    f"Batch 1 host-diag baseline {speedup_n22:.2f}x at {gpu_n22_s:.2f}s).\n"
+                    f"  • 3-Body Portfolio HUBO GPU: 24 assets in {float(port_24['gpu_c64_ms'])/1000.0:.2f}s; Dense-MPS N=20 chi=128 in {float(mps_n20['elapsed_ms'])/1000.0:.2f}s.\n"
+                    f"  • Hardware-calibrated Richardson ZNE cuts bias by {float(qem_001['zne_error_reduction_pct']):.1f}% at p_2q=0.001, saturating at p_2q=0.035.",
                 ),
             ],
             embedded_fig=figures[2],
@@ -1124,7 +1477,6 @@ def build_complete_research_paper_pdf(figures: list[plt.Figure]) -> Path:
     for f in figures:
         plt.close(f)
 
-    # Optional: If pdflatex is installed and --use-pdflatex is passed, compile main.tex too
     if "--use-pdflatex" in sys.argv and shutil.which("pdflatex"):
         subprocess.run(
             ["pdflatex", "-interaction=nonstopmode", "main.tex"],
@@ -1132,7 +1484,7 @@ def build_complete_research_paper_pdf(figures: list[plt.Figure]) -> Path:
             check=False,
         )
 
-    return output_pdf
+    return target_pdf
 
 
 def main() -> None:
@@ -1147,10 +1499,10 @@ def main() -> None:
         generate_fig2_hubo_and_penalties(ising),
         generate_fig3_bf_dcqo_and_agp(ising),
         generate_fig4_pce_compression(),
-        generate_fig5_iqo_branch_and_bound(),
+        generate_fig5_multiseed_ablation(),
         generate_fig6_landscape_and_trajectory(ising),
-        generate_fig7_multi_sdk_benchmarks(),
-        generate_fig8_noise_resilience(),
+        generate_fig7_portfolio_mps_and_multiseed_gpu(),
+        generate_fig8_ibm_fez_10q_validator_postselection(),
         generate_fig9_tyrone_gpu_and_qem(),
         generate_fig10_batch2_dense_mps_and_live_ibm_qpu(),
     ]

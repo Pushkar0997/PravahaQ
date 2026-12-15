@@ -2,7 +2,7 @@
 
 **PravahaQ** is a domain-agnostic 3-Body HUBO, Bias-Field Digitized Counterdiabatic (`BF-DCQO`), Multistage Pauli Correlation Encoding (`PCE`), and GPU Tensor-Network (`MPS`) optimization and cross-vendor QPU benchmarking engine — demonstrated on Coupled Edge-AI & 3-Phase Microgrid Dispatch and directly extensible to Portfolio Optimization, Max-Cut, and combinatorial drug-discovery HUBOs.
 
-[LaTeX Source & Figure Builder](paper/main.tex) | [Mathematical Specification](docs/03_MATHEMATICAL_SPECIFICATION.md) | [Worked 3-Qubit Math Walkthrough](docs/01_VISUAL_MATH_WALKTHROUGH.md) | [12 Interactive Notebooks](#interactive-notebooks)
+[LaTeX Source & Figure Builder](paper/main.tex) | [Mathematical Specification](docs/03_MATHEMATICAL_SPECIFICATION.md) | [Worked 3-Qubit Math Walkthrough](docs/01_VISUAL_MATH_WALKTHROUGH.md) | [12 Executable Quick-Demo Notebooks](#executable-quick-demo-notebooks)
 
 ---
 
@@ -10,26 +10,29 @@
 
 Every metric below is read verbatim from committed artifacts under `experiments/results/`.
 
-### 1. Cross-Vendor Live Superconducting QPU Proof (6-Qubit Coupled HUBO)
+### 1. Cross-Vendor Live Superconducting QPU Proof (6-Qubit & 10-Qubit Coupled HUBO)
 
-| QPU Backend | Architecture | Job ID | Shots | Transpiled 2Q / Depth | Raw Optimal `"010101"` Hit Rate | Operational Cost $F(x)$ | Repair Hamming | Artifact |
+| QPU Backend | Instance / Architecture | Job ID | Shots | Transpiled 2Q / Depth | Raw Optimal / Feasible Share | Operational Cost $F(x)$ | Repair Hamming | Artifact |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **IBM Heron r2 (`ibm_marrakesh`)** | 156Q Heavy-Hex | `dcbrknco36ts73d685m0` | 512 | 108 / 241 | `24 / 512` (`4.7%`) | `7.167322` | `0` | [`qpu_smoke_least_busy_20261208T080557Z.json`](experiments/results/qpu_runs/qpu_smoke_least_busy_20261208T080557Z.json) |
-| **IQM Resonance (`garnet`)** | 20Q Square-Lattice | `01a254c8-8f80-724c-b84c-0c87d9f11e2e` | 256 | 91 / 145 | **`24 / 256` (`9.4%`, #1 mode)** | `7.167322` | `0` | [`iqm_smoke_garnet_20261208T083351Z.json`](experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json) |
+| **IBM Heron r2 (`ibm_marrakesh`)** | 6Q (`2N-3T-1R`), 156Q Heavy-Hex | `dcbrknco36ts73d685m0` | 512 | 108 / 241 | `24 / 512` (`4.7%`, `"010101"`) | `7.167322` | `0` | [`qpu_smoke_least_busy_20261208T080557Z.json`](experiments/results/qpu_runs/qpu_smoke_least_busy_20261208T080557Z.json) |
+| **IQM Resonance (`garnet`)** | 6Q (`2N-3T-1R`), 20Q Square-Lattice | `01a254c8-8f80-724c-b84c-0c87d9f11e2e` | 256 | 91 / 145 | **`24 / 256` (`9.4%`, #1 mode, `"010101"`)** | `7.167322` | `0` | [`iqm_smoke_garnet_20261208T083351Z.json`](experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json) |
+| **IBM Heron r2 (`ibm_fez`)** | **10Q (`2N-3T-2R`), 156Q Heavy-Hex** | `dcd696co4aoc73fh4c60` | 1,024 | 188 / 328 | **`108 / 1,024` (`10.55%`) feas (`4.15×` enrichment); opt `"0101011001"` (`4` sh), #2 `"0101101010"` (`9` sh)** | **`6.367322`** | `0` | [`qpu_smoke_least_busy_20261210T083928Z.json`](experiments/results/qpu_runs/qpu_smoke_least_busy_20261210T083928Z.json) |
 
-Both processors executed the Paulihedral-compiled 6-qubit BF-DCQO circuit with single-register measurement and big-endian bitstring decoding (`ExecutionMode.HARDWARE`, `is_fallback=false`), directly sampling the exact feasible optimal bitstring `"010101"` with zero repair required.
+All three runs executed Paulihedral-compiled BF-DCQO circuits on live hardware (`ExecutionMode.HARDWARE`, `is_fallback=false`) with single-register measurement and big-endian bitstring decoding. On the 10-qubit `ibm_fez` run (`median_2q_error = 0.00268`), only `26 / 1,024` (`2.54%`) states are feasible, yet hardware sampled `108 / 1,024` (`10.55%`) raw feasible shots (`4.15×` enrichment across `25 / 26` distinct feasible states). Because an infeasible state (`"0101011010"`, $E_{\text{Ising}} = 3.091$) sat lower in unbalanced Ising penalty energy than the true feasible optimum ($E_{\text{Ising}} = 6.041$), deterministic validator-filtered post-selection cut operational cost by **`-37.0%`** vs. blind $\arg\min(E_{\text{Ising}})$ + MILP repair (`10.107 -> 6.367`).
 
 ### 2. NVIDIA Tesla T4 GPU vs. 96-Core Xeon Gold 5220R (`Tyrone`)
 
 | Benchmark Track | Problem Scale | Xeon CPU (`numpy/c128`) | Tesla T4 (`cupy/c64`) | Observed Speedup / Metric | Source Artifact |
 | :--- | :--- | :---: | :---: | :--- | :--- |
 | **BF-DCQO Crossover** | $N = 16$ ($65.5\text{K}$ amps) | `266.85 ms` | `127.80 ms` | **`2.09×`** GPU crossover | [`summary.json`](experiments/results/tyrone_runs/summary.json) |
-| **BF-DCQO On-Device `xp`** | $N = 22$ ($4.19\text{M}$ amps) | `34.57 s` | `1.62 s` | **`21.33×`** (`272.0 MiB` pool) | [`bfdcqo_n24_gpu.json`](experiments/results/tyrone_runs_batch2/bfdcqo_n24_gpu.json) |
+| **BF-DCQO On-Device `xp`** | $N = 22$ ($4.19\text{M}$ amps) | `34.57 s` | `1.62 s` | **`21.33×`** single-seed (`272.0 MiB` pool) | [`bfdcqo_n24_gpu.json`](experiments/results/tyrone_runs_batch2/bfdcqo_n24_gpu.json) |
+| **BF-DCQO 3-Seed Stability** | **$N = 22$ / $N = 24$ (seeds `42, 108, 256`)** | `34.57 s` / — | **`1.46 ± 0.01 s`** / **`6.50 ± 0.07 s`** | **`23.67×`** mean at $N=22$ (`0.68%` CV); `1.08%` CV at $N=24$ | [`multiseed_t4_variance.json`](experiments/results/tyrone_runs_batch2/multiseed_t4_variance.json) |
 | **BF-DCQO Stretch** | $N = 24$ / $N = 26$ | — | `6.46 s` / `29.76 s` | `16.78M` / `67.11M` amps | [`bfdcqo_n26_gpu.json`](experiments/results/tyrone_runs_batch2/bfdcqo_n26_gpu.json) |
 | **BF-DCQO Max T4 Scale** | **$N = 27$ ($134.22\text{M}$ amps)** | — | **`63.23 s`** | `8.50 GiB` pool, $E^* = -23.4311$ | [`batch3_gpu_stretch.json`](experiments/results/tyrone_runs_batch2/batch3_gpu_stretch.json) |
+| **3-Body Portfolio HUBO GPU** | **16A / 20A / 24A (`5/6/8` triads)** | `2.73 s` / `38.36 s` / — | `0.78 s` / `2.74 s` / **`38.80 s`** | **`3.51×`** (16A), **`13.99×`** (20A), **24A `16.78M` amps (`1.06 GiB` pool)**; all valid budgets | [`batch5_portfolio_and_mps_stretch_gpu.json`](experiments/results/tyrone_runs_batch2/batch5_portfolio_and_mps_stretch_gpu.json) |
 | **Dense-MPS Suite (16 runs)** | $N \in [10,16], \chi \in [16,128]$ | — | — | **`8.85×`** aggregate speedup | [`summary.json`](experiments/results/tyrone_runs_batch2/summary.json) |
-| **Dense-MPS Peak** | $N = 16, \chi = 128$ | `333.79 s` | `15.15 s` | **`22.03×`** (`E* = -22.0112` exact match) | [`summary.json`](experiments/results/tyrone_runs_batch2/summary.json) |
-| **Dense-MPS Stretch** | **$N = 16, \chi = 192$** | — | **`31.91 s`** | `trunc_err = 0.4103`, `10.09 GiB` pool | [`batch3_gpu_stretch.json`](experiments/results/tyrone_runs_batch2/batch3_gpu_stretch.json) |
+| **Dense-MPS Peak** | $N = 16, \chi = 128$ | `333.79 s` | `15.15 s` | **`22.03×`** ($E^* = -22.0112$ exact match) | [`summary.json`](experiments/results/tyrone_runs_batch2/summary.json) |
+| **Dense-MPS Stretch** | **$N = 16, \chi = 192$** / **$N = 20, \chi = 128$** | — | **`31.91 s`** / **`68.60 s`** | `10.09 GiB` (`trunc = 0.4103`) / `5.08 GiB` pool | [`batch3_gpu_stretch.json`](experiments/results/tyrone_runs_batch2/batch3_gpu_stretch.json) · [`batch5_portfolio_and_mps_stretch_gpu.json`](experiments/results/tyrone_runs_batch2/batch5_portfolio_and_mps_stretch_gpu.json) |
 | **5-Seed Multi-Scale Ablation** | `48V/6Q` (100 total runs) | — | — | **Adjoint `L-BFGS-B` PCE #1 (`67.720`)** vs. greedy (`68.030`), SA (`69.969`), random (`77.312`); `100%` repaired feasibility | [`summary.json`](experiments/results/tyrone_runs_batch2/summary.json) |
 | **Hardware-Calibrated ZNE** | $p_{2Q} \in [0.001, 0.005]$ (24 runs) | — | — | **`73.1%`** bias cut at $p_{2Q}=0.001$ (`19.540 -> 17.701` vs. ideal `17.023`); `52.2%` at $p_{2Q}=0.005$ | [`summary.json`](experiments/results/tyrone_runs/summary.json) |
 
@@ -61,15 +64,25 @@ res = client.optimize_portfolio(
 print(res.portfolio_metrics)
 ```
 
-### 3. Tested 3-Command CLI Quickstart (`pravaha-q`)
+### 3. Tested CLI Quickstart (`pravaha-q`)
+Start with the zero-configuration onboarding commands (`demo`, `benchmarks`, `doctor`), then run custom optimizations or circuit exports:
 ```bash
-# 1. Coupled Edge-AI + Microgrid BF-DCQO with Richardson ZNE + CVaR mitigation
+# 1. Fast (<3s) 2-part guided tour (6Q Edge-AI + 6-asset Markowitz Portfolio HUBO)
+pravaha-q demo
+
+# 2. Inspect live committed QPU (IBM + IQM) and Tesla T4 GPU benchmark tables (--json supported)
+pravaha-q benchmarks
+
+# 3. Check local Python runtime, installed SDKs, GPU/CUDA, and QPU env-var presence (zero secret leakage)
+pravaha-q doctor
+
+# 4. Coupled Edge-AI + Microgrid BF-DCQO with Richardson ZNE + CVaR mitigation
 pravaha-q optimize --domain edge_ai --nodes 2 --tasks 3 --algorithm bf_dcqo --sdk qiskit --mitigation zne_cvar
 
-# 2. Markowitz Portfolio Optimization with slack-free unbalanced budget cap + 3-body cubic triads
+# 5. Markowitz Portfolio Optimization with slack-free unbalanced budget cap + 3-body cubic triads
 pravaha-q optimize --domain portfolio --assets 6 --budget 3 --algorithm bf_dcqo --sdk native
 
-# 3. Export Paulihedral-optimized OpenQASM 3.0 circuit for Heavy-Hex topology
+# 6. Export Paulihedral-optimized OpenQASM 3.0 circuit for Heavy-Hex topology
 pravaha-q compile --nodes 2 --tasks 3 --target openqasm3 --topology heavy_hex
 ```
 
@@ -92,8 +105,8 @@ pravaha-q compile --nodes 2 --tasks 3 --target cudaq --topology grid
 To keep this repository scientifically grounded for quantum computing researchers, we explicitly document where classical baselines or hardware noise currently limit performance:
 
 1. **Small-Instance GPU Overhead:** On small statevectors ($N \le 12$ for `BF-DCQO`) and low-entanglement bond dimensions ($\chi \le 32$ for `MPSSimulator`), CUDA/cuSOLVER kernel launch latency makes the Tesla T4 slower than CPU execution. `MPSSimulator(..., backend="auto")` therefore dispatches to CPU below `AUTO_GPU_BOND_DIM_THRESHOLD = 64` and to GPU at $\chi \ge 64$.
-2. **High-Noise ZNE Saturation:** Richardson Zero-Noise Extrapolation (`c = 1, 3, 5`) cuts expectation bias by `73.1%` at $p_{2Q} = 0.001$ and `52.2%` at $p_{2Q} = 0.005$, but saturates and slightly overshoots at $p_{2Q} = 0.035$ (`28.373 -> 28.894`) as folded circuits approach the maximally mixed state.
-3. **Scale & Classical Competition:** On the `84V/7Q` compressed benchmark, classical `simulated_annealing` (`101.692`) still outperforms `MultistagePCE` (`103.952`). Current live QPU executions (`ibm_marrakesh` and `iqm_garnet`) are 6-qubit end-to-end hardware validation circuits, not demonstrations of quantum advantage over classical MILP solvers.
+2. **High-Noise ZNE Saturation:** Richardson Zero-Noise Extrapolation (`c = 1, 3, 5`) cuts expectation bias by `73.1%` at $p_{2Q} = 0.001$ and `52.2%` at $p_{2Q} = 0.005$, but saturates and slightly overshoots at $p_{2Q} = 0.035$ (`28.373 -> 28.894`, `-4.59%`) as folded circuits approach the maximally mixed state.
+3. **Scale & Classical Competition:** On the `84V/7Q` compressed benchmark, classical `simulated_annealing` (`101.692`) still outperforms `MultistagePCE` (`103.952`). Current live QPU executions (`ibm_marrakesh` 6Q, `iqm_garnet` 6Q, and `ibm_fez` 10Q) are end-to-end hardware validation circuits, not demonstrations of quantum advantage over classical MILP solvers.
 4. **Diagonal Ising/HUBO Scope:** PravahaQ's `HUBOPolynomial` → `IsingSpinGlass` pipeline targets diagonal combinatorial optimization — including Edge-AI/Microgrid dispatch, Markowitz Portfolio Optimization, Max-Cut, and combinatorial drug-discovery HUBOs (lattice protein folding, molecular docking, mRNA codon design). It does **not** solve non-diagonal electronic-structure quantum chemistry Hamiltonians (VQE/SQD) without extending the cost operator to general non-commuting Pauli sums.
 5. **Cross-Vendor SDK Isolation:** `iqm-client[qiskit]` pins `qiskit==2.1.2` and should be installed in a separate virtual environment from `qiskit-ibm-runtime==0.52.1`.
 
@@ -134,18 +147,18 @@ PravahaQ/
 │   ├── mitigation/      # Hardware-calibrated noise channels, TREX, Richardson ZNE, CVaR
 │   ├── solvers/         # Qiskit v2, PennyLane, Cirq, IBM Runtime, IQM Resonance
 │   ├── sdk/client.py    # Domain-agnostic PravahaClient Python SDK
-│   └── cli.py           # pravaha-q CLI (optimize + compile)
+│   └── cli.py           # pravaha-q CLI (demo, benchmarks, doctor, optimize, compile)
 ├── api/                 # FastAPI REST & telemetry control plane
 ├── frontend/            # React/TypeScript telemetry & Verified Hardware Proof UI
 ├── paper/               # LaTeX manuscript (main.tex) + 10-figure deterministic builder
 ├── experiments/         # Tyrone GPU suite, IBM & IQM QPU smoke CLIs, committed JSON results
-├── notebooks/           # 12 self-contained Jupyter notebooks
+├── notebooks/           # 12 executable quick-demo Jupyter notebooks
 └── tests/               # Unit, integration, cross-SDK, and property tests
 ```
 
 ---
 
-## Interactive Notebooks
+## Executable Quick-Demo Notebooks
 
 ### Core Mathematical & Algorithmic Deep-Dives
 1. [`01_Intuition_to_HUBO_and_Ising_Physics.ipynb`](notebooks/01_Intuition_to_HUBO_and_Ising_Physics.ipynb) — Derivation from scheduling to 3-local Ising Spin Glasses and unbalanced penalties.

@@ -1,18 +1,25 @@
 """
-Unit tests for Batch 2 Task 2 (CI Workflows & Live Tyrone Paper Evidence):
+Unit tests for Paper, CI Artifacts, Data Truth, and API Security:
   1. All 3 `.github/workflows/*.yml` files are non-empty, valid YAML, and define
      valid triggers (`on`), `jobs`, and `steps`.
-  2. `generate_fig9_tyrone_gpu_and_qem(output_dir=tmp_path)` reads live JSON data
-     from `experiments/results/tyrone_runs/` and writes non-empty `.pdf` & `.png`
-     artifacts into `tmp_path` without dirtying tracked `paper/figures/`.
-  3. Key empirical metrics cited in `paper/main.tex` (`10.41`, `73.1`, `3.32`,
-     `34.57`, `2.09`, `17.023`) match the live committed Tyrone JSON artifacts.
+  2. Live-JSON figure generators (`Fig 5`, `Fig 7`, `Fig 8`, `Fig 9`) read committed
+     JSON artifacts and write non-empty `.pdf` & `.png` files into `tmp_path`
+     without dirtying tracked `paper/figures/`.
+  3. Key empirical metrics cited in `paper/main.tex` match committed Tyrone and
+     2026-12-10 live QPU / GPU artifacts, with zero stale unsourced claims.
+  4. `experiments/results/paper_tables.tex` has zero unescaped `_` in text cells
+     and zero stale `-23.148` rows.
+  5. `paper/build_paper_and_figures.py` contains none of the purged hardcoded
+     synthetic arrays.
+  6. `api/main.py` does not combine wildcard `allow_origins=["*"]` with
+     `allow_credentials=True`.
 """
 
 from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -23,11 +30,15 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
 TYRONE_DIR = REPO_ROOT / "experiments" / "results" / "tyrone_runs"
 PAPER_TEX = REPO_ROOT / "paper" / "main.tex"
+PAPER_TABLES_TEX = REPO_ROOT / "experiments" / "results" / "paper_tables.tex"
+PAPER_BUILDER_PY = REPO_ROOT / "paper" / "build_paper_and_figures.py"
+API_MAIN_PY = REPO_ROOT / "api" / "main.py"
 
 
 def _load_paper_builder_module() -> Any:
-    script_path = REPO_ROOT / "paper" / "build_paper_and_figures.py"
-    spec = importlib.util.spec_from_file_location("build_paper_and_figures_test", script_path)
+    spec = importlib.util.spec_from_file_location(
+        "build_paper_and_figures_test", PAPER_BUILDER_PY
+    )
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -74,6 +85,35 @@ def test_generate_fig9_writes_live_artifacts_to_tmp_dir(tmp_path: Path) -> None:
         assert png_path.exists() and png_path.stat().st_size > 10000
     finally:
         plt.close(fig)
+
+
+def test_generate_live_figs_5_7_8_write_artifacts_to_tmp_dir(tmp_path: Path) -> None:
+    """Verify live-JSON Figures 5, 7, and 8 build cleanly into tmp_path."""
+    builder = _load_paper_builder_module()
+    checks = (
+        (
+            builder.generate_fig5_multiseed_ablation,
+            "fig5_multiseed_operational_cost_ablation",
+        ),
+        (
+            builder.generate_fig7_portfolio_mps_and_multiseed_gpu,
+            "fig7_portfolio_hubo_mps_n20_and_t4_variance",
+        ),
+        (
+            builder.generate_fig8_ibm_fez_10q_validator_postselection,
+            "fig8_ibm_fez_10q_enrichment_and_postselection",
+        ),
+    )
+    for fn, stem in checks:
+        fig = fn(output_dir=tmp_path)
+        try:
+            assert len(fig.axes) >= 2
+            pdf_path = tmp_path / f"{stem}.pdf"
+            png_path = tmp_path / f"{stem}.png"
+            assert pdf_path.exists() and pdf_path.stat().st_size > 5000
+            assert png_path.exists() and png_path.stat().st_size > 10000
+        finally:
+            plt.close(fig)
 
 
 def test_paper_main_tex_metrics_match_committed_tyrone_json() -> None:
@@ -148,3 +188,54 @@ def test_paper_main_tex_metrics_match_committed_tyrone_json() -> None:
         "17.023",
     ):
         assert token in tex, f"Expected verified metric/reference `{token}` in paper/main.tex"
+
+
+def test_paper_tables_tex_escaped_and_truthful() -> None:
+    """Verify paper_tables.tex has zero unescaped underscores in text cells and no -23.148."""
+    raw = PAPER_TABLES_TEX.read_text(encoding="utf-8")
+    assert "-23.148" not in raw, "Stale fabricated -23.148 row still present in paper_tables.tex"
+
+    # Strip \label{...} and inline math ($...$) before checking for unescaped underscores.
+    stripped = re.sub(r"\\label\{[^}]*\}", "", raw)
+    stripped = re.sub(r"\$[^$]*\$", "", stripped)
+    unescaped = re.findall(r"(?<!\\)_", stripped)
+    assert not unescaped, f"Found unescaped underscore(s) in paper_tables.tex: {unescaped}"
+
+
+def test_paper_main_tex_has_2026_12_10_metrics_and_no_stale_claims() -> None:
+    """Verify paper/main.tex cites 2026-12-10 live metrics and drops unsourced synthetic claims."""
+    tex = PAPER_TEX.read_text(encoding="utf-8")
+    for required in ("dcd696co4aoc73fh4c60", "4.15", "37.0", "38.80", "68.60", "23.67"):
+        assert required in tex, f"Missing 2026-12-10 verified metric `{required}` in paper/main.tex"
+
+    for forbidden in (
+        r"20\text{--}35\%",
+        "AR > 0.94",
+        r"AR \ge 0.985",
+        r"8.75\times\text{--}50\times",
+    ):
+        assert forbidden not in tex, (
+            f"Stale unsourced claim `{forbidden}` still present in paper/main.tex"
+        )
+
+
+def test_paper_builder_contains_no_purged_synthetic_arrays() -> None:
+    """Verify build_paper_and_figures.py has purged all hardcoded synthetic figure arrays."""
+    src = PAPER_BUILDER_PY.read_text(encoding="utf-8")
+    for forbidden in ("0.946", "0.924", "-23.148", "0.992, 0.988"):
+        assert forbidden not in src, (
+            f"Purged synthetic constant `{forbidden}` still present in build_paper_and_figures.py"
+        )
+
+
+def test_api_cors_disallows_wildcard_with_credentials() -> None:
+    """Verify api/main.py does not combine wildcard allow_origins=['*'] with allow_credentials=True."""
+    src = API_MAIN_PY.read_text(encoding="utf-8")
+    assert 'allow_origins=["*"]' not in src
+    assert "allow_origins=['*']" not in src
+    assert "allow_credentials=False" in src
+    assert not (
+        "allow_origins" in src
+        and '"*"' in src.split("CORSMiddleware", 1)[-1].split(")", 1)[0]
+        and "allow_credentials=True" in src
+    )

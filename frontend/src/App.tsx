@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
+import { IbmFezPostSelectionWidget } from "./components/IbmFezPostSelectionWidget";
+import {
+  PIPELINE_STAGE_DETAILS,
+  PipelineStageInspector,
+} from "./components/PipelineStageInspector";
 import { computeDeterministicPhysics } from "./data/livePhysicsEngine";
 import { VERIFIED_HARDWARE_BENCHMARKS } from "./data/verifiedHardwareBenchmarks";
 import {
   AlgorithmMode,
+  ApiConnectionState,
   AudienceMode,
   HardwareProofTab,
   HardwareTopology,
@@ -14,58 +20,6 @@ import {
   SimulationState,
   WorkspaceView,
 } from "./types/engine";
-
-interface PipelineStep {
-  id: number;
-  plainTitle: string;
-  techTitle: string;
-  plainDesc: string;
-  techDesc: string;
-  tag: string;
-}
-
-const PIPELINE_STEPS: PipelineStep[] = [
-  {
-    id: 0,
-    plainTitle: "Map Objectives & Limits",
-    techTitle: "HUBO to Ising Spin Glass",
-    plainDesc:
-      "Translates server heat caps, portfolio budgets, or graph cuts into one unified optimization problem.",
-    techDesc:
-      "Compiles mode-dependent linear capacities, budget caps, and 3-body cubic terms into an exact Ising Hamiltonian.",
-    tag: "Formulation",
-  },
-  {
-    id: 1,
-    plainTitle: "Quantum & GPU Search",
-    techTitle: "BF-DCQO / PCE / MPS",
-    plainDesc:
-      "Explores thousands of discrete combinations in parallel using counterdiabatic impulses or tensor networks.",
-    techDesc:
-      "Runs counterdiabatic bias-field impulses, sub-linear Pauli Correlation Encoding, or O(N chi^3) MPS chain sampling.",
-    tag: "Search",
-  },
-  {
-    id: 2,
-    plainTitle: "Trim Work & Filter Noise",
-    techTitle: "Paulihedral IR & Folded ZNE",
-    plainDesc:
-      "Removes redundant quantum operations automatically and estimates noise-free results within hardware limits.",
-    techDesc:
-      "Applies statevector-preserving CX cancellation on QuantumCircuitIR plus unitary-folded ZNE and CVaR tail filtering.",
-    tag: "Compiler & QEM",
-  },
-  {
-    id: 3,
-    plainTitle: "Mathematical Safety Net",
-    techTitle: "Constrained MILP Repair",
-    plainDesc:
-      "Double-checks every schedule before deployment. Fixes minor violations or honestly rejects impossible overloads.",
-    techDesc:
-      "Independent ScheduleValidator + scipy.optimize.milp minimum-Hamming projection; returns PROVEN_INFEASIBLE on overload.",
-    tag: "Verification",
-  },
-];
 
 const ALGORITHM_LABELS: Record<AlgorithmMode, { plain: string; tech: string }> = {
   bf_dcqo: {
@@ -202,7 +156,7 @@ export function App() {
     typeof window !== "undefined" ? parseHashToView(window.location.hash) : "overview"
   );
   const [audience, setAudience] = useState<AudienceMode>("plain");
-  const [dataSource, setDataSource] = useState<"SANDBOX" | "LIVE_API">("SANDBOX");
+  const [apiStatus, setApiStatus] = useState<ApiConnectionState>("disconnected");
   const [activeStep, setActiveStep] = useState<number>(0);
   const [preset, setPreset] = useState<ScenarioPresetId>("balanced");
   const [isOptimizing, setIsOptimizing] = useState<boolean>(false);
@@ -233,8 +187,11 @@ export function App() {
     enableCubic3Body: false,
   });
 
-  const navigateTo = (view: WorkspaceView) => {
+  const navigateTo = (view: WorkspaceView, targetHwTab?: HardwareProofTab) => {
     setActiveView(view);
+    if (targetHwTab) {
+      setHwTab(targetHwTab);
+    }
     if (typeof window !== "undefined") {
       const nextHash = VIEW_HASH_MAP[view];
       if (window.location.hash !== nextHash) {
@@ -294,7 +251,7 @@ export function App() {
     setActiveStep(0);
     const interval = window.setInterval(() => {
       step += 1;
-      if (step < PIPELINE_STEPS.length) {
+      if (step < PIPELINE_STAGE_DETAILS.length) {
         setActiveStep(step);
       } else {
         window.clearInterval(interval);
@@ -303,16 +260,61 @@ export function App() {
     }, 340);
   };
 
-  useEffect(() => {
-    if (dataSource !== "LIVE_API") {
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+
+  const handleToggleLocalApi = async () => {
+    if (apiStatus === "connected") {
+      setApiStatus("disconnected");
+      setLivePayload(null);
       setApiError(null);
+      return;
+    }
+    if (apiStatus === "connecting") {
+      return;
+    }
+
+    setApiStatus("connecting");
+    setApiError(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 2500);
+
+    try {
+      const res = await fetch(`${apiBaseUrl}/api/v1/health`, {
+        method: "GET",
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        throw new Error(`Health check returned HTTP ${res.status}`);
+      }
+      setApiStatus("connected");
+      setApiError(null);
+    } catch (err: unknown) {
+      setLivePayload(null);
+      setApiStatus("error");
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setApiError("Timed out after 2.5s — localhost:8000 did not respond.");
+      } else if (err instanceof TypeError) {
+        setApiError("Connection refused — localhost:8000 is unreachable.");
+      } else if (err instanceof Error) {
+        setApiError(err.message);
+      } else {
+        setApiError("Unable to reach local FastAPI server on localhost:8000.");
+      }
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  };
+
+  useEffect(() => {
+    if (apiStatus !== "connected") {
       setLivePayload(null);
       return;
     }
-    const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
-    fetch(`${baseUrl}/api/v1/optimize/run`, {
+    const controller = new AbortController();
+    fetch(`${apiBaseUrl}/api/v1/optimize/run`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
       body: JSON.stringify({
         num_nodes: sim.numNodes,
         num_tasks: sim.numTasks,
@@ -326,8 +328,8 @@ export function App() {
     })
       .then(async (res) => {
         if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.detail || `HTTP ${res.status}`);
+          const err = await res.json().catch(() => ({}));
+          throw new Error((err as { detail?: string }).detail || `HTTP ${res.status}`);
         }
         return res.json();
       })
@@ -335,10 +337,18 @@ export function App() {
         setLivePayload(data);
         setApiError(null);
       })
-      .catch((err: Error) => {
-        setApiError(err.message);
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setLivePayload(null);
+        setApiStatus("error");
+        setApiError(
+          err instanceof Error
+            ? `Local FastAPI request failed (${err.message}).`
+            : "Local FastAPI server disconnected."
+        );
       });
-  }, [dataSource, sim]);
+    return () => controller.abort();
+  }, [apiBaseUrl, apiStatus, sim]);
 
   const handleCopy = (key: string, text: string) => {
     navigator.clipboard?.writeText(text);
@@ -347,7 +357,7 @@ export function App() {
   };
 
   const displayedCost =
-    dataSource === "LIVE_API" && livePayload
+    apiStatus === "connected" && livePayload
       ? livePayload.operational_cost_f != null
         ? `$${Number(livePayload.operational_cost_f).toFixed(2)}`
         : "Rejected"
@@ -376,6 +386,16 @@ export function App() {
 
   const ibm = VERIFIED_HARDWARE_BENCHMARKS.ibmQpu;
   const iqm = VERIFIED_HARDWARE_BENCHMARKS.iqmQpu;
+  const fez = VERIFIED_HARDWARE_BENCHMARKS.ibmFez10q;
+  const portfolioGpu = VERIFIED_HARDWARE_BENCHMARKS.portfolioHuboGpu;
+  const portfolio24A = portfolioGpu.find((r) => r.numAssets === 24) ?? portfolioGpu[portfolioGpu.length - 1];
+  const mpsN20 = VERIFIED_HARDWARE_BENCHMARKS.denseMpsN20Chi128;
+  const multiseed = VERIFIED_HARDWARE_BENCHMARKS.multiseedT4Variance;
+  const multiseedN22 = multiseed.rows.find((r) => r.numQubits === 22) ?? multiseed.rows[0];
+  const multiseedN24 = multiseed.rows.find((r) => r.numQubits === 24) ?? multiseed.rows[multiseed.rows.length - 1];
+  const zne001 = VERIFIED_HARDWARE_BENCHMARKS.zneSweep.find((r) => r.p2q === 0.001) ?? VERIFIED_HARDWARE_BENCHMARKS.zneSweep[1];
+  const zne005 = VERIFIED_HARDWARE_BENCHMARKS.zneSweep.find((r) => r.p2q === 0.005) ?? VERIFIED_HARDWARE_BENCHMARKS.zneSweep[2];
+  const zne035 = VERIFIED_HARDWARE_BENCHMARKS.zneSweep.find((r) => r.p2q === 0.035) ?? VERIFIED_HARDWARE_BENCHMARKS.zneSweep[VERIFIED_HARDWARE_BENCHMARKS.zneSweep.length - 1];
   const ibmMax = Math.max(...ibm.topBitstrings.map((b) => b.counts), 1);
   const iqmMax = Math.max(...iqm.topBitstrings.map((b) => b.counts), 1);
 
@@ -501,35 +521,40 @@ export function App() {
               {/* 4 Verified Headline KPI Cards pulled verbatim from VERIFIED_HARDWARE_BENCHMARKS */}
               <div className="pq-hero-metrics" aria-label="Verified hardware headline metrics">
                 <div className="pq-metric-box highlight">
-                  <div className="pq-metric-label">Cross-Vendor Live QPUs</div>
-                  <div className="pq-metric-val">IBM + IQM</div>
+                  <div className="pq-metric-label">Live IBM 10Q + Cross-Vendor</div>
+                  <div className="pq-metric-val">
+                    {fez.feasibilityEnrichmentVsRandom.toFixed(2)}× / -{fez.validatorPostSelection.costReductionPctVsBlind.toFixed(0)}%
+                  </div>
                   <div className="pq-metric-sub">
-                    Both hit raw optimal <code>{iqm.bestBitstring}</code> (F={iqm.operationalCostF.toFixed(3)}); #1 mode{" "}
-                    {iqm.optimalProbabilityPct.toFixed(2)}% on {iqm.backend}
+                    <code>{fez.backend}</code> 10Q hits exact <code>{fez.validatorPostSelection.bitstring}</code> (F={fez.validatorPostSelection.operationalCostF.toFixed(3)}); 6Q IBM+IQM both hit <code>{iqm.bestBitstring}</code>
                   </div>
                 </div>
 
                 <div className="pq-metric-box highlight">
-                  <div className="pq-metric-label">Dense-MPS &amp; 27Q GPU</div>
-                  <div className="pq-metric-val">22.03× / N=27</div>
+                  <div className="pq-metric-label">3-Seed T4 Mean Speedup</div>
+                  <div className="pq-metric-val">
+                    {multiseedN22.meanSpeedupVsCpu?.toFixed(2)}×
+                  </div>
                   <div className="pq-metric-sub">
-                    Tesla T4 chi=128 (15.15s vs 333.79s CPU) &amp; N=27 (134.22M amps in 63.23s)
+                    N=22: {(multiseedN22.meanElapsedMs / 1000).toFixed(2)} ± {(multiseedN22.stdElapsedMs / 1000).toFixed(2)}s ({multiseedN22.cvPct.toFixed(2)}% CV); N=24: {(multiseedN24.meanElapsedMs / 1000).toFixed(2)} ± {(multiseedN24.stdElapsedMs / 1000).toFixed(2)}s
                   </div>
                 </div>
 
                 <div className="pq-metric-box">
-                  <div className="pq-metric-label">BF-DCQO Peak Speedup</div>
-                  <div className="pq-metric-val">21.33×</div>
+                  <div className="pq-metric-label">3-Body HUBO &amp; MPS GPU</div>
+                  <div className="pq-metric-val">
+                    {portfolio24A.numAssets}A / N=27
+                  </div>
                   <div className="pq-metric-sub">
-                    N=22 (4.19M amps): 1.62s Tesla T4 c64 vs 34.57s Xeon CPU
+                    {portfolio24A.numAssets}-asset Portfolio in {(portfolio24A.gpuC64Ms / 1000).toFixed(2)}s; N=20 chi=128 MPS in {(mpsN20.elapsedMs / 1000).toFixed(2)}s
                   </div>
                 </div>
 
                 <div className="pq-metric-box">
                   <div className="pq-metric-label">ZNE Bias Reduction</div>
-                  <div className="pq-metric-val">-73.1%</div>
+                  <div className="pq-metric-val">-{zne001.zneErrorReductionPct.toFixed(1)}%</div>
                   <div className="pq-metric-sub">
-                    At p_2Q=0.001 (19.540 &rarr; 17.701); honest saturation reported at 0.035
+                    At p_2Q={zne001.p2q.toFixed(3)} ({zne001.rawFold1.toFixed(3)} &rarr; {zne001.zneExtrapolated.toFixed(3)}); honest saturation at {zne035.p2q.toFixed(3)}
                   </div>
                 </div>
               </div>
@@ -611,10 +636,11 @@ export function App() {
               </div>
 
               <div className="pq-pipeline-grid">
-                {PIPELINE_STEPS.map((step) => (
+                {PIPELINE_STAGE_DETAILS.map((step) => (
                   <button
                     key={step.id}
                     type="button"
+                    aria-pressed={activeStep === step.id}
                     className={`pq-step-card ${activeStep === step.id ? "active" : ""}`}
                     onClick={() => setActiveStep(step.id)}
                   >
@@ -631,6 +657,12 @@ export function App() {
                   </button>
                 ))}
               </div>
+
+              <PipelineStageInspector
+                activeStep={activeStep}
+                audience={audience}
+                onNavigate={navigateTo}
+              />
             </section>
           </div>
         )}
@@ -642,23 +674,46 @@ export function App() {
           <div role="tabpanel" aria-label="Interactive Playground">
             <div className="pq-sandbox-banner">
               <div className="pq-sandbox-banner-main">
-                <span className="pq-dot sandbox" aria-hidden="true" />
+                <span
+                  className={`pq-dot ${apiStatus === "connected" && livePayload ? "live" : "sandbox"}`}
+                  aria-hidden="true"
+                />
                 <span>
-                  <strong>In-Browser Deterministic Simulator</strong> — zero setup required.{" "}
-                  {dataSource === "LIVE_API" && !apiError && livePayload ? (
-                    <span className="pq-hw-pill gpu">Synced with Local FastAPI</span>
+                  {apiStatus === "connected" && livePayload ? (
+                    <>
+                      <span className="pq-hw-pill gpu" style={{ marginRight: "0.45rem" }}>
+                        Synced with Local FastAPI
+                      </span>
+                      <strong>Live Local Backend</strong> — executing exact Python/SciPy control plane on{" "}
+                      <code>localhost:8000</code>.
+                    </>
                   ) : (
-                    <span>Runs deterministic physics locally in TypeScript.</span>
+                    <>
+                      <span className="pq-hw-pill cpu" style={{ marginRight: "0.45rem" }}>
+                        Browser Heuristic Preview
+                      </span>
+                      <strong>Browser Heuristic Preview</strong> — Run local CLI/Python for exact HUBO/Qiskit/GPU
+                      solver.
+                    </>
                   )}
                 </span>
               </div>
-              <button
-                type="button"
-                className="pq-btn-secondary pq-btn-sm"
-                onClick={triggerPulseAnimation}
-              >
-                {isOptimizing ? "Animating Flow..." : "Animate Flow"}
-              </button>
+              <div className="pq-sandbox-banner-actions">
+                <button
+                  type="button"
+                  className="pq-btn-ghost pq-btn-sm"
+                  onClick={() => navigateTo("quickstart")}
+                >
+                  Open Quickstart &amp; CLI &rarr;
+                </button>
+                <button
+                  type="button"
+                  className="pq-btn-secondary pq-btn-sm"
+                  onClick={triggerPulseAnimation}
+                >
+                  {isOptimizing ? "Animating Flow..." : "Animate Flow"}
+                </button>
+              </div>
             </div>
 
             {/* Compact Live Sandbox KPI Strip */}
@@ -1375,21 +1430,26 @@ export function App() {
                 </div>
                 <div className="pq-hw-badge-row">
                   <span className="pq-hw-badge">
-                    Verified Offline Artifact · {VERIFIED_HARDWARE_BENCHMARKS.provenance.artifactDate}
+                    Verified Artifacts · {VERIFIED_HARDWARE_BENCHMARKS.provenance.artifactDate} &amp;{" "}
+                    {VERIFIED_HARDWARE_BENCHMARKS.provenance.latestArtifactDate}
                   </span>
                   <span className="pq-hw-badge pq-hw-badge-neutral">
-                    Separate from Browser Sandbox
+                    Separate from Browser Preview
                   </span>
                 </div>
               </div>
 
               <div className="pq-hw-provenance">
                 <span>
-                  <strong>IBM QPU:</strong>{" "}
+                  <strong>IBM 10Q:</strong>{" "}
+                  <code>{fez.backend}</code> (<code>{fez.jobId}</code>)
+                </span>
+                <span>
+                  <strong>IBM 6Q:</strong>{" "}
                   <code>{ibm.backend}</code> (<code>{ibm.jobId}</code>)
                 </span>
                 <span>
-                  <strong>IQM QPU:</strong>{" "}
+                  <strong>IQM 6Q:</strong>{" "}
                   <code>{iqm.backend}</code> (<code>{iqm.jobId}</code>)
                 </span>
                 <span>
@@ -1439,7 +1499,9 @@ export function App() {
               </div>
 
               {hwTab === "qpu" && (
-                <div>
+                <div className="pq-panel-enter">
+                  <IbmFezPostSelectionWidget fez={fez} audience={audience} />
+
                   <div className="pq-hw-kpi-grid">
                     <div className="pq-hw-kpi">
                       <div className="pq-hw-kpi-label">IBM Heron r2 ({ibm.backend})</div>
@@ -1603,7 +1665,7 @@ export function App() {
                       </h3>
                       <p className="pq-hw-panel-sub">
                         Square-lattice routing cuts depth to {iqm.transpiledDepth} ({iqm.transpiled2qGates} 2Q),
-                        elevating raw optimal <code>{iqm.bestBitstring}</code> to #1 mode (
+                        lifting raw optimal <code>{iqm.bestBitstring}</code> to #1 mode (
                         {iqm.bestBitstringCounts}/{iqm.shots} = {iqm.optimalProbabilityPct.toFixed(2)}%).
                       </p>
                       <div className="pq-hw-bar-list">
@@ -1631,34 +1693,40 @@ export function App() {
               )}
 
               {hwTab === "gpu" && (
-                <div>
+                <div className="pq-panel-enter">
                   <div className="pq-hw-kpi-grid">
                     <div className="pq-hw-kpi highlight">
-                      <div className="pq-hw-kpi-label">BF-DCQO Peak Speedup</div>
-                      <div className="pq-hw-kpi-value">21.33×</div>
+                      <div className="pq-hw-kpi-label">3-Seed N=22 Speedup</div>
+                      <div className="pq-hw-kpi-value">
+                        {multiseedN22.meanSpeedupVsCpu?.toFixed(2)}×
+                      </div>
                       <div className="pq-hw-kpi-sub">
-                        N=22 (4.19M amps): 1.62s T4 c64 vs 34.57s CPU
+                        {(multiseedN22.meanElapsedMs / 1000).toFixed(2)} ± {(multiseedN22.stdElapsedMs / 1000).toFixed(2)}s ({multiseedN22.cvPct.toFixed(2)}% CV) vs 34.57s Xeon
                       </div>
                     </div>
                     <div className="pq-hw-kpi highlight">
-                      <div className="pq-hw-kpi-label">Dense-MPS Peak Speedup</div>
-                      <div className="pq-hw-kpi-value">22.03×</div>
+                      <div className="pq-hw-kpi-label">3-Body Portfolio HUBO</div>
+                      <div className="pq-hw-kpi-value">
+                        {portfolio24A.numAssets}A in {(portfolio24A.gpuC64Ms / 1000).toFixed(2)}s
+                      </div>
                       <div className="pq-hw-kpi-sub">
-                        N=16, chi=128: 15.15s T4 vs 333.79s CPU (chi=192: 31.91s)
+                        {portfolio24A.dimLabel} amps · {(portfolio24A.poolTotalMb / 1024).toFixed(2)} GiB pool · 20A 13.99×
                       </div>
                     </div>
                     <div className="pq-hw-kpi highlight">
+                      <div className="pq-hw-kpi-label">Dense-MPS N=20 Stretch</div>
+                      <div className="pq-hw-kpi-value">
+                        {(mpsN20.elapsedMs / 1000).toFixed(2)}s (chi={mpsN20.maxBondDim})
+                      </div>
+                      <div className="pq-hw-kpi-sub">
+                        {(mpsN20.poolTotalMb / 1024).toFixed(2)} GiB pool · N=16 chi=128: 22.03× vs CPU
+                      </div>
+                    </div>
+                    <div className="pq-hw-kpi">
                       <div className="pq-hw-kpi-label">Max Statevector Scale</div>
                       <div className="pq-hw-kpi-value">N = 27 (134.22M)</div>
                       <div className="pq-hw-kpi-sub">
                         63.23s on single Tesla T4 · 8.50 GiB VRAM pool
-                      </div>
-                    </div>
-                    <div className="pq-hw-kpi">
-                      <div className="pq-hw-kpi-label">Auto-Routing Threshold</div>
-                      <div className="pq-hw-kpi-value">chi &ge; 64 &rarr; GPU</div>
-                      <div className="pq-hw-kpi-sub">
-                        Small bond dims (&le;32) route to Xeon CPU
                       </div>
                     </div>
                   </div>
@@ -1820,9 +1888,142 @@ export function App() {
                       <div className="pq-hw-note">
                         At <code>N=16, chi=128</code>, Tesla T4 cuts dense-MPS runtime from{" "}
                         <strong>333.79s</strong> to <strong>15.15s</strong> (22.03×). Stretching to{" "}
-                        <code>chi=192</code> finishes in <strong>31.91s</strong> (10.09 GiB pool),
-                        cutting truncation error from <strong>1.0426</strong> down to{" "}
-                        <strong>0.4103</strong>.
+                        <code>chi=192</code> finishes in <strong>31.91s</strong> (10.09 GiB pool,
+                        trunc_err <strong>0.4103</strong>), and scaling out to{" "}
+                        <code>N={mpsN20.numQubits}, chi={mpsN20.maxBondDim}</code> finishes in{" "}
+                        <strong>{(mpsN20.elapsedMs / 1000).toFixed(2)}s</strong> (
+                        <strong>{(mpsN20.poolTotalMb / 1024).toFixed(2)} GiB</strong> pool,
+                        best E = <code>{mpsN20.bestEnergy.toFixed(4)}</code>).
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 2026-12-10 Additions: 3-Body Portfolio HUBO GPU Scaling + 3-Seed T4 Variance */}
+                  <div className="pq-hw-two-col" style={{ marginTop: "1.15rem" }}>
+                    <div className="pq-hw-panel">
+                      <h3>
+                        {audience === "plain"
+                          ? "3-Body Markowitz Portfolio Optimization on Tesla T4 (16–24 Assets)"
+                          : "3-Body Markowitz Portfolio HUBO Scaling (Tesla T4 c64)"}
+                      </h3>
+                      <p className="pq-hw-panel-sub">
+                        {audience === "plain"
+                          ? "Slack-free portfolio budgets with cubic sector interaction penalties scale to 24 assets (16.78M states) in 38.80s with 100% valid budgets."
+                          : "batch5_portfolio_and_mps_stretch_gpu.json: slack-free budget + cubic sector triads reach 13.99× at 20A and 38.80s (1.06 GiB pool) at 24A."}
+                      </p>
+                      <div className="pq-mobile-scroll-hint" aria-hidden="true">
+                        Swipe table horizontally &rarr;
+                      </div>
+                      <div className="pq-hw-table-wrap">
+                        <table className="pq-hw-table">
+                          <thead>
+                            <tr>
+                              <th>Assets</th>
+                              <th>Triads</th>
+                              <th>CPU c128</th>
+                              <th>T4 c64</th>
+                              <th>Speedup</th>
+                              <th>Pool / Budget</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {portfolioGpu.map((row) => (
+                              <tr
+                                key={row.numAssets}
+                                className={row.numAssets === 24 ? "pq-hw-row-highlight" : ""}
+                              >
+                                <td>
+                                  {row.numAssets}A ({row.dimLabel})
+                                </td>
+                                <td>{row.numCubicTriads}</td>
+                                <td>
+                                  {row.cpuC128Ms != null
+                                    ? `${(row.cpuC128Ms / 1000).toFixed(2)}s`
+                                    : "--"}
+                                </td>
+                                <td>{(row.gpuC64Ms / 1000).toFixed(2)}s</td>
+                                <td>
+                                  {row.speedupC64VsCpu != null ? (
+                                    <span className="pq-hw-pill gpu">
+                                      {row.speedupC64VsCpu.toFixed(2)}×
+                                    </span>
+                                  ) : (
+                                    <span className="pq-hw-pill gpu">GPU-only</span>
+                                  )}
+                                </td>
+                                <td>
+                                  {row.poolTotalMb >= 1024
+                                    ? `${(row.poolTotalMb / 1024).toFixed(2)} GiB`
+                                    : `${row.poolTotalMb.toFixed(1)} MiB`}{" "}
+                                  · {row.selectedCount}/{row.budgetK} valid
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div className="pq-hw-panel">
+                      <h3>
+                        {audience === "plain"
+                          ? "3-Seed GPU Runtime Stability (Seeds 42, 108, 256)"
+                          : "3-Seed Tesla T4 BF-DCQO Variance (complex64 on-device xp)"}
+                      </h3>
+                      <p className="pq-hw-panel-sub">
+                        {audience === "plain"
+                          ? "Across three independent random seeds, GPU runtimes stay tight around 1.46s at 22 qubits (0.68% variation) and 6.50s at 24 qubits (1.08% variation)."
+                          : "multiseed_t4_variance.json: N=22 averages 1.46 +/- 0.01s (0.68% CV, 23.67× mean speedup vs Xeon 34.57s) and N=24 averages 6.50 +/- 0.07s (1.08% CV)."}
+                      </p>
+                      <div className="pq-mobile-scroll-hint" aria-hidden="true">
+                        Swipe table horizontally &rarr;
+                      </div>
+                      <div className="pq-hw-table-wrap">
+                        <table className="pq-hw-table">
+                          <thead>
+                            <tr>
+                              <th>N</th>
+                              <th>Mean ± Std</th>
+                              <th>CV</th>
+                              <th>Range (Min–Max)</th>
+                              <th>Mean Speedup</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {multiseed.rows.map((row) => (
+                              <tr
+                                key={row.numQubits}
+                                className={
+                                  row.numQubits === 22 || row.numQubits === 24
+                                    ? "pq-hw-row-highlight"
+                                    : ""
+                                }
+                              >
+                                <td>{row.numQubits}Q</td>
+                                <td>
+                                  {row.meanElapsedMs >= 1000
+                                    ? `${(row.meanElapsedMs / 1000).toFixed(2)} ± ${(row.stdElapsedMs / 1000).toFixed(2)}s`
+                                    : `${row.meanElapsedMs.toFixed(1)} ± ${row.stdElapsedMs.toFixed(1)}ms`}
+                                </td>
+                                <td>{row.cvPct.toFixed(2)}%</td>
+                                <td>
+                                  {row.meanElapsedMs >= 1000
+                                    ? `${(row.minElapsedMs / 1000).toFixed(2)}–${(row.maxElapsedMs / 1000).toFixed(2)}s`
+                                    : `${row.minElapsedMs.toFixed(1)}–${row.maxElapsedMs.toFixed(1)}ms`}
+                                </td>
+                                <td>
+                                  {row.meanSpeedupVsCpu != null ? (
+                                    <span className="pq-hw-pill gpu">
+                                      {row.meanSpeedupVsCpu.toFixed(2)}×
+                                    </span>
+                                  ) : (
+                                    <span className="pq-hw-pill gpu">GPU-only</span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
                     </div>
                   </div>
@@ -1906,27 +2107,42 @@ export function App() {
               )}
 
               {hwTab === "zne" && (
-                <div>
+                <div className="pq-panel-enter">
                   <div className="pq-hw-kpi-grid">
                     <div className="pq-hw-kpi highlight">
-                      <div className="pq-hw-kpi-label">Bias Cut (p_2Q = 0.001)</div>
-                      <div className="pq-hw-kpi-value">-73.1%</div>
-                      <div className="pq-hw-kpi-sub">19.540 raw &rarr; 17.701 Richardson ZNE</div>
+                      <div className="pq-hw-kpi-label">
+                        Bias Cut (p_2Q = {zne001.p2q.toFixed(3)})
+                      </div>
+                      <div className="pq-hw-kpi-value">
+                        -{zne001.zneErrorReductionPct.toFixed(1)}%
+                      </div>
+                      <div className="pq-hw-kpi-sub">
+                        {zne001.rawFold1.toFixed(3)} raw &rarr; {zne001.zneExtrapolated.toFixed(3)} Richardson ZNE
+                      </div>
                     </div>
                     <div className="pq-hw-kpi highlight">
-                      <div className="pq-hw-kpi-label">Bias Cut (p_2Q = 0.005)</div>
-                      <div className="pq-hw-kpi-value">-52.2%</div>
-                      <div className="pq-hw-kpi-sub">22.393 raw &rarr; 19.591 Richardson ZNE</div>
+                      <div className="pq-hw-kpi-label">
+                        Bias Cut (p_2Q = {zne005.p2q.toFixed(3)})
+                      </div>
+                      <div className="pq-hw-kpi-value">
+                        -{zne005.zneErrorReductionPct.toFixed(1)}%
+                      </div>
+                      <div className="pq-hw-kpi-sub">
+                        {zne005.rawFold1.toFixed(3)} raw &rarr; {zne005.zneExtrapolated.toFixed(3)} Richardson ZNE
+                      </div>
                     </div>
                     <div className="pq-hw-kpi">
                       <div className="pq-hw-kpi-label">Ideal Reference &lt;H&gt;</div>
-                      <div className="pq-hw-kpi-value">17.023</div>
+                      <div className="pq-hw-kpi-value">{zne001.idealExpectation.toFixed(3)}</div>
                       <div className="pq-hw-kpi-sub">O(N * 2^N) depolarizing + T1/T2 + readout</div>
                     </div>
                     <div className="pq-hw-kpi">
                       <div className="pq-hw-kpi-label">Honest Saturation Point</div>
-                      <div className="pq-hw-kpi-value">p_2Q = 0.035</div>
-                      <div className="pq-hw-kpi-sub">ZNE overshoots (-4.59%); CVaR_0.25 holds 16.649</div>
+                      <div className="pq-hw-kpi-value">p_2Q = {zne035.p2q.toFixed(3)}</div>
+                      <div className="pq-hw-kpi-sub">
+                        ZNE overshoots ({zne035.zneErrorReductionPct.toFixed(2)}%); CVaR_0.25 holds{" "}
+                        {zne035.cvarZneAlpha025.toFixed(3)}
+                      </div>
                     </div>
                   </div>
 
@@ -2167,7 +2383,7 @@ export function App() {
               </div>
             </section>
 
-            {/* Local Developer Mode (Optional) — Moved safely out of the top navbar */}
+            {/* Local Developer Mode (Optional) — Real Health-Probe Connection State Machine */}
             <section className="pq-section">
               <div className="pq-card pq-local-dev-card">
                 <div className="pq-local-dev-head">
@@ -2175,46 +2391,87 @@ export function App() {
                     <div className="pq-metric-label">Local Developer Mode (Optional)</div>
                     <h3>Connect Local FastAPI Backend (<code>http://localhost:8000</code>)</h3>
                     <p>
-                      Visitors browsing the hosted site do not need this—the Playground runs deterministically in your
-                      browser. Enable this only when running{" "}
+                      Visitors browsing the hosted site do not need this—the Playground runs a Browser Heuristic
+                      Preview locally. Enable this only when running{" "}
                       <code>uvicorn api.main:app --port 8000</code> on your own machine.
                     </p>
                   </div>
                   <button
                     type="button"
-                    className={dataSource === "LIVE_API" ? "pq-btn-secondary" : "pq-btn-primary"}
-                    onClick={() =>
-                      setDataSource(dataSource === "SANDBOX" ? "LIVE_API" : "SANDBOX")
+                    className={
+                      apiStatus === "connected" ? "pq-btn-secondary" : "pq-btn-primary"
                     }
+                    disabled={apiStatus === "connecting"}
+                    onClick={handleToggleLocalApi}
                   >
-                    <span className={`pq-dot ${dataSource === "LIVE_API" ? "live" : "sandbox"}`} />
-                    {dataSource === "LIVE_API" ? "Disconnect Local FastAPI" : "Connect Local FastAPI"}
+                    <span
+                      className={`pq-dot ${
+                        apiStatus === "connected"
+                          ? "live"
+                          : apiStatus === "error"
+                            ? "error"
+                            : "sandbox"
+                      }`}
+                    />
+                    {apiStatus === "connecting"
+                      ? "Probing localhost:8000..."
+                      : apiStatus === "connected"
+                        ? "Disconnect Local FastAPI"
+                        : apiStatus === "error"
+                          ? "Retry Local FastAPI"
+                          : "Connect Local FastAPI"}
                   </button>
                 </div>
 
-                {dataSource === "LIVE_API" && apiError && (
-                  <div className="pq-api-banner error" style={{ marginTop: "1rem", marginBottom: 0 }}>
+                {apiStatus === "error" && apiError && (
+                  <div
+                    role="alert"
+                    className="pq-api-banner error pq-panel-enter"
+                    style={{ marginTop: "1rem", marginBottom: 0 }}
+                  >
                     <span>
-                      <strong>Local FastAPI not detected ({apiError}).</strong> Start{" "}
-                      <code>uvicorn api.main:app --port 8000</code> locally or disconnect to use the in-browser
-                      simulator.
+                      <strong>Local FastAPI unreachable ({apiError})</strong> Start the local server with{" "}
+                      <code>uvicorn api.main:app --port 8000</code>. Playground remains on the Browser Heuristic
+                      Preview.
                     </span>
-                    <button
-                      type="button"
-                      className="pq-btn-secondary"
-                      onClick={() => setDataSource("SANDBOX")}
-                    >
-                      Use Browser Simulator
-                    </button>
+                    <div className="pq-api-banner-actions">
+                      <button
+                        type="button"
+                        className="pq-btn-secondary pq-btn-sm"
+                        onClick={handleToggleLocalApi}
+                      >
+                        Retry Connection
+                      </button>
+                      <button
+                        type="button"
+                        className="pq-btn-ghost pq-btn-sm"
+                        onClick={() => {
+                          setApiStatus("disconnected");
+                          setApiError(null);
+                        }}
+                      >
+                        Dismiss
+                      </button>
+                    </div>
                   </div>
                 )}
 
-                {dataSource === "LIVE_API" && !apiError && livePayload && (
-                  <div className="pq-api-banner ok" style={{ marginTop: "1rem", marginBottom: 0 }}>
+                {apiStatus === "connected" && (
+                  <div
+                    role="status"
+                    className="pq-api-banner ok pq-panel-enter"
+                    style={{ marginTop: "1rem", marginBottom: 0 }}
+                  >
                     <span>
-                      <strong>Connected to Local FastAPI Control Plane.</strong> Execution Mode:{" "}
-                      <code>{String(livePayload.execution_mode)}</code> · Memory Guard:{" "}
-                      <code>{String(livePayload.estimated_memory_mb)} MB</code>
+                      <strong>Connected to Local FastAPI Control Plane.</strong>{" "}
+                      {livePayload ? (
+                        <>
+                          Execution Mode: <code>{String(livePayload.execution_mode)}</code> · Memory Guard:{" "}
+                          <code>{String(livePayload.estimated_memory_mb)} MB</code>
+                        </>
+                      ) : (
+                        <span>Health probe returned HTTP 200 OK.</span>
+                      )}
                     </span>
                   </div>
                 )}

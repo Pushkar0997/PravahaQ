@@ -1,23 +1,27 @@
 import { VerifiedHardwareBenchmarks } from "../types/engine";
 
 /**
- * Verified Hardware Telemetry Artifacts (2026-12-08)
- * --------------------------------------------------
+ * Verified Hardware Telemetry Artifacts (2026-12-08 & 2026-12-10)
+ * ---------------------------------------------------------------
  * Transcribed verbatim from committed JSON outputs in:
  *   - experiments/results/qpu_runs/qpu_smoke_least_busy_20261208T080557Z.json
  *   - experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json
+ *   - experiments/results/qpu_runs/qpu_smoke_least_busy_20261210T083928Z.json
  *   - experiments/results/tyrone_runs/summary.json
  *   - experiments/results/tyrone_runs/high_n_bfdcqo_scaling.json
  *   - experiments/results/tyrone_runs_batch2/summary.json
  *   - experiments/results/tyrone_runs_batch2/bfdcqo_n24_gpu.json
  *   - experiments/results/tyrone_runs_batch2/bfdcqo_n26_gpu.json
  *   - experiments/results/tyrone_runs_batch2/batch3_gpu_stretch.json
+ *   - experiments/results/tyrone_runs_batch2/batch5_portfolio_and_mps_stretch_gpu.json
+ *   - experiments/results/tyrone_runs_batch2/multiseed_t4_variance.json
  *
- * Strictly separated from the interactive browser physics sandbox.
+ * Strictly separated from the interactive browser heuristic preview.
  */
 export const VERIFIED_HARDWARE_BENCHMARKS: VerifiedHardwareBenchmarks = {
   provenance: {
     artifactDate: "2026-12-08",
+    latestArtifactDate: "2026-12-10",
     tyroneHost: "Tyrone",
     gpuModel: "NVIDIA Tesla T4 (15 GiB VRAM)",
     cpuModel: "96-core Intel Xeon Gold 5220R",
@@ -31,6 +35,12 @@ export const VERIFIED_HARDWARE_BENCHMARKS: VerifiedHardwareBenchmarks = {
       "experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json",
     batch3StretchPath:
       "experiments/results/tyrone_runs_batch2/batch3_gpu_stretch.json",
+    ibmFez10qArtifactPath:
+      "experiments/results/qpu_runs/qpu_smoke_least_busy_20261210T083928Z.json",
+    batch5PortfolioMpsPath:
+      "experiments/results/tyrone_runs_batch2/batch5_portfolio_and_mps_stretch_gpu.json",
+    multiseedVariancePath:
+      "experiments/results/tyrone_runs_batch2/multiseed_t4_variance.json",
   },
 
   ibmQpu: {
@@ -119,6 +129,60 @@ export const VERIFIED_HARDWARE_BENCHMARKS: VerifiedHardwareBenchmarks = {
       { bitstring: "010111", counts: 9, probabilityPct: 3.52, isRawOptimal: false },
       { bitstring: "100001", counts: 8, probabilityPct: 3.13, isRawOptimal: false },
     ],
+  },
+
+  ibmFez10q: {
+    artifactDate: "2026-12-10",
+    timestampUtc: "2026-12-10T08:36:26.068714+00:00",
+    sourceArtifact:
+      "experiments/results/qpu_runs/qpu_smoke_least_busy_20261210T083928Z.json",
+    provider: "ibm_quantum_platform",
+    backend: "ibm_fez",
+    processor: "IBM Heron r2",
+    topology: "156Q Heavy-Hex",
+    backendQubits: 156,
+    jobId: "dcd696co4aoc73fh4c60",
+    executionMode: "HARDWARE",
+    isFallback: false,
+    problemName: "IBM-Smoke-2N-3T-2R",
+    problemQubits: 10,
+    shots: 1024,
+    ir1qGates: 201,
+    ir2qGates: 138,
+    routed2qGates: 250,
+    transpiled2qGates: 188,
+    transpiledDepth: 328,
+    median2qError: 0.00268,
+    executionTimeMs: 182755.38,
+    expectationEnergy: 25.598302,
+    hilbertDim: 1024,
+    totalFeasibleStates: 26,
+    randomFeasibleRatePct: 2.54,
+    hardwareRawFeasibleShots: 108,
+    hardwareRawFeasibleRatePct: 10.55,
+    feasibilityEnrichmentVsRandom: 4.15,
+    distinctFeasibleStatesSampled: 25,
+    blindSelection: {
+      bitstring: "0101011010",
+      isingEnergy: 3.091215,
+      rawHits: 3,
+      rawValid: false,
+      repairedBitstring: "0110011010",
+      repairedOperationalCostF: 10.106794,
+      hammingRepairDistance: 2,
+      solverStatus: "FEASIBLE_INCUMBENT",
+    },
+    validatorPostSelection: {
+      bitstring: "0101011001",
+      isingEnergy: 6.041,
+      operationalCostF: 6.367322,
+      rawHits: 4,
+      hammingRepairDistance: 0,
+      secondOptimumBitstring: "0101101010",
+      secondOptimumCostF: 7.581103,
+      secondOptimumRawHits: 9,
+      costReductionPctVsBlind: 37.0,
+    },
   },
 
   bfDcqoScaling: [
@@ -282,6 +346,132 @@ export const VERIFIED_HARDWARE_BENCHMARKS: VerifiedHardwareBenchmarks = {
       note: "31.91s, 10.09 GiB pool (trunc_err 0.4103)",
     },
   ],
+
+  portfolioHuboGpu: [
+    {
+      numAssets: 16,
+      budgetK: 8,
+      numCubicTriads: 5,
+      statevectorDim: 65536,
+      dimLabel: "65.5K",
+      cpuC128Ms: 2728.98,
+      gpuC64Ms: 778.35,
+      speedupC64VsCpu: 3.51,
+      poolTotalMb: 4.25,
+      bestBitstring: "1011011000110000",
+      bestEnergy: -1.35158,
+      selectedCount: 7,
+      isValidBudget: true,
+      expectedReturn: 1.3854,
+      portfolioVariance: 0.44264,
+    },
+    {
+      numAssets: 20,
+      budgetK: 10,
+      numCubicTriads: 6,
+      statevectorDim: 1048576,
+      dimLabel: "1.05M",
+      cpuC128Ms: 38359.77,
+      gpuC64Ms: 2742.45,
+      speedupC64VsCpu: 13.99,
+      poolTotalMb: 68.0,
+      bestBitstring: "10110111001001100010",
+      bestEnergy: -1.481395,
+      selectedCount: 10,
+      isValidBudget: true,
+      expectedReturn: 1.917,
+      portfolioVariance: 0.87121,
+    },
+    {
+      numAssets: 24,
+      budgetK: 12,
+      numCubicTriads: 8,
+      statevectorDim: 16777216,
+      dimLabel: "16.78M",
+      cpuC128Ms: null,
+      gpuC64Ms: 38802.02,
+      speedupC64VsCpu: null,
+      poolTotalMb: 1088.0,
+      bestBitstring: "101101100001010000110011",
+      bestEnergy: -1.854029,
+      selectedCount: 11,
+      isValidBudget: true,
+      expectedReturn: 2.305,
+      portfolioVariance: 1.17972,
+    },
+  ],
+
+  denseMpsN20Chi128: {
+    sourceArtifact:
+      "experiments/results/tyrone_runs_batch2/batch5_portfolio_and_mps_stretch_gpu.json",
+    numQubits: 20,
+    maxBondDim: 128,
+    achievedMaxBond: 128,
+    elapsedMs: 68597.37,
+    truncationError: 1.702592,
+    expectationEnergy: -10.813595,
+    bestEnergy: -22.8451,
+    poolTotalMb: 5201.94,
+  },
+
+  multiseedT4Variance: {
+    artifactDate: "2026-12-08",
+    timestampUtc: "2026-12-08T08:37:00.101448+00:00",
+    sourceArtifact:
+      "experiments/results/tyrone_runs_batch2/multiseed_t4_variance.json",
+    gpuModel: "Tesla T4",
+    seeds: [42, 108, 256],
+    rows: [
+      {
+        numQubits: 18,
+        statevectorDim: 262144,
+        dimLabel: "262K",
+        meanElapsedMs: 158.23,
+        stdElapsedMs: 4.4,
+        minElapsedMs: 153.75,
+        maxElapsedMs: 162.54,
+        cvPct: 2.78,
+        meanBestEnergy: -16.621,
+        meanSpeedupVsCpu: 6.7,
+      },
+      {
+        numQubits: 20,
+        statevectorDim: 1048576,
+        dimLabel: "1.05M",
+        meanElapsedMs: 387.74,
+        stdElapsedMs: 24.22,
+        minElapsedMs: 373.51,
+        maxElapsedMs: 415.7,
+        cvPct: 6.25,
+        meanBestEnergy: -16.5875,
+        meanSpeedupVsCpu: 12.59,
+      },
+      {
+        numQubits: 22,
+        statevectorDim: 4194304,
+        dimLabel: "4.19M",
+        meanElapsedMs: 1460.17,
+        stdElapsedMs: 9.93,
+        minElapsedMs: 1450.71,
+        maxElapsedMs: 1470.51,
+        cvPct: 0.68,
+        meanBestEnergy: -18.8555,
+        meanSpeedupVsCpu: 23.67,
+      },
+      {
+        numQubits: 24,
+        statevectorDim: 16777216,
+        dimLabel: "16.78M",
+        meanElapsedMs: 6503.4,
+        stdElapsedMs: 70.46,
+        minElapsedMs: 6446.57,
+        maxElapsedMs: 6582.24,
+        cvPct: 1.08,
+        meanBestEnergy: -22.218,
+        meanSpeedupVsCpu: null,
+      },
+    ],
+  },
 
   ablationRows: [
     {

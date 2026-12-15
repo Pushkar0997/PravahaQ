@@ -1,7 +1,7 @@
 # PravahaQ — Product Direction, Agent-Era Strategy & Researcher Outreach
 
-**Last Updated:** 2026-12-11  
-**Current Stage:** Built & hardware-verified (`0` external users yet)  
+**Last Updated:** 2026-12-15  
+**Current Stage:** Built, credibility-audited & hardware-verified (`10` Stage-1 researcher DMs sent `2026-12-15`; awaiting replies)  
 **Primary Bottleneck:** External validation & distribution — **NOT** more infrastructure or UI features.
 
 ---
@@ -103,11 +103,13 @@
 
 | # | Date | Person / Community | Channel | Replied? | Key Critique / Workflow Pull? (`Yes` / `No`) |
 | :-: | :--- | :--- | :--- | :-: | :--- |
-| 1 | | | | | |
-| 2 | | | | | |
-| 3 | | | | | |
-| 4 | | | | | |
-| 5 | | | | | |
-| 6 | | | | | |
-| 7 | | | | | |
-| 8 | | | | | |
+| 1 | 2026-12-15 | **Raja Singh** (C-DAC Bengaluru — HPC Quantum Accelerators / Qniverse) | LinkedIn 1st DM | Pending | |
+| 2 | 2026-12-15 | **Dr. Anthony Wilkie** (Vibrint — Constrained QAOA Researcher) | LinkedIn 1st DM | Pending | |
+| 3 | 2026-12-15 | **Dr. Joseph Doetsch** (Lufthansa Industry Solutions — Optimization & Quantum Lead) | LinkedIn 1st DM | Pending | |
+| 4 | 2026-12-15 | **Serhii Barskyi** (DeepNoesa — QUBO/HUBO, Qiskit & Smart-Grid) | LinkedIn 1st DM | Pending | |
+| 5 | 2026-12-15 | **Kadiyam Hari Venkat** (Quantum AI Global — QAOA, Tensor Networks & IBM QPU) | LinkedIn 1st DM | Pending | |
+| 6 | 2026-12-15 | **Dr. Amira Abbas** (Google Quantum AI — Quantum Optimization) | LinkedIn 1st DM | Pending | |
+| 7 | 2026-12-15 | **Kavitha Yogaraj** (IBM Quantum — Hybrid Optimization & Qiskit Advocate) | LinkedIn 1st DM | Pending | |
+| 8 | 2026-12-15 | **Dr. Nathan Baker** (Microsoft Quantum — Partner, Quantum Applications / HPC) | LinkedIn 1st DM | Pending | |
+| 9 | 2026-12-15 | **Dr. Hakan Doga** (IonQ, ex-IBM — Cross-Hardware Quantum Optimization) | LinkedIn 1st DM | Pending | |
+| 10 | 2026-12-15 | **Dr. Fedor Šimkovic** (IQM Quantum Computers — Head of Algorithms & Applications) | LinkedIn 1st DM | Pending | |

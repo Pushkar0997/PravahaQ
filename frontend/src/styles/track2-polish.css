@@ -1,0 +1,462 @@
+/* Track 2 — Stage Inspector, ibm_fez 10Q Post-Selection, Offline API, Mobile >= 44px & Motion */
+
+body {
+  overflow-x: clip;
+}
+
+.pq-dot.error {
+  background: var(--rose);
+}
+
+.pq-sandbox-banner-actions,
+.pq-api-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Fix STEP 03 quickstart command box crowding/clipping on narrow & mobile viewports */
+.pq-cmd-line {
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.pq-cmd-line code {
+  flex: 1 1 180px;
+  padding-bottom: 2px;
+}
+
+/* Interactive Overview Stage Inspector */
+.pq-stage-inspector {
+  margin-top: 1rem;
+  background: var(--bg-surface);
+  border: 1px solid #99f6e4;
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.35rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.pq-stage-inspector-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.pq-stage-inspector-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  margin-bottom: 0.25rem;
+}
+
+.pq-stage-inspector-head h3 {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.pq-stage-inspector-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.pq-stage-flow-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 0.9rem;
+}
+
+.pq-stage-cell {
+  background: var(--bg-page);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 0.95rem;
+  min-width: 0;
+}
+
+.pq-stage-cell.highlight {
+  background: var(--accent-soft);
+  border-color: #99f6e4;
+}
+
+.pq-stage-cell-label {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
+}
+
+.pq-stage-cell p {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.48;
+}
+
+.pq-stage-artifact-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-code);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  overflow-x: auto;
+}
+
+.pq-stage-artifact-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.16rem 0.45rem;
+  border-radius: 4px;
+  background: rgba(15, 118, 110, 0.35);
+  color: #99f6e4;
+  flex-shrink: 0;
+}
+
+.pq-stage-artifact-bar code {
+  min-width: 0;
+  word-break: break-word;
+}
+
+/* Interactive ibm_fez 10Q Post-Selection Comparison Widget */
+.pq-fez-panel {
+  margin-bottom: 1.25rem;
+  border-color: #99f6e4;
+  background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 38%);
+}
+
+.pq-fez-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.pq-fez-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+
+.pq-fez-toggle {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  padding: 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.pq-fez-toggle-btn {
+  border: none;
+  background: transparent;
+  padding: 0.46rem 0.85rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.pq-fez-toggle-btn:hover {
+  color: var(--text-primary);
+}
+
+.pq-fez-toggle-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: var(--shadow-xs);
+}
+
+.pq-fez-toggle-btn.active.warn {
+  background: var(--rose);
+  color: #ffffff;
+}
+
+.pq-fez-compare-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 0.9fr;
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.pq-fez-card {
+  border-radius: var(--radius-md);
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.pq-fez-card.is-selected {
+  border-color: #99f6e4;
+}
+
+.pq-fez-card.is-warn {
+  border-color: #fecdd3;
+  background: #fffafb;
+}
+
+.pq-fez-card-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.pq-fez-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.pq-fez-bitstring code {
+  font-family: var(--font-mono);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  display: inline-block;
+  margin-top: 0.15rem;
+}
+
+.pq-fez-metric-col {
+  text-align: right;
+}
+
+.pq-fez-cost-val {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.pq-fez-energy-box {
+  background: var(--bg-page);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.pq-fez-energy-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.pq-fez-energy-row strong {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+
+.pq-fez-explain {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.pq-fez-visual-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.pq-fez-mini-block {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  flex: 1;
+}
+
+.pq-fez-bar-row {
+  grid-template-columns: 78px 1fr 56px;
+}
+
+/* Calm GPU-Composited 60fps Transitions & Tactile Press States */
+@keyframes pqPanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pq-panel-enter {
+  animation: pqPanelEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.pq-btn-primary:active,
+.pq-btn-secondary:active,
+.pq-btn-ghost:active,
+.pq-hw-tab:active,
+.pq-nav-tab:active,
+.pq-chip-btn:active,
+.pq-copy-btn:active,
+.pq-fez-toggle-btn:active,
+.pq-step-card:active {
+  transform: scale(0.985);
+}
+
+.pq-btn-primary:disabled {
+  opacity: 0.72;
+  cursor: wait;
+  transform: none;
+}
+
+@media (max-width: 960px) {
+  .pq-stage-flow-grid,
+  .pq-fez-compare-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pq-fez-metric-col {
+    text-align: left;
+  }
+}
+
+@media (max-width: 768px) {
+  .pq-nav-tab {
+    padding: 0.5rem 0.35rem;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pq-segment button {
+    padding: 0.45rem 0.68rem;
+    font-size: 0.76rem;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pq-link-btn {
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pq-hw-tab,
+  .pq-drawer-tab,
+  .pq-chip-btn,
+  .pq-preset-btn,
+  .pq-disclosure-btn,
+  .pq-fez-toggle-btn,
+  .pq-btn-primary,
+  .pq-btn-secondary,
+  .pq-btn-ghost,
+  .pq-path-action {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pq-preset-btn,
+  .pq-disclosure-btn {
+    justify-content: space-between;
+  }
+
+  .pq-copy-btn {
+    min-height: 44px;
+    min-width: 60px;
+    padding: 0.5rem 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pq-fez-toggle {
+    width: 100%;
+  }
+
+  .pq-fez-toggle-btn {
+    flex: 1 1 140px;
+  }
+
+  .pq-cmd-line {
+    align-items: stretch;
+  }
+
+  .pq-cmd-line code {
+    flex: 1 1 100%;
+    padding: 0.25rem 0;
+  }
+
+  .pq-copy-btn.dark {
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

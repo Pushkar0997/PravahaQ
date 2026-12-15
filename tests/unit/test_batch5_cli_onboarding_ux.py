@@ -6,12 +6,13 @@ Verifies:
   2. `pravaha-q demo` executes in <3s, solves both 6Q Edge-AI (`010101`, `F=7.167322`)
      and 6-asset Markowitz Portfolio HUBO, and prints 3 "Try Next" commands.
   3. `pravaha-q benchmarks` (text + `--json`) loads live from committed JSON artifacts
-     (IBM `dcbrknco36ts73d685m0`, IQM `01a254c8-8f80-724c-b84c-0c87d9f11e2e`,
-     `N=27` `63.23s`, `chi=128` `22.03x`, `chi=192` `31.91s`) and handles a missing
-     results directory gracefully without crashing.
+     (IBM `dcbrknco36ts73d685m0`, IBM `dcd696co4aoc73fh4c60`, IQM
+     `01a254c8-8f80-724c-b84c-0c87d9f11e2e`, `N=27` `63.23s`, `chi=128` `22.03x`,
+     `chi=192` `31.91s`, `N=20, chi=128` `68.60s`, `24A` Portfolio GPU `38.80s`,
+     and 3-seed `N=22` `23.67x`) and handles a missing results directory gracefully.
   4. `pravaha-q doctor` (text + `--json`) inspects Python, packages, GPU/CUDA, and
      QPU env-var presence ONLY — strictly verifying ZERO secret/token leakage when
-     fake tokens are set via `monkeypatch.setenv`.
+     fake tokens are set via `monkeypatch.setenv`, and never outputting `vinstalled`.
   5. Grouped `--help` sections and copy-pasteable `Examples:` epilogs.
   6. Actionable validation errors for `--domain json` (shows minimal JSON schema)
      and undersized `--qubits` with `--algorithm pce` (suggests exact minimum `--qubits`).
@@ -19,6 +20,7 @@ Verifies:
 
 from __future__ import annotations
 
+import importlib.metadata
 import json
 import time
 from pathlib import Path
@@ -73,16 +75,26 @@ def test_cli_benchmarks_text_json_and_missing_dir(
     assert rc_txt == 0
     for token in (
         "dcbrknco36ts73d685m0",
+        "dcd696co4aoc73fh4c60",
         "01a254c8-8f80-724c-b84c-0c87d9f11e2e",
         "ibm_marrakesh",
+        "ibm_fez",
         "garnet",
         "7.167322",
+        "6.367322",
+        "4.15x",
         "N=27",
         "63.23",
         "chi=128",
         "22.03x",
         "chi=192",
         "31.91",
+        "N=20, chi=128",
+        "68.60",
+        "24A",
+        "38.80",
+        "23.67x",
+        "6.50",
     ):
         assert token in txt_out, f"Missing token {token!r} in `pravaha-q benchmarks` output"
 
@@ -93,11 +105,24 @@ def test_cli_benchmarks_text_json_and_missing_dir(
     assert payload["status"] == "ok"
     qpu_ids = {row["job_id"] for row in payload["cross_vendor_qpus"]}
     assert "dcbrknco36ts73d685m0" in qpu_ids
+    assert "dcd696co4aoc73fh4c60" in qpu_ids
     assert "01a254c8-8f80-724c-b84c-0c87d9f11e2e" in qpu_ids
+
     gpu_scales = {row["scale"] for row in payload["tyrone_gpu_scaling"]}
     assert "N=27" in gpu_scales
     assert "N=16, chi=128" in gpu_scales
     assert "N=16, chi=192" in gpu_scales
+    assert "N=20, chi=128" in gpu_scales
+
+    portfolio_assets = {int(row["num_assets"]) for row in payload["portfolio_hubo_gpu_scaling"]}
+    assert {16, 20, 24}.issubset(portfolio_assets)
+    row_24a = next(r for r in payload["portfolio_hubo_gpu_scaling"] if int(r["num_assets"]) == 24)
+    assert round(float(row_24a["gpu_s"]), 2) == 38.80
+
+    variance_by_n = {int(row["num_qubits"]): row for row in payload["multiseed_t4_variance"]}
+    assert 22 in variance_by_n and 24 in variance_by_n
+    assert round(float(variance_by_n[22]["speedup_vs_xeon_x"]), 2) == 23.67
+    assert round(float(variance_by_n[24]["mean_s"]), 2) == 6.50
 
     # 3. Missing results directory handled gracefully
     missing_dir = tmp_path / "does_not_exist"
@@ -129,6 +154,7 @@ def test_cli_doctor_text_json_and_zero_secret_leakage(
     assert "Local Simulators" in captured_txt.out
     assert "GPU Acceleration" in captured_txt.out
     assert "Live QPU Credentials" in captured_txt.out
+    assert "vinstalled" not in captured_txt.out
     for secret in (fake_ibm, fake_iqm, "SECRET_DO_NOT_LEAK", "IQM_SECRET"):
         assert secret not in captured_txt.out
         assert secret not in captured_txt.err
@@ -137,6 +163,7 @@ def test_cli_doctor_text_json_and_zero_secret_leakage(
     rc_json = cli.main(["doctor", "--json"])
     captured_json = capsys.readouterr()
     assert rc_json == 0
+    assert "vinstalled" not in captured_json.out
     for secret in (fake_ibm, fake_iqm, "SECRET_DO_NOT_LEAK", "IQM_SECRET"):
         assert secret not in captured_json.out
         assert secret not in captured_json.err
@@ -155,6 +182,22 @@ def test_cli_doctor_text_json_and_zero_secret_leakage(
     assert rc_unset == 0
     assert report_unset["credentials"]["IBM_QUANTUM_TOKEN"] == "not set"
     assert report_unset["credentials"]["IQM_TOKEN_OR_API_KEY"] == "not set"
+
+
+def test_cli_doctor_never_outputs_vinstalled_when_version_missing(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Verify doctor prints `installed` rather than `vinstalled` when package metadata lacks version."""
+
+    def _raise_not_found(pkg_name: str) -> str:
+        raise importlib.metadata.PackageNotFoundError(pkg_name)
+
+    monkeypatch.setattr(importlib.metadata, "version", _raise_not_found)
+    rc = cli.main(["doctor"])
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert "vinstalled" not in out
+    assert "installed" in out
 
 
 def test_cli_grouped_help_with_examples(capsys: pytest.CaptureFixture[str]) -> None:
@@ -193,7 +236,9 @@ def test_cli_actionable_errors_for_json_and_pce_qubits(
     assert '"cubic"' in err_missing
 
     # 2. --domain json with non-existent file -> exit 2 + schema hint
-    rc_nofile = cli.main(["optimize", "--domain", "json", "--input-json", str(tmp_path / "nope.json")])
+    rc_nofile = cli.main(
+        ["optimize", "--domain", "json", "--input-json", str(tmp_path / "nope.json")]
+    )
     err_nofile = capsys.readouterr().err
     assert rc_nofile == 2
     assert "not found" in err_nofile.lower()
@@ -202,7 +247,21 @@ def test_cli_actionable_errors_for_json_and_pce_qubits(
     # 3. --algorithm pce with --qubits too small -> exit 2 + exact minimum --qubits suggestion
     # 4 nodes * 4 tasks = 16 binary vars -> minimum 3-body PCE qubits = 3 (cap = 3*3 + 3*3 + 3*1 = 21)
     rc_pce = cli.main(
-        ["optimize", "--domain", "edge_ai", "--nodes", "4", "--tasks", "4", "--algorithm", "pce", "--qubits", "2", "--sdk", "native"]
+        [
+            "optimize",
+            "--domain",
+            "edge_ai",
+            "--nodes",
+            "4",
+            "--tasks",
+            "4",
+            "--algorithm",
+            "pce",
+            "--qubits",
+            "2",
+            "--sdk",
+            "native",
+        ]
     )
     err_pce = capsys.readouterr().err
     assert rc_pce == 2

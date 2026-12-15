@@ -11,6 +11,8 @@ Verifies:
   3. `frontend/src/data/verifiedHardwareBenchmarks.ts` matches committed IQM Garnet and
      `batch3_gpu_stretch.json` artifacts verbatim.
   4. All edited frontend files contain zero forbidden purple/violet/indigo hexes or hype copy.
+  5. `README.md` syncs the 2026-12-10 live QPU/GPU artifacts, CLI onboarding commands,
+     and honest notebook labeling.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ import matplotlib.pyplot as plt
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PAPER_BUILDER_PATH = REPO_ROOT / "paper" / "build_paper_and_figures.py"
 MAIN_TEX_PATH = REPO_ROOT / "paper" / "main.tex"
+README_PATH = REPO_ROOT / "README.md"
 IBM_QPU_JSON = (
     REPO_ROOT
     / "experiments"
@@ -169,3 +172,23 @@ def test_frontend_owned_files_have_zero_forbidden_indigo_purple_or_hype() -> Non
             assert token not in lowered, f"Forbidden token `{token}` found in {fpath.name}"
         match = hype_pattern.search(content)
         assert match is None, f"Forbidden hype copy `{match.group(0)}` found in {fpath.name}"
+
+
+def test_readme_synced_with_2026_12_10_artifacts_and_cli_quickstart() -> None:
+    """Verify README.md reflects 2026-12-10 live evidence, CLI commands, and honest notebook label."""
+    readme = README_PATH.read_text(encoding="utf-8")
+    for token in (
+        "dcd696co4aoc73fh4c60",
+        "ibm_fez",
+        "4.15",
+        "37.0%",
+        "38.80",
+        "68.60",
+        "23.67",
+        "pravaha-q demo",
+        "pravaha-q benchmarks",
+        "pravaha-q doctor",
+        "12 Executable Quick-Demo Notebooks",
+    ):
+        assert token in readme, f"Missing expected README token: {token}"
+    assert "12 Interactive Notebooks" not in readme

@@ -1,3 +1,4 @@
+import { ArrowRight, Terminal } from "lucide-react";
 import { AudienceMode, HardwareProofTab, WorkspaceView } from "../types/engine";
 
 export interface PipelineStageDetail {
@@ -152,7 +153,7 @@ export function PipelineStageInspector({
       <div className="pq-stage-inspector-head">
         <div>
           <div className="pq-stage-inspector-kicker">
-            <span>STAGE 0{stage.id + 1}</span>
+            <span>Stage {stage.id + 1}</span>
             <span>·</span>
             <span>{stage.tag}</span>
           </div>
@@ -165,14 +166,16 @@ export function PipelineStageInspector({
             className="pq-btn-primary pq-btn-sm"
             onClick={() => onNavigate(stage.targetView, stage.targetHwTab)}
           >
-            {stage.ctaLabel} &rarr;
+            <span>{stage.ctaLabel}</span>
+            <ArrowRight size={14} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
           </button>
           <button
             type="button"
             className="pq-btn-secondary pq-btn-sm"
             onClick={() => onNavigate("quickstart")}
           >
-            Run CLI Locally
+            <Terminal size={14} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+            <span>Run CLI Locally</span>
           </button>
         </div>
       </div>
@@ -198,7 +201,7 @@ export function PipelineStageInspector({
 
       <div className="pq-stage-artifact-bar">
         <span className="pq-stage-artifact-tag">Verified Reference</span>
-        <code>{stage.artifactSnippet}</code>
+        <code translate="no">{stage.artifactSnippet}</code>
       </div>
     </div>
   );

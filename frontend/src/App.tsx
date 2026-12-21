@@ -1,4 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { KeyboardEvent, useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  Copy,
+  Cpu,
+  ExternalLink,
+  FlaskConical,
+  Play,
+  ShieldCheck,
+  SlidersHorizontal,
+  Terminal,
+  Zap,
+} from "lucide-react";
 import { IbmFezPostSelectionWidget } from "./components/IbmFezPostSelectionWidget";
 import {
   PIPELINE_STAGE_DETAILS,
@@ -57,6 +71,8 @@ const WORKSPACE_TABS: { id: WorkspaceView; label: string; shortLabel: string }[]
   { id: "hardware", label: "Hardware Proof", shortLabel: "Hardware" },
   { id: "quickstart", label: "Quickstart & CLI", shortLabel: "Quickstart" },
 ];
+
+const HW_TAB_ORDER: HardwareProofTab[] = ["qpu", "gpu", "ablation", "zne"];
 
 const QS_DOMAINS: { id: QuickstartDomain; label: string }[] = [
   { id: "edge_ai", label: "Edge-AI Microgrid" },
@@ -188,16 +204,65 @@ export function App() {
   });
 
   const navigateTo = (view: WorkspaceView, targetHwTab?: HardwareProofTab) => {
-    setActiveView(view);
-    if (targetHwTab) {
-      setHwTab(targetHwTab);
-    }
+    const applySwitch = () => {
+      setActiveView(view);
+      if (targetHwTab) {
+        setHwTab(targetHwTab);
+      }
+    };
+
     if (typeof window !== "undefined") {
+      const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      const docWithVt = document as Document & {
+        startViewTransition?: (cb: () => void) => void;
+      };
+      if (!reducedMotion && typeof docWithVt.startViewTransition === "function") {
+        docWithVt.startViewTransition(applySwitch);
+      } else {
+        applySwitch();
+      }
+
       const nextHash = VIEW_HASH_MAP[view];
       if (window.location.hash !== nextHash) {
         window.history.replaceState(null, "", nextHash);
       }
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+    } else {
+      applySwitch();
+    }
+  };
+
+  const handleWorkspaceTabKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const idx = WORKSPACE_TABS.findIndex((t) => t.id === activeView);
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      navigateTo(WORKSPACE_TABS[(idx + 1) % WORKSPACE_TABS.length].id);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      navigateTo(WORKSPACE_TABS[(idx - 1 + WORKSPACE_TABS.length) % WORKSPACE_TABS.length].id);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      navigateTo(WORKSPACE_TABS[0].id);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      navigateTo(WORKSPACE_TABS[WORKSPACE_TABS.length - 1].id);
+    }
+  };
+
+  const handleHwTabKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const idx = HW_TAB_ORDER.indexOf(hwTab);
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setHwTab(HW_TAB_ORDER[(idx + 1) % HW_TAB_ORDER.length]);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setHwTab(HW_TAB_ORDER[(idx - 1 + HW_TAB_ORDER.length) % HW_TAB_ORDER.length]);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setHwTab(HW_TAB_ORDER[0]);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setHwTab(HW_TAB_ORDER[HW_TAB_ORDER.length - 1]);
     }
   };
 
@@ -224,6 +289,7 @@ export function App() {
         numTasks: 4,
         numPowerStates: 3,
         capacityScale: 1.0,
+        enableCubic3Body: false,
       }));
     } else if (id === "peak") {
       setSim((prev) => ({
@@ -232,6 +298,17 @@ export function App() {
         numTasks: 6,
         numPowerStates: 3,
         capacityScale: 0.85,
+        enableCubic3Body: false,
+      }));
+    } else if (id === "cubic_3body") {
+      setSim((prev) => ({
+        ...prev,
+        numNodes: 3,
+        numTasks: 5,
+        numPowerStates: 3,
+        capacityScale: 0.9,
+        algorithm: "bf_dcqo",
+        enableCubic3Body: true,
       }));
     } else {
       setSim((prev) => ({
@@ -240,6 +317,7 @@ export function App() {
         numTasks: 5,
         numPowerStates: 2,
         capacityScale: 0.35,
+        enableCubic3Body: false,
       }));
     }
     triggerPulseAnimation();
@@ -422,7 +500,12 @@ export function App() {
             <span className="pq-version-tag">v0.1.0</span>
           </a>
 
-          <div className="pq-nav-tabs" role="tablist" aria-label="Workspace sections">
+          <div
+            className="pq-nav-tabs"
+            role="tablist"
+            aria-label="Workspace sections"
+            onKeyDown={handleWorkspaceTabKeyDown}
+          >
             {WORKSPACE_TABS.map((tab) => {
               const isActive = activeView === tab.id;
               return (
@@ -465,8 +548,10 @@ export function App() {
               target="_blank"
               rel="noreferrer"
               className="pq-link-btn"
+              style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}
             >
-              GitHub
+              <span>GitHub</span>
+              <ExternalLink size={13} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
             </a>
           </div>
         </div>
@@ -481,16 +566,17 @@ export function App() {
             <section className="pq-hero">
               <div>
                 <div className="pq-eyebrow">
-                  <span>Hybrid Quantum-Classical Optimization</span>
+                  <Cpu size={13} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                  <span>Open-Source Quantum &amp; GPU Optimization Engine</span>
                 </div>
                 <h1>
                   {audience === "plain"
-                    ? "Quantum & GPU optimization for complex scheduling, portfolios, and grids."
+                    ? "Solve hard scheduling & portfolio limits across GPUs and real QPUs."
                     : "Domain-agnostic 3-body HUBO, BF-DCQO, Multistage PCE, and cross-vendor QPU benchmarks."}
                 </h1>
                 <p>
                   {audience === "plain"
-                    ? "PravahaQ solves discrete allocation problems—from Edge-AI server racks and microgrids to financial portfolios and Max-Cut graphs—with mathematical constraint verification and recorded proof on IBM and IQM quantum hardware."
+                    ? "PravahaQ routes server workloads, power budgets, and multi-asset portfolios with a strict mathematical safety check—backed by live runs on IBM Heron r2, IQM Garnet, and Tesla T4 GPUs."
                     : "Compile arbitrary QUBO or 3-body HUBO problems (Edge-AI dispatch, Markowitz portfolios, Max-Cut, custom JSON) to canonical Paulihedral IR, solve on CuPy GPU or superconducting QPUs, and certify feasibility via constrained MILP projection."}
                 </p>
                 <div className="pq-cta-row">
@@ -499,21 +585,16 @@ export function App() {
                     className="pq-btn-primary"
                     onClick={() => navigateTo("hardware")}
                   >
-                    Explore Verified QPU Proof
+                    <FlaskConical size={15} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                    <span>Explore Verified QPU Proof</span>
                   </button>
                   <button
                     type="button"
                     className="pq-btn-secondary"
                     onClick={() => navigateTo("playground")}
                   >
-                    Try Interactive Playground
-                  </button>
-                  <button
-                    type="button"
-                    className="pq-btn-ghost"
-                    onClick={() => navigateTo("quickstart")}
-                  >
-                    Run CLI in 60s &rarr;
+                    <SlidersHorizontal size={15} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                    <span>Try Interactive Playground</span>
                   </button>
                 </div>
               </div>
@@ -573,50 +654,65 @@ export function App() {
 
               <div className="pq-path-grid">
                 <article className="pq-path-card">
-                  <div className="pq-path-tag">Researchers &amp; Physicists</div>
+                  <div className="pq-path-head">
+                    <div className="pq-path-tag">Researchers &amp; Physicists</div>
+                    <span className="pq-path-icon" aria-hidden="true">
+                      <FlaskConical size={15} strokeWidth={1.75} />
+                    </span>
+                  </div>
                   <h3>Inspect Verified QPU &amp; GPU Proof</h3>
                   <p>
-                    Review verbatim IBM Heron r2 (<code>{ibm.jobId}</code>) vs. IQM Garnet (<code>{iqm.jobId}</code>)
-                    distributions, Tesla T4 scaling to N=27 &amp; chi=192, 5-seed ablations, and honest ZNE limits.
+                    Compare IBM Heron r2 (<code translate="no">{fez.backend}</code> 10Q &amp; <code translate="no">{ibm.backend}</code> 6Q) vs. IQM Garnet, Tesla T4 scaling to N=27, and honest ZNE limits.
                   </p>
                   <button
                     type="button"
                     className="pq-path-action"
                     onClick={() => navigateTo("hardware")}
                   >
-                    Open Hardware Proof &rarr;
+                    <span>Open Hardware Proof</span>
+                    <ArrowRight size={14} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
                   </button>
                 </article>
 
                 <article className="pq-path-card">
-                  <div className="pq-path-tag">Engineers &amp; Builders</div>
+                  <div className="pq-path-head">
+                    <div className="pq-path-tag">Engineers &amp; Builders</div>
+                    <span className="pq-path-icon" aria-hidden="true">
+                      <Terminal size={15} strokeWidth={1.75} />
+                    </span>
+                  </div>
                   <h3>Run CLI &amp; Python SDK in 60s</h3>
                   <p>
-                    Generate copy-pasteable commands for Edge-AI Microgrid, Markowitz Portfolio, Weighted Max-Cut, or
-                    custom JSON HUBO across Native, Qiskit, PennyLane, and Cirq backends.
+                    Generate copy-ready commands for Edge-AI, 3-body Portfolio, Max-Cut, or JSON HUBOs across Native, Qiskit, PennyLane, and Cirq.
                   </p>
                   <button
                     type="button"
                     className="pq-path-action"
                     onClick={() => navigateTo("quickstart")}
                   >
-                    Open Quickstart &amp; CLI &rarr;
+                    <span>Open Quickstart &amp; CLI</span>
+                    <ArrowRight size={14} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
                   </button>
                 </article>
 
                 <article className="pq-path-card">
-                  <div className="pq-path-tag">Interactive Exploration</div>
-                  <h3>Stress-Test Cluster Routing Live</h3>
+                  <div className="pq-path-head">
+                    <div className="pq-path-tag">Interactive Exploration</div>
+                    <span className="pq-path-icon" aria-hidden="true">
+                      <SlidersHorizontal size={15} strokeWidth={1.75} />
+                    </span>
+                  </div>
+                  <h3>Stress-Test 4 Live Scenarios</h3>
                   <p>
-                    Explore balanced traffic, peak AI load, and thermal overload rejection directly in your browser—with
-                    zero install and optional advanced physics controls.
+                    Test balanced traffic, peak AI load, 3-body cubic thermal spikes, and infeasible overload rejection directly in-browser.
                   </p>
                   <button
                     type="button"
                     className="pq-path-action"
                     onClick={() => navigateTo("playground")}
                   >
-                    Open Playground &rarr;
+                    <span>Open Playground</span>
+                    <ArrowRight size={14} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
                   </button>
                 </article>
               </div>
@@ -645,7 +741,7 @@ export function App() {
                     onClick={() => setActiveStep(step.id)}
                   >
                     <div className="pq-step-num">
-                      <span>STEP 0{step.id + 1}</span>
+                      <span>Stage {step.id + 1}</span>
                       <span>{step.tag}</span>
                     </div>
                     <div className="pq-step-title">
@@ -692,8 +788,7 @@ export function App() {
                       <span className="pq-hw-pill cpu" style={{ marginRight: "0.45rem" }}>
                         Browser Heuristic Preview
                       </span>
-                      <strong>Browser Heuristic Preview</strong> — Run local CLI/Python for exact HUBO/Qiskit/GPU
-                      solver.
+                      Run local CLI/Python for exact HUBO, Qiskit, GPU, or QPU execution.
                     </>
                   )}
                 </span>
@@ -704,14 +799,16 @@ export function App() {
                   className="pq-btn-ghost pq-btn-sm"
                   onClick={() => navigateTo("quickstart")}
                 >
-                  Open Quickstart &amp; CLI &rarr;
+                  <span>Open Quickstart &amp; CLI</span>
+                  <ArrowRight size={13} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   className="pq-btn-secondary pq-btn-sm"
                   onClick={triggerPulseAnimation}
                 >
-                  {isOptimizing ? "Animating Flow..." : "Animate Flow"}
+                  <Play size={13} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                  <span>{isOptimizing ? "Animating Flow…" : "Animate Flow"}</span>
                 </button>
               </div>
             </div>
@@ -781,7 +878,10 @@ export function App() {
                       className={`pq-preset-btn ${preset === "balanced" ? "active" : ""}`}
                       onClick={() => applyPreset("balanced")}
                     >
-                      <span>Balanced Office Load</span>
+                      <span className="pq-preset-name">
+                        <ShieldCheck size={14} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                        Balanced Office Load
+                      </span>
                       <span style={{ fontSize: "0.72rem", opacity: 0.75 }}>3N · 4T</span>
                     </button>
                     <button
@@ -789,15 +889,32 @@ export function App() {
                       className={`pq-preset-btn ${preset === "peak" ? "active" : ""}`}
                       onClick={() => applyPreset("peak")}
                     >
-                      <span>Peak AI Traffic</span>
+                      <span className="pq-preset-name">
+                        <Cpu size={14} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                        Peak AI Traffic
+                      </span>
                       <span style={{ fontSize: "0.72rem", opacity: 0.75 }}>3N · 6T</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`pq-preset-btn cubic ${preset === "cubic_3body" ? "active" : ""}`}
+                      onClick={() => applyPreset("cubic_3body")}
+                    >
+                      <span className="pq-preset-name">
+                        <Zap size={14} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                        3-Body Cubic Spike
+                      </span>
+                      <span style={{ fontSize: "0.72rem", opacity: 0.75, whiteSpace: "nowrap" }}>3-Body</span>
                     </button>
                     <button
                       type="button"
                       className={`pq-preset-btn overload ${preset === "overload" ? "active" : ""}`}
                       onClick={() => applyPreset("overload")}
                     >
-                      <span>Thermal Overload Stress Test</span>
+                      <span className="pq-preset-name">
+                        <AlertTriangle size={14} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                        Thermal Overload Stress Test
+                      </span>
                       <span style={{ fontSize: "0.72rem", opacity: 0.75 }}>Infeasible</span>
                     </button>
                   </div>
@@ -1316,10 +1433,15 @@ export function App() {
                           className="pq-copy-btn"
                           onClick={() => handleCopy("qasm", physics.openqasm3)}
                         >
-                          {copiedKey === "qasm" ? "Copied" : "Copy"}
+                          {copiedKey === "qasm" ? (
+                            <Check size={13} strokeWidth={2} className="pq-icon" aria-hidden="true" />
+                          ) : (
+                            <Copy size={13} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                          )}
+                          <span>{copiedKey === "qasm" ? "Copied" : "Copy"}</span>
                         </button>
                       </div>
-                      <pre>{physics.openqasm3}</pre>
+                      <pre translate="no">{physics.openqasm3}</pre>
                     </div>
 
                     <div className="pq-code-panel">
@@ -1330,10 +1452,15 @@ export function App() {
                           className="pq-copy-btn"
                           onClick={() => handleCopy("cudaq", physics.cudaqCode)}
                         >
-                          {copiedKey === "cudaq" ? "Copied" : "Copy"}
+                          {copiedKey === "cudaq" ? (
+                            <Check size={13} strokeWidth={2} className="pq-icon" aria-hidden="true" />
+                          ) : (
+                            <Copy size={13} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                          )}
+                          <span>{copiedKey === "cudaq" ? "Copied" : "Copy"}</span>
                         </button>
                       </div>
-                      <pre>{physics.cudaqCode}</pre>
+                      <pre translate="no">{physics.cudaqCode}</pre>
                     </div>
                   </div>
                 )}
@@ -1442,15 +1569,57 @@ export function App() {
               <div className="pq-hw-provenance">
                 <span>
                   <strong>IBM 10Q:</strong>{" "}
-                  <code>{fez.backend}</code> (<code>{fez.jobId}</code>)
+                  <code translate="no">{fez.backend}</code>{" "}
+                  <button
+                    type="button"
+                    className={`pq-job-copy-btn ${copiedKey === "job-fez" ? "copied" : ""}`}
+                    onClick={() => handleCopy("job-fez", fez.jobId)}
+                    title="Copy IBM ibm_fez 10Q job ID"
+                    translate="no"
+                  >
+                    <span>{fez.jobId}</span>
+                    {copiedKey === "job-fez" ? (
+                      <Check size={12} strokeWidth={2} className="pq-icon" aria-hidden="true" />
+                    ) : (
+                      <Copy size={12} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                    )}
+                  </button>
                 </span>
                 <span>
                   <strong>IBM 6Q:</strong>{" "}
-                  <code>{ibm.backend}</code> (<code>{ibm.jobId}</code>)
+                  <code translate="no">{ibm.backend}</code>{" "}
+                  <button
+                    type="button"
+                    className={`pq-job-copy-btn ${copiedKey === "job-ibm" ? "copied" : ""}`}
+                    onClick={() => handleCopy("job-ibm", ibm.jobId)}
+                    title="Copy IBM ibm_marrakesh 6Q job ID"
+                    translate="no"
+                  >
+                    <span>{ibm.jobId}</span>
+                    {copiedKey === "job-ibm" ? (
+                      <Check size={12} strokeWidth={2} className="pq-icon" aria-hidden="true" />
+                    ) : (
+                      <Copy size={12} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                    )}
+                  </button>
                 </span>
                 <span>
                   <strong>IQM 6Q:</strong>{" "}
-                  <code>{iqm.backend}</code> (<code>{iqm.jobId}</code>)
+                  <code translate="no">{iqm.backend}</code>{" "}
+                  <button
+                    type="button"
+                    className={`pq-job-copy-btn ${copiedKey === "job-iqm" ? "copied" : ""}`}
+                    onClick={() => handleCopy("job-iqm", iqm.jobId)}
+                    title="Copy IQM Garnet 6Q job ID"
+                    translate="no"
+                  >
+                    <span>{iqm.jobId.slice(0, 8)}…{iqm.jobId.slice(-4)}</span>
+                    {copiedKey === "job-iqm" ? (
+                      <Check size={12} strokeWidth={2} className="pq-icon" aria-hidden="true" />
+                    ) : (
+                      <Copy size={12} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                    )}
+                  </button>
                 </span>
                 <span>
                   <strong>GPU Node:</strong> {VERIFIED_HARDWARE_BENCHMARKS.provenance.tyroneHost} (
@@ -1459,7 +1628,12 @@ export function App() {
               </div>
 
               {/* 4 Verified Sub-Tabs */}
-              <div className="pq-hw-tabs" role="tablist" aria-label="Verified hardware telemetry views">
+              <div
+                className="pq-hw-tabs"
+                role="tablist"
+                aria-label="Verified hardware telemetry views"
+                onKeyDown={handleHwTabKeyDown}
+              >
                 <button
                   type="button"
                   role="tab"
@@ -2234,54 +2408,69 @@ export function App() {
               <div className="pq-qs-steps">
                 <div className="pq-qs-step-card">
                   <div className="pq-step-num">
-                    <span>STEP 01</span>
+                    <span>Step 1</span>
                     <span>Install</span>
                   </div>
                   <h3>Install Package &amp; Quantum Backends</h3>
                   <div className="pq-cmd-line">
-                    <code>pip install -e &quot;.[dev,quantum]&quot;</code>
+                    <code translate="no">pip install -e &quot;.[dev,quantum]&quot;</code>
                     <button
                       type="button"
                       className="pq-copy-btn dark"
                       onClick={() => handleCopy("install", 'pip install -e ".[dev,quantum]"')}
                     >
-                      {copiedKey === "install" ? "Copied" : "Copy"}
+                      {copiedKey === "install" ? (
+                        <Check size={13} strokeWidth={2} className="pq-icon" aria-hidden="true" />
+                      ) : (
+                        <Copy size={13} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                      )}
+                      <span>{copiedKey === "install" ? "Copied" : "Copy"}</span>
                     </button>
                   </div>
                 </div>
 
                 <div className="pq-qs-step-card">
                   <div className="pq-step-num">
-                    <span>STEP 02</span>
+                    <span>Step 2</span>
                     <span>Guided Tour</span>
                   </div>
                   <h3>Run 2-Domain Guided Demo (&lt;3s)</h3>
                   <div className="pq-cmd-line">
-                    <code>pravaha-q demo</code>
+                    <code translate="no">pravaha-q demo</code>
                     <button
                       type="button"
                       className="pq-copy-btn dark"
                       onClick={() => handleCopy("demo", "pravaha-q demo")}
                     >
-                      {copiedKey === "demo" ? "Copied" : "Copy"}
+                      {copiedKey === "demo" ? (
+                        <Check size={13} strokeWidth={2} className="pq-icon" aria-hidden="true" />
+                      ) : (
+                        <Copy size={13} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                      )}
+                      <span>{copiedKey === "demo" ? "Copied" : "Copy"}</span>
                     </button>
                   </div>
                 </div>
 
                 <div className="pq-qs-step-card">
                   <div className="pq-step-num">
-                    <span>STEP 03</span>
+                    <span>Step 3</span>
                     <span>Verify</span>
                   </div>
                   <h3>Inspect Hardware Proof &amp; Diagnostics</h3>
                   <div className="pq-cmd-line">
-                    <code>pravaha-q benchmarks &amp;&amp; pravaha-q doctor</code>
+                    <code translate="no">pravaha-q benchmarks &amp;&amp; pravaha-q doctor</code>
                     <button
                       type="button"
                       className="pq-copy-btn dark"
                       onClick={() => handleCopy("bench", "pravaha-q benchmarks && pravaha-q doctor")}
                     >
-                      {copiedKey === "bench" ? "Copied" : "Copy"}
+                      {copiedKey === "bench" ? (
+                        <Check size={13} strokeWidth={2} className="pq-icon" aria-hidden="true" />
+                      ) : (
+                        <Copy size={13} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                      )}
+                      <span>{copiedKey === "bench" ? "Copied" : "Copy"}</span>
                     </button>
                   </div>
                 </div>
@@ -2360,10 +2549,15 @@ export function App() {
                         className="pq-copy-btn"
                         onClick={() => handleCopy("qs-cli", quickstartSnippets.cli)}
                       >
-                        {copiedKey === "qs-cli" ? "Copied" : "Copy"}
+                        {copiedKey === "qs-cli" ? (
+                          <Check size={13} strokeWidth={2} className="pq-icon" aria-hidden="true" />
+                        ) : (
+                          <Copy size={13} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                        )}
+                        <span>{copiedKey === "qs-cli" ? "Copied" : "Copy"}</span>
                       </button>
                     </div>
-                    <pre>{quickstartSnippets.cli}</pre>
+                    <pre translate="no">{quickstartSnippets.cli}</pre>
                   </div>
 
                   <div className="pq-code-panel">
@@ -2374,10 +2568,15 @@ export function App() {
                         className="pq-copy-btn"
                         onClick={() => handleCopy("qs-py", quickstartSnippets.python)}
                       >
-                        {copiedKey === "qs-py" ? "Copied" : "Copy"}
+                        {copiedKey === "qs-py" ? (
+                          <Check size={13} strokeWidth={2} className="pq-icon" aria-hidden="true" />
+                        ) : (
+                          <Copy size={13} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                        )}
+                        <span>{copiedKey === "qs-py" ? "Copied" : "Copy"}</span>
                       </button>
                     </div>
-                    <pre>{quickstartSnippets.python}</pre>
+                    <pre translate="no">{quickstartSnippets.python}</pre>
                   </div>
                 </div>
               </div>

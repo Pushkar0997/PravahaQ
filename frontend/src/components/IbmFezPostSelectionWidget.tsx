@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { KeyboardEvent, useState } from "react";
+import { AlertTriangle, ShieldCheck } from "lucide-react";
 import { AudienceMode, VerifiedIbmFez10qRun } from "../types/engine";
 
 interface IbmFezPostSelectionWidgetProps {
@@ -14,6 +15,19 @@ export function IbmFezPostSelectionWidget({
 }: IbmFezPostSelectionWidgetProps) {
   const [mode, setMode] = useState<SelectionMode>("validator");
   const isValidator = mode === "validator";
+
+  const onModeKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      setMode((prev) => (prev === "validator" ? "blind" : "validator"));
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setMode("validator");
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setMode("blind");
+    }
+  };
 
   const blind = fez.blindSelection;
   const post = fez.validatorPostSelection;
@@ -53,6 +67,7 @@ export function IbmFezPostSelectionWidget({
           className="pq-fez-toggle"
           role="tablist"
           aria-label="ibm_fez 10Q bitstring selection strategy"
+          onKeyDown={onModeKeyDown}
         >
           <button
             type="button"
@@ -61,6 +76,7 @@ export function IbmFezPostSelectionWidget({
             className={`pq-fez-toggle-btn ${isValidator ? "active" : ""}`}
             onClick={() => setMode("validator")}
           >
+            <ShieldCheck size={14} strokeWidth={1.75} className="pq-icon" style={{ marginRight: "0.35rem" }} aria-hidden="true" />
             Validator Post-Selection (-{post.costReductionPctVsBlind.toFixed(1)}%)
           </button>
           <button
@@ -70,6 +86,7 @@ export function IbmFezPostSelectionWidget({
             className={`pq-fez-toggle-btn ${!isValidator ? "active warn" : ""}`}
             onClick={() => setMode("blind")}
           >
+            <AlertTriangle size={14} strokeWidth={1.75} className="pq-icon" style={{ marginRight: "0.35rem" }} aria-hidden="true" />
             Blind argmin(E_ising) + MILP
           </button>
         </div>
@@ -91,7 +108,7 @@ export function IbmFezPostSelectionWidget({
             <div>
               <div className="pq-hw-kpi-label">Selected Raw Bitstring</div>
               <div className="pq-fez-bitstring">
-                <code>{isValidator ? post.bitstring : blind.bitstring}</code>
+                <code translate="no">{isValidator ? post.bitstring : blind.bitstring}</code>
               </div>
               <div className="pq-hw-kpi-sub">
                 {isValidator

@@ -1,8 +1,10 @@
 # PravahaQ (`v0.1.0`)
 
-**PravahaQ** is a domain-agnostic 3-Body HUBO, Bias-Field Digitized Counterdiabatic (`BF-DCQO`), Multistage Pauli Correlation Encoding (`PCE`), and GPU Tensor-Network (`MPS`) optimization and cross-vendor QPU benchmarking engine — demonstrated on Coupled Edge-AI & 3-Phase Microgrid Dispatch and directly extensible to Portfolio Optimization, Max-Cut, and combinatorial drug-discovery HUBOs.
+**Solve hard scheduling, energy-grid, and portfolio constraints across GPUs and real superconducting quantum computers — with a mathematical safety check that never deploys an invalid solution.**
 
-[LaTeX Source & Figure Builder](paper/main.tex) | [Mathematical Specification](docs/03_MATHEMATICAL_SPECIFICATION.md) | [Worked 3-Qubit Math Walkthrough](docs/01_VISUAL_MATH_WALKTHROUGH.md) | [12 Executable Quick-Demo Notebooks](#executable-quick-demo-notebooks)
+Under the hood, **PravahaQ** is an open-source, domain-agnostic 3-Body HUBO compiler, Bias-Field Digitized Counterdiabatic (`BF-DCQO`), Multistage Pauli Correlation Encoding (`PCE`), and GPU Tensor-Network (`MPS`) benchmarking engine, verified live on **IBM Heron r2 (`ibm_marrakesh` 6Q, `ibm_fez` 10Q)**, **IQM Resonance (`garnet` 6Q)**, and **NVIDIA Tesla T4 GPUs** (up to 27Q statevectors, 24-asset 3-body portfolios, and `N=20, chi=128` dense-MPS).
+
+[Live Interactive Showcase & Hardware Proof](https://pravaha-q.vercel.app) | [LaTeX Paper & Figure Builder](paper/main.tex) | [Mathematical Specification](docs/03_MATHEMATICAL_SPECIFICATION.md) | [Worked 3-Qubit Math Walkthrough](docs/01_VISUAL_MATH_WALKTHROUGH.md) | [12 Executable Quick-Demo Notebooks](#executable-quick-demo-notebooks)
 
 ---
 

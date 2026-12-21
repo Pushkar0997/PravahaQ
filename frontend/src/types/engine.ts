@@ -13,7 +13,7 @@ export type AudienceMode = "plain" | "technical";
 
 export type WorkspaceView = "overview" | "playground" | "hardware" | "quickstart";
 
-export type ScenarioPresetId = "balanced" | "peak" | "overload";
+export type ScenarioPresetId = "balanced" | "peak" | "cubic_3body" | "overload";
 
 export type HardwareProofTab = "qpu" | "gpu" | "ablation" | "zne";
 

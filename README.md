@@ -1,10 +1,77 @@
-# PravahaQ (`v0.1.0`)
+<div align="center">
 
-**Solve hard scheduling, energy-grid, and portfolio constraints across GPUs and real superconducting quantum computers — with a mathematical safety check that never deploys an invalid solution.**
+# PravahaQ
+
+**प्रवाह (Pravaha) · `v0.1.0`**
+
+### Solve hard scheduling, energy-grid, and portfolio constraints across GPUs and real superconducting quantum computers — with a mathematical safety check that never deploys an invalid solution.
+
+[![CI Verification Matrix](https://github.com/Pushkar0997/PravahaQ/actions/workflows/ci-verification-matrix.yml/badge.svg)](https://github.com/Pushkar0997/PravahaQ/actions/workflows/ci-verification-matrix.yml)
+[![Benchmark Regression Guard](https://github.com/Pushkar0997/PravahaQ/actions/workflows/benchmark-regression-guard.yml/badge.svg)](https://github.com/Pushkar0997/PravahaQ/actions/workflows/benchmark-regression-guard.yml)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-0F172A?style=flat&logo=python&logoColor=white)](pyproject.toml)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-0F766E?style=flat)](LICENSE)
+[![Live Showcase](https://img.shields.io/badge/Live_Showcase-pravaha--q.vercel.app-0F766E?style=flat&logo=vercel&logoColor=white)](https://pravaha-q.vercel.app)
+[![Hardware Verified](https://img.shields.io/badge/QPUs-IBM_Heron_r2_%2B_IQM_Garnet-0F172A?style=flat)](#1-cross-vendor-live-superconducting-qpu-proof-6-qubit--10-qubit-coupled-hubo)
+
+<p>
+  <a href="https://pravaha-q.vercel.app"><strong>Live Interactive Showcase &amp; Hardware Proof</strong></a> ·
+  <a href="#30-second-interactive-walkthrough-zero-login">30-Second Walkthrough</a> ·
+  <a href="#verified-cross-vendor-qpu--tesla-t4-gpu-benchmarks">Hardware Benchmarks</a> ·
+  <a href="#60-second-quickstart">60-Second Quickstart</a> ·
+  <a href="paper/main.tex">LaTeX Paper &amp; Figure Builder</a> ·
+  <a href="docs/03_MATHEMATICAL_SPECIFICATION.md">Mathematical Specification</a> ·
+  <a href="docs/01_VISUAL_MATH_WALKTHROUGH.md">Worked 3-Qubit Math Walkthrough</a> ·
+  <a href="#executable-quick-demo-notebooks">12 Executable Quick-Demo Notebooks</a>
+</p>
+
+<a href="https://pravaha-q.vercel.app">
+  <img src="frontend/public/og-pravahaq.png" alt="PravahaQ — Hybrid HPC-Quantum Optimization Engine verified on IBM Heron r2, IQM Garnet, and NVIDIA Tesla T4 GPUs" width="100%" />
+</a>
+
+*Click the preview above to open the zero-login showcase at [**pravaha-q.vercel.app**](https://pravaha-q.vercel.app) — toggle **Plain English** or **Quantum & Math** views, test 4 live constraint scenarios, and audit every raw QPU Job ID.*
+
+</div>
+
+---
 
 Under the hood, **PravahaQ** is an open-source, domain-agnostic 3-Body HUBO compiler, Bias-Field Digitized Counterdiabatic (`BF-DCQO`), Multistage Pauli Correlation Encoding (`PCE`), and GPU Tensor-Network (`MPS`) benchmarking engine, verified live on **IBM Heron r2 (`ibm_marrakesh` 6Q, `ibm_fez` 10Q)**, **IQM Resonance (`garnet` 6Q)**, and **NVIDIA Tesla T4 GPUs** (up to 27Q statevectors, 24-asset 3-body portfolios, and `N=20, chi=128` dense-MPS).
 
-[Live Interactive Showcase & Hardware Proof](https://pravaha-q.vercel.app) | [LaTeX Paper & Figure Builder](paper/main.tex) | [Mathematical Specification](docs/03_MATHEMATICAL_SPECIFICATION.md) | [Worked 3-Qubit Math Walkthrough](docs/01_VISUAL_MATH_WALKTHROUGH.md) | [12 Executable Quick-Demo Notebooks](#executable-quick-demo-notebooks)
+### At a Glance — Verified Empirical Highlights
+
+| Live 10Q `ibm_fez` Discovery | Cross-Vendor 6Q QPU Parity | Tesla T4 GPU Scaling (`Tyrone`) | Engineering & Verification Bar |
+| :---: | :---: | :---: | :---: |
+| **`4.15×` enrichment · `-37.0%` cost** | **Exact `"010101"` (`Hamming 0`)** | **`23.67×` 3-seed speedup (`N=22`)** | **`85 / 85` tests · `100%` feasible** |
+| `108/1,024` feasible shots (`25/26` valid states); validator post-selection beats blind `argmin(E_ising)` (`10.107 → 6.367`) | Matched exact global optimum on **IBM `ibm_marrakesh`** (`4.7%`) and **IQM `garnet`** (`9.4%` #1 mode, `-39.8%` depth) | Scales to **`N=27`** (`134.22M` amps, `63.23s`), **`24A`** 3-body portfolio (`38.80s`), **`χ=192`** & **`N=20, χ=128`** MPS | Deterministic HiGHS MILP repair, `0` synthetic paper figures, `0` `--strict-warn` UI findings, green CI + Vercel |
+
+---
+
+## Why PravahaQ Exists (The Unbalanced Penalty Trap)
+
+Real engineering optimization — GPU cluster routing, microgrid thermal dispatch, or sector-constrained portfolios — comes with **hard physical limits**. Encoding those inequalities into a quantum Ising Hamiltonian with zero slack qubits (Montañez-Barrera unbalanced penalization) saves qubits, but exposes a practical failure mode on real noisy hardware:
+
+1. **Penalty Misranking on Live QPUs:** An infeasible bitstring can sit at a *lower* Ising penalty energy $E_{\text{Ising}}$ than the true feasible optimum. On our live 10-qubit **`ibm_fez`** run (`dcd696co4aoc73fh4c60`), the infeasible state `"0101011010"` had $E_{\text{Ising}} = 3.091$, whereas the exact feasible global optimum `"0101011001"` sat at $E_{\text{Ising}} = 6.041$.
+2. **Why Blind Energy Minimization Fails:** Taking raw $\arg\min(E_{\text{Ising}})$ and applying post-hoc MILP repair yielded an operational cost of **`10.107`**.
+3. **PravahaQ's 2-Layer Separation:** PravahaQ separates **quantum/GPU candidate sampling** (`BF-DCQO`, `PCE`, `IQO-BnB`, `MPS`) from **independent feasibility verification + deterministic HiGHS MILP repair**. Filtering the exact same `ibm_fez` shot histogram through the feasibility validator recovered `"0101011001"` directly (`Hamming 0`), cutting operational cost by **`-37.0%`** (`10.107 → 6.367`).
+
+```mermaid
+flowchart LR
+    A["Problem Spec<br/>Edge-AI · Portfolio · Max-Cut · JSON"] --> B["Vaisheshika 3-Body HUBO<br/>+ Unbalanced Penalty (0 Slack)"]
+    B --> C["Quantum / GPU Solvers<br/>BF-DCQO · Multistage PCE · IQO-BnB · MPS"]
+    C --> D["Execution Backends<br/>IBM Heron r2 · IQM Garnet · Tesla T4 CuPy"]
+    D --> E["Independent Feasibility Validator<br/>+ Deterministic HiGHS MILP Repair"]
+    E --> F["Certified Feasible Output<br/>100% Valid · Verbatim JSON Proof"]
+```
+
+---
+
+## 30-Second Interactive Walkthrough (Zero Login)
+
+Inspect every hardware result and feel the constraint engine live in your browser at **[https://pravaha-q.vercel.app](https://pravaha-q.vercel.app)** — **zero signup, zero BYOK key walls, zero faked hardware runs**:
+
+1. **Overview (`#overview`):** Switch between **Plain English** and **Quantum & Math** in the top bar. Click **Stages 1–4** in the pipeline diagram to inspect how raw physical limits compile into a 3-local Ising spin glass and pass through deterministic verification.
+2. **Playground (`#playground`):** Toggle across **4 contrasting presets** — *Balanced Load*, *Peak AI Traffic*, *3-Body Cubic Spike* (activates `T_ijk` cubic couplings directly), and *Thermal Overload* (`PROVEN_INFEASIBLE` honest rejection) — or click **Connect Local FastAPI** (`localhost:8000`) to sync with the full local Python solver.
+3. **Hardware Proof (`#hardware-proof`):** Audit verbatim JSON results across 4 sub-tabs (**Cross-Vendor QPUs**, **Tesla T4 GPU Scaling**, **5-Seed Ablations**, **ZNE Noise Limits**). Toggle the interactive **`ibm_fez` 10Q Validator Post-Selection vs. Blind `argmin(E_ising)`** comparator (`10.107 → 6.367`, `-37.0%`) and 1-click copy any raw IBM or IQM Job ID.
+4. **Quickstart & CLI (`#quickstart`):** Copy the verified 60-second `pravaha-q` CLI or 5-line `PravahaClient` Python snippet to run locally.
 
 ---
 
@@ -20,7 +87,12 @@ Every metric below is read verbatim from committed artifacts under `experiments/
 | **IQM Resonance (`garnet`)** | 6Q (`2N-3T-1R`), 20Q Square-Lattice | `01a254c8-8f80-724c-b84c-0c87d9f11e2e` | 256 | 91 / 145 | **`24 / 256` (`9.4%`, #1 mode, `"010101"`)** | `7.167322` | `0` | [`iqm_smoke_garnet_20261208T083351Z.json`](experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json) |
 | **IBM Heron r2 (`ibm_fez`)** | **10Q (`2N-3T-2R`), 156Q Heavy-Hex** | `dcd696co4aoc73fh4c60` | 1,024 | 188 / 328 | **`108 / 1,024` (`10.55%`) feas (`4.15×` enrichment); opt `"0101011001"` (`4` sh), #2 `"0101101010"` (`9` sh)** | **`6.367322`** | `0` | [`qpu_smoke_least_busy_20261210T083928Z.json`](experiments/results/qpu_runs/qpu_smoke_least_busy_20261210T083928Z.json) |
 
-All three runs executed Paulihedral-compiled BF-DCQO circuits on live hardware (`ExecutionMode.HARDWARE`, `is_fallback=false`) with single-register measurement and big-endian bitstring decoding. On the 10-qubit `ibm_fez` run (`median_2q_error = 0.00268`), only `26 / 1,024` (`2.54%`) states are feasible, yet hardware sampled `108 / 1,024` (`10.55%`) raw feasible shots (`4.15×` enrichment across `25 / 26` distinct feasible states). Because an infeasible state (`"0101011010"`, $E_{\text{Ising}} = 3.091$) sat lower in unbalanced Ising penalty energy than the true feasible optimum ($E_{\text{Ising}} = 6.041$), deterministic validator-filtered post-selection cut operational cost by **`-37.0%`** vs. blind $\arg\min(E_{\text{Ising}})$ + MILP repair (`10.107 -> 6.367`).
+> [!IMPORTANT]
+> **Live Hardware Finding (`ibm_fez` 10Q):** All three runs executed Paulihedral-compiled BF-DCQO circuits on live hardware (`ExecutionMode.HARDWARE`, `is_fallback=false`) with single-register measurement and big-endian bitstring decoding. On the 10-qubit `ibm_fez` run (`median_2q_error = 0.00268`), only `26 / 1,024` (`2.54%`) states are feasible, yet hardware sampled `108 / 1,024` (`10.55%`) raw feasible shots (`4.15×` enrichment across `25 / 26` distinct feasible states). Because an infeasible state (`"0101011010"`, $E_{\text{Ising}} = 3.091$) sat lower in unbalanced Ising penalty energy than the true feasible optimum ($E_{\text{Ising}} = 6.041$), deterministic validator-filtered post-selection cut operational cost by **`-37.0%`** vs. blind $\arg\min(E_{\text{Ising}})$ + MILP repair (`10.107 -> 6.367`).
+
+<p align="center">
+  <img src="docs/assets/fig8_ibm_fez_10q_enrichment_and_postselection.png" alt="Live 10-qubit ibm_fez 4.15x feasibility enrichment and -37.0% operational cost win from validator post-selection vs blind Ising argmin" width="96%" />
+</p>
 
 ### 2. NVIDIA Tesla T4 GPU vs. 96-Core Xeon Gold 5220R (`Tyrone`)
 
@@ -37,6 +109,10 @@ All three runs executed Paulihedral-compiled BF-DCQO circuits on live hardware (
 | **Dense-MPS Stretch** | **$N = 16, \chi = 192$** / **$N = 20, \chi = 128$** | — | **`31.91 s`** / **`68.60 s`** | `10.09 GiB` (`trunc = 0.4103`) / `5.08 GiB` pool | [`batch3_gpu_stretch.json`](experiments/results/tyrone_runs_batch2/batch3_gpu_stretch.json) · [`batch5_portfolio_and_mps_stretch_gpu.json`](experiments/results/tyrone_runs_batch2/batch5_portfolio_and_mps_stretch_gpu.json) |
 | **5-Seed Multi-Scale Ablation** | `48V/6Q` (100 total runs) | — | — | **Adjoint `L-BFGS-B` PCE #1 (`67.720`)** vs. greedy (`68.030`), SA (`69.969`), random (`77.312`); `100%` repaired feasibility | [`summary.json`](experiments/results/tyrone_runs_batch2/summary.json) |
 | **Hardware-Calibrated ZNE** | $p_{2Q} \in [0.001, 0.005]$ (24 runs) | — | — | **`73.1%`** bias cut at $p_{2Q}=0.001$ (`19.540 -> 17.701` vs. ideal `17.023`); `52.2%` at $p_{2Q}=0.005$ | [`summary.json`](experiments/results/tyrone_runs/summary.json) |
+
+<p align="center">
+  <img src="docs/assets/fig10_batch2_dense_mps_n26_and_ibm_marrakesh_qpu.png" alt="Dense-MPS N=16 crossover to chi=192, on-device BF-DCQO scaling to N=27 on Tesla T4, and cross-vendor IBM ibm_marrakesh vs IQM Garnet 6Q shot distributions" width="98%" />
+</p>
 
 ---
 
@@ -100,11 +176,27 @@ pravaha-q optimize --domain edge_ai --nodes 4 --tasks 4 --algorithm pce --qubits
 pravaha-q compile --nodes 2 --tasks 3 --target cudaq --topology grid
 ```
 
+<details>
+<summary><strong>Optional: Zero-Shot Dry-Run for Live IBM Heron &amp; IQM Garnet Hardware Harnesses</strong></summary>
+
+Both hardware scripts default strictly to **`0`-shot `--dry-run`** (transpilation, ISA verification, and credential redaction without touching live queues). Submitting real QPU jobs requires passing `--submit --confirm-live-qpu` explicitly:
+
+```bash
+# IBM Quantum Runtime dry-run (0 shots spent)
+python experiments/run_ibm_qpu_smoke.py --dry-run
+
+# IQM Resonance Garnet dry-run (0 shots spent; install iqm-client[qiskit] in a separate venv)
+python experiments/run_iqm_qpu_smoke.py --dry-run
+```
+
+</details>
+
 ---
 
 ## Honest Limitations & Negative Results
 
-To keep this repository scientifically grounded for quantum computing researchers, we explicitly document where classical baselines or hardware noise currently limit performance:
+> [!NOTE]
+> To keep this repository scientifically grounded for quantum computing researchers, we explicitly document where classical baselines or hardware noise currently limit performance.
 
 1. **Small-Instance GPU Overhead:** On small statevectors ($N \le 12$ for `BF-DCQO`) and low-entanglement bond dimensions ($\chi \le 32$ for `MPSSimulator`), CUDA/cuSOLVER kernel launch latency makes the Tesla T4 slower than CPU execution. `MPSSimulator(..., backend="auto")` therefore dispatches to CPU below `AUTO_GPU_BOND_DIM_THRESHOLD = 64` and to GPU at $\chi \ge 64$.
 2. **High-Noise ZNE Saturation:** Richardson Zero-Noise Extrapolation (`c = 1, 3, 5`) cuts expectation bias by `73.1%` at $p_{2Q} = 0.001$ and `52.2%` at $p_{2Q} = 0.005$, but saturates and slightly overshoots at $p_{2Q} = 0.035$ (`28.373 -> 28.894`, `-4.59%`) as folded circuits approach the maximally mixed state.
@@ -135,7 +227,41 @@ Inequality constraints $g(\mathbf{x}) = C_{\max} - \sum_i w_i x_i \ge 0$ are com
 
 ---
 
-## Repository Structure
+## Verification & Quality Gates
+
+| Gate | Status | Verified Scope |
+| :--- | :---: | :--- |
+| **Python Test Suite (`pytest -q`)** | **PASS (`85/85`)** | Unit, integration, cross-SDK parity (Qiskit v2 / PennyLane / Cirq), property invariants, CLI UX, API CORS, and live-JSON paper sync (`0` COBYLA warnings) |
+| **GitHub Actions CI** | **GREEN** | [`ci-verification-matrix.yml`](.github/workflows/ci-verification-matrix.yml), [`benchmark-regression-guard.yml`](.github/workflows/benchmark-regression-guard.yml), and [`latex-paper-compiler.yml`](.github/workflows/latex-paper-compiler.yml) |
+| **Paper & Figures Integrity** | **PASS** | All 10 figures generated deterministically from committed JSONs under `experiments/results/` (`0` hardcoded synthetic arrays; escaped LaTeX tables) |
+| **Frontend Build & Typecheck** | **PASS** | `npx tsc --noEmit && npm run build` (`0` TypeScript errors, deployed live on Vercel) |
+| **Responsive Pixel-Geometry QA** | **PASS (`9.18/10`)** | Inspected live at `1440×900` (desktop) and `390×844` (mobile) — `0` console/page errors, `0` failed requests, `0px` horizontal overflow, `>= 44px` mobile tap targets |
+
+---
+
+## Full-Stack Control Plane & REST API
+
+```bash
+# Start FastAPI backend on http://localhost:8000 (explicit CORS allowlist, allow_credentials=False)
+uvicorn api.main:app --reload --port 8000
+
+# In a second terminal, start the React/TypeScript frontend on http://localhost:5173
+cd frontend && npm install && npm run dev
+```
+
+| Method & Endpoint | Purpose |
+| :--- | :--- |
+| `GET /api/v1/health` | Liveness & readiness probe (`version`, `compiler`, `jobs_executed`) |
+| `GET /api/v1/metrics` | Prometheus text telemetry scrape endpoint |
+| `POST /api/v1/topology/generate` | Synthesize coupled Edge-AI + 3-Phase Microgrid digital twin |
+| `POST /api/v1/compiler/inspect` | Compile 3-Body HUBO → Ising Spin Glass + Paulihedral OpenQASM 3.0 / CUDA-Q IR |
+| `POST /api/v1/optimize/run` | Run `bf_dcqo`, `pce`, `iqo_bnb`, or `mps` with deterministic MILP feasibility repair |
+| `POST /api/v1/benchmarks/landscape` | Compute 2D $(\gamma, \beta)$ energy landscape tomography |
+| `POST /api/v1/benchmarks/compare-sdks` | Cross-SDK parity across Qiskit v2, PennyLane, Cirq, MPS, and exact spectral reference |
+
+---
+
+## Repository Structure & Documentation Map
 
 ```text
 PravahaQ/
@@ -151,48 +277,55 @@ PravahaQ/
 │   ├── sdk/client.py    # Domain-agnostic PravahaClient Python SDK
 │   └── cli.py           # pravaha-q CLI (demo, benchmarks, doctor, optimize, compile)
 ├── api/                 # FastAPI REST & telemetry control plane
-├── frontend/            # React/TypeScript telemetry & Verified Hardware Proof UI
+├── frontend/            # React/TypeScript showcase & Verified Hardware Proof UI (Vercel)
 ├── paper/               # LaTeX manuscript (main.tex) + 10-figure deterministic builder
 ├── experiments/         # Tyrone GPU suite, IBM & IQM QPU smoke CLIs, committed JSON results
 ├── notebooks/           # 12 executable quick-demo Jupyter notebooks
-└── tests/               # Unit, integration, cross-SDK, and property tests
+├── docs/                # Specifications, 6 ADRs, 3 RFCs, and empirical PNG assets
+├── tests/               # 85 unit, integration, cross-SDK, and property tests
+├── DESIGN.md            # Locked UI/UX design tokens, layout budgets, and QA criteria
+└── AGENTS.md            # Engineering invariants, compute tiers, and verification gates
 ```
+
+| Documentation | Purpose |
+| :--- | :--- |
+| [`docs/00_NON_TECHNICAL_EXECUTIVE_PRIMER.md`](docs/00_NON_TECHNICAL_EXECUTIVE_PRIMER.md) | Plain-English executive overview of why hybrid constraint optimization matters |
+| [`docs/01_VISUAL_MATH_WALKTHROUGH.md`](docs/01_VISUAL_MATH_WALKTHROUGH.md) | Step-by-step worked 3-qubit HUBO → Ising → AGP derivation |
+| [`docs/02_SYSTEM_ARCHITECTURE_AND_FLOWCHARTS.md`](docs/02_SYSTEM_ARCHITECTURE_AND_FLOWCHARTS.md) | System architecture, module boundaries, and control-plane flowcharts |
+| [`docs/03_MATHEMATICAL_SPECIFICATION.md`](docs/03_MATHEMATICAL_SPECIFICATION.md) | Full mathematical specification for 3-body HUBO, unbalanced penalties, PCE, and MILP repair |
+| [`docs/04_COMPILER_TRANSPILER_AND_HARDWARE_GUIDE.md`](docs/04_COMPILER_TRANSPILER_AND_HARDWARE_GUIDE.md) | Paulihedral cancellation, Heavy-Hex/Grid routing, OpenQASM 3.0 & CUDA-Q guide |
+| [`docs/05_DEPLOYMENT_AND_OPERATIONS_MANUAL.md`](docs/05_DEPLOYMENT_AND_OPERATIONS_MANUAL.md) | Local deployment, FastAPI operations, and hardware credential hygiene |
+| [`DESIGN.md`](DESIGN.md) · [`AGENTS.md`](AGENTS.md) | Showcase visual system contract, engineering laws, and GPU/QPU compute tiers |
 
 ---
 
 ## Executable Quick-Demo Notebooks
 
 ### Core Mathematical & Algorithmic Deep-Dives
-1. [`01_Intuition_to_HUBO_and_Ising_Physics.ipynb`](notebooks/01_Intuition_to_HUBO_and_Ising_Physics.ipynb) — Derivation from scheduling to 3-local Ising Spin Glasses and unbalanced penalties.
-2. [`02_BF_DCQO_Zero_Variational_Loop_Engine.ipynb`](notebooks/02_BF_DCQO_Zero_Variational_Loop_Engine.ipynb) — Analytical Adiabatic Gauge Potentials and longitudinal bias-field updates.
-3. [`03_Pauli_Correlation_Encoding_100Vars_8Qubits.ipynb`](notebooks/03_Pauli_Correlation_Encoding_100Vars_8Qubits.ipynb) — Sub-linear compression of 84 binary variables onto 7 qubits.
-4. [`04_IQO_Backtracking_Branch_and_Bound_and_MPS.ipynb`](notebooks/04_IQO_Backtracking_Branch_and_Bound_and_MPS.ipynb) — Correlation rounding, backtracking trees, and MPS tensor networks.
-5. [`05_Multi_SDK_Cross_Verification_and_Compiler.ipynb`](notebooks/05_Multi_SDK_Cross_Verification_and_Compiler.ipynb) — Cross-SDK parity across Qiskit v2, PennyLane, and Cirq, plus OpenQASM 3.0 & CUDA-Q export.
-6. [`06_Hardware_Noise_ZNE_TREX_and_CVaR_Lab.ipynb`](notebooks/06_Hardware_Noise_ZNE_TREX_and_CVaR_Lab.ipynb) — Noise resilience with ZNE, TREX readout mitigation, and $\text{CVaR}_\alpha$.
+
+| # | Notebook | Focus |
+| :-: | :--- | :--- |
+| 01 | [`01_Intuition_to_HUBO_and_Ising_Physics.ipynb`](notebooks/01_Intuition_to_HUBO_and_Ising_Physics.ipynb) | Derivation from scheduling to 3-local Ising Spin Glasses and unbalanced penalties |
+| 02 | [`02_BF_DCQO_Zero_Variational_Loop_Engine.ipynb`](notebooks/02_BF_DCQO_Zero_Variational_Loop_Engine.ipynb) | Analytical Adiabatic Gauge Potentials and longitudinal bias-field updates |
+| 03 | [`03_Pauli_Correlation_Encoding_100Vars_8Qubits.ipynb`](notebooks/03_Pauli_Correlation_Encoding_100Vars_8Qubits.ipynb) | Sub-linear compression of 84 binary variables onto 7 qubits |
+| 04 | [`04_IQO_Backtracking_Branch_and_Bound_and_MPS.ipynb`](notebooks/04_IQO_Backtracking_Branch_and_Bound_and_MPS.ipynb) | Correlation rounding, backtracking trees, and MPS tensor networks |
+| 05 | [`05_Multi_SDK_Cross_Verification_and_Compiler.ipynb`](notebooks/05_Multi_SDK_Cross_Verification_and_Compiler.ipynb) | Cross-SDK parity across Qiskit v2, PennyLane, and Cirq, plus OpenQASM 3.0 & CUDA-Q export |
+| 06 | [`06_Hardware_Noise_ZNE_TREX_and_CVaR_Lab.ipynb`](notebooks/06_Hardware_Noise_ZNE_TREX_and_CVaR_Lab.ipynb) | Noise resilience with ZNE, TREX readout mitigation, and $\text{CVaR}_\alpha$ |
 
 ### Domain Mini-Projects
-7. [`07_MiniProject_LLM_Cluster_Token_Router.ipynb`](notebooks/07_MiniProject_LLM_Cluster_Token_Router.ipynb) — Distributed LLM prefill/decode routing and KV-cache transfers.
-8. [`08_MiniProject_Solar_Battery_Microgrid_Arbitrage.ipynb`](notebooks/08_MiniProject_Solar_Battery_Microgrid_Arbitrage.ipynb) — 24-hour solar + BESS microgrid dispatch under time-of-use pricing.
-9. [`09_MiniProject_EV_Fleet_V2G_Transformer_Guard.ipynb`](notebooks/09_MiniProject_EV_Fleet_V2G_Transformer_Guard.ipynb) — Coordinating 48 EV chargers on 6 qubits via PCE.
-10. [`10_MiniProject_Satellite_Constellation_Downlink.ipynb`](notebooks/10_MiniProject_Satellite_Constellation_Downlink.ipynb) — LEO CubeSat downlink and solar budget scheduling on Cirq.
-11. [`11_MiniProject_Chiplet_Thermal_Floorplanning.ipynb`](notebooks/11_MiniProject_Chiplet_Thermal_Floorplanning.ipynb) — 3D IC chiplet thermal throttling via 3-body cubic HUBO couplings.
-12. [`12_MiniProject_Disaster_Relief_Drone_Swarm.ipynb`](notebooks/12_MiniProject_Disaster_Relief_Drone_Swarm.ipynb) — Multi-drone medical delivery routing using IQO-BnB.
+
+| # | Notebook | Domain Problem |
+| :-: | :--- | :--- |
+| 07 | [`07_MiniProject_LLM_Cluster_Token_Router.ipynb`](notebooks/07_MiniProject_LLM_Cluster_Token_Router.ipynb) | Distributed LLM prefill/decode routing and KV-cache transfers |
+| 08 | [`08_MiniProject_Solar_Battery_Microgrid_Arbitrage.ipynb`](notebooks/08_MiniProject_Solar_Battery_Microgrid_Arbitrage.ipynb) | 24-hour solar + BESS microgrid dispatch under time-of-use pricing |
+| 09 | [`09_MiniProject_EV_Fleet_V2G_Transformer_Guard.ipynb`](notebooks/09_MiniProject_EV_Fleet_V2G_Transformer_Guard.ipynb) | Coordinating 48 EV chargers on 6 qubits via PCE |
+| 10 | [`10_MiniProject_Satellite_Constellation_Downlink.ipynb`](notebooks/10_MiniProject_Satellite_Constellation_Downlink.ipynb) | LEO CubeSat downlink and solar budget scheduling on Cirq |
+| 11 | [`11_MiniProject_Chiplet_Thermal_Floorplanning.ipynb`](notebooks/11_MiniProject_Chiplet_Thermal_Floorplanning.ipynb) | 3D IC chiplet thermal throttling via 3-body cubic HUBO couplings |
+| 12 | [`12_MiniProject_Disaster_Relief_Drone_Swarm.ipynb`](notebooks/12_MiniProject_Disaster_Relief_Drone_Swarm.ipynb) | Multi-drone medical delivery routing using IQO-BnB |
 
 ---
 
-## Full-Stack Control Plane
-
-```bash
-# Start FastAPI backend on http://localhost:8000
-uvicorn api.main:app --reload --port 8000
-
-# In a second terminal, start the React/TypeScript frontend on http://localhost:5173
-cd frontend && npm install && npm run dev
-```
-
----
-
-## References
+## References & Citation
 
 1. **Cadavid, A. G., et al. (2025).** *Bias-field digitized counterdiabatic quantum optimization.* Physical Review Research, 7(2), L022010.
 2. **Romero, S. V., et al. (2025).** *Bias-Field Digitized Counterdiabatic Quantum Algorithm for Higher-Order Binary Optimization.* Kipu Quantum / arXiv:2409.04477.
@@ -202,6 +335,22 @@ cd frontend && npm install && npm run dev
 6. **Egger, D. J., Mareček, J., & Woerner, S. (2021).** *Warm-starting quantum optimization.* Quantum, 5, 479.
 7. **Chandarana, P., et al. (2022).** *Digitized-counterdiabatic quantum approximate optimization algorithm.* Physical Review Research, 4(1), 013141.
 8. **Barkoutsos, P. K., et al. (2020).** *Improving Variational Quantum Optimization using CVaR.* Quantum, 4, 256.
+
+<details>
+<summary><strong>Cite PravahaQ (BibTeX)</strong></summary>
+
+```bibtex
+@software{kumar2026pravahaq,
+  author       = {Pushkar Kumar},
+  title        = {PravahaQ: Domain-Agnostic 3-Body HUBO, BF-DCQO, Multistage PCE, and GPU MPS Quantum Optimization Engine},
+  year         = {2026},
+  version      = {0.1.0},
+  url          = {https://github.com/Pushkar0997/PravahaQ},
+  license      = {Apache-2.0}
+}
+```
+
+</details>
 
 ---
 

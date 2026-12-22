@@ -777,3 +777,254 @@ export const VERIFIED_UTILITY_100Q_BENCHMARK: Utility100qBenchmark = {
     ],
   },
 };
+
+export interface Frontier156qSiliconDataset {
+  backend: string;
+  median2qErrorPct: number;
+  marketProvenance: string;
+  sp500_100q: {
+    qaoaJobId: string;
+    qaoaExactKPct: number;
+    qaoaRepairedBest: number;
+    qaoaRepairedMean: number;
+    qaoaDepth: number;
+    qaoaCz: number;
+    cvarJobIds: string[];
+    cvarExactKPct: number;
+    cvarEnrichmentVsRandom: number;
+    cvarRawStart: number;
+    cvarRawEnd: number;
+    cvarDropPct: number;
+    cvarRepairedBest: number;
+    cvarRepairedMean: number;
+    cvarSharpe: number;
+    cvarDepthRange: string;
+    cvarCz: number;
+    uniformRandomBest: number;
+    classicalExactFullCov: number;
+    artifactPath: string;
+  };
+  sp500_156q_full_chip: {
+    jobIds: string[];
+    numQubits: number;
+    budgetK: number;
+    edges: number;
+    triads: number;
+    czCount: number;
+    depthRange: string;
+    exactKPct: number;
+    enrichmentVsRandom: number;
+    cvarRawStart: number;
+    cvarRawEnd: number;
+    cvarDropPct: number;
+    flipsStart: number;
+    flipsEnd: number;
+    flipsDropPct: number;
+    repairedBest: number;
+    sharpe: number;
+    uniformRandomBest: number;
+    classicalExactFullCov: number;
+  };
+  pce_12q_156assets: {
+    compressionRatio: number;
+    plaquetteLayout: number[];
+    depth: number;
+    czCount: number;
+    qiskitNumpyEquivErr: number;
+    rawJobId: string;
+    rawPearsonR: number;
+    rawSignAgreePct: number;
+    rawRepairedObj: number;
+    mitJobId: string;
+    mitPearsonR: number;
+    mitSignAgreePct: number;
+    mitRepairedObj: number;
+    mitSharpe: number;
+    mitVsRandomPct: number;
+    polished25SwapObj: number;
+    artifactPath: string;
+  };
+  liveMitigation: {
+    exactIdeal20q: number;
+    depth20q: number;
+    cz20q: number;
+    arms20q: Array<{
+      id: string;
+      label: string;
+      jobId: string;
+      measured: number;
+      stdErr: number;
+      absErr: number;
+      errorReductionPct: number;
+    }>;
+    depth50q: number;
+    cz50q: number;
+    arms50q: Array<{
+      id: string;
+      label: string;
+      jobId: string;
+      exactKPct: number;
+      rawCvar10: number;
+      repairedBest: number;
+      wallTimeS: number;
+    }>;
+    artifactPath: string;
+  };
+}
+
+export const VERIFIED_FRONTIER_156Q_SILICON: Frontier156qSiliconDataset = {
+  backend: "ibm_kingston",
+  median2qErrorPct: 0.1882,
+  marketProvenance:
+    "156 real S&P-500 equities (499 trading days, 2024-12-23 to 2026-12-21, 10 GICS sectors, 69 empirical 3-body co-crash triads)",
+  sp500_100q: {
+    qaoaJobId: "dcl3fscs3rfc73bd3880",
+    qaoaExactKPct: 0.0244,
+    qaoaRepairedBest: 0.400349,
+    qaoaRepairedMean: 3.509279,
+    qaoaDepth: 61,
+    qaoaCz: 332,
+    cvarJobIds: [
+      "dcl3g7m3bgfs73dr75ig",
+      "dcl3gi63bgfs73dr7610",
+      "dcl3gl63bgfs73dr764g",
+      "dcl3gocs3rfc73bd395g",
+    ],
+    cvarExactKPct: 8.7402,
+    cvarEnrichmentVsRandom: 101.2,
+    cvarRawStart: 11.711,
+    cvarRawEnd: 2.798,
+    cvarDropPct: 76.1,
+    cvarRepairedBest: -0.003706,
+    cvarRepairedMean: 2.571888,
+    cvarSharpe: 2.04,
+    cvarDepthRange: "43–44",
+    cvarCz: 300,
+    uniformRandomBest: 0.55825,
+    classicalExactFullCov: -0.415219,
+    artifactPath:
+      "experiments/results/qpu_runs/frontier_sp500_100q_156q_ibm_kingston_hardware_20261222T084605Z.json",
+  },
+  sp500_156q_full_chip: {
+    jobIds: [
+      "dcl3gspkg2os73en6ejg",
+      "dcl3h5e3bgfs73dr76s0",
+      "dcl3h9e3bgfs73dr7730",
+      "dcl3hd63bgfs73dr778g",
+    ],
+    numQubits: 156,
+    budgetK: 50,
+    edges: 176,
+    triads: 38,
+    czCount: 500,
+    depthRange: "43–49",
+    exactKPct: 3.7598,
+    enrichmentVsRandom: 16026,
+    cvarRawStart: 55.98,
+    cvarRawEnd: 10.679,
+    cvarDropPct: 80.9,
+    flipsStart: 21.43,
+    flipsEnd: 6.84,
+    flipsDropPct: 68.1,
+    repairedBest: 4.645882,
+    sharpe: 1.97,
+    uniformRandomBest: 5.380227,
+    classicalExactFullCov: 3.345258,
+  },
+  pce_12q_156assets: {
+    compressionRatio: 13.0,
+    plaquetteLayout: [3, 16, 23, 24, 25, 26, 27, 17, 7, 6, 5, 4],
+    depth: 42,
+    czCount: 33,
+    qiskitNumpyEquivErr: 4.78e-11,
+    rawJobId: "dcl3r8cs3rfc73bd3sug",
+    rawPearsonR: 0.9921,
+    rawSignAgreePct: 98.72,
+    rawRepairedObj: 5.030499,
+    mitJobId: "dcl3rcks3rfc73bd3t70",
+    mitPearsonR: 0.9958,
+    mitSignAgreePct: 98.72,
+    mitRepairedObj: 4.820832,
+    mitSharpe: 1.8019,
+    mitVsRandomPct: -10.4,
+    polished25SwapObj: 3.345254,
+    artifactPath:
+      "experiments/results/qpu_runs/live_12q_pce_156assets_ibm_kingston_hardware_20261222T090713Z.json",
+  },
+  liveMitigation: {
+    exactIdeal20q: -0.457161,
+    depth20q: 48,
+    cz20q: 76,
+    arms20q: [
+      {
+        id: "raw",
+        label: "Raw Unmitigated (L0)",
+        jobId: "dcl3r8sf4m3s73ch261g",
+        measured: -0.43107,
+        stdErr: 0.00408,
+        absErr: 0.02609,
+        errorReductionPct: 0.0,
+      },
+      {
+        id: "dd_twirl",
+        label: "XY4 DD + Pauli Twirling (L0)",
+        jobId: "dcl3rcsf4m3s73ch26ag",
+        measured: -0.42099,
+        stdErr: 0.00465,
+        absErr: 0.03617,
+        errorReductionPct: -38.66,
+      },
+      {
+        id: "trex_dd_twirl",
+        label: "TREX + XY4 DD + Twirling (L1)",
+        jobId: "dcl3rgsf4m3s73ch26lg",
+        measured: -0.42954,
+        stdErr: 0.00471,
+        absErr: 0.02762,
+        errorReductionPct: -5.88,
+      },
+      {
+        id: "zne_trex_dd_twirl",
+        label: "ZNE [1,3,5] + TREX + DD + Twirl (L2)",
+        jobId: "dcl3s31kg2os73en73tg",
+        measured: -0.44349,
+        stdErr: 0.00773,
+        absErr: 0.01367,
+        errorReductionPct: 47.6,
+      },
+    ],
+    depth50q: 41,
+    cz50q: 142,
+    arms50q: [
+      {
+        id: "raw",
+        label: "Raw Unmitigated (50Q SamplerV2)",
+        jobId: "dcl3s763bgfs73dr7skg",
+        exactKPct: 1.98,
+        rawCvar10: 1.4811,
+        repairedBest: -1.4088,
+        wallTimeS: 10.36,
+      },
+      {
+        id: "dd_only",
+        label: "XY4 Dynamical Decoupling Only",
+        jobId: "dcl3s9ks3rfc73bd3ueg",
+        exactKPct: 2.91,
+        rawCvar10: 1.2106,
+        repairedBest: -1.4507,
+        wallTimeS: 10.78,
+      },
+      {
+        id: "dd_twirl",
+        label: "XY4 DD + Pauli Gate/Measure Twirling",
+        jobId: "dcl3schkg2os73en74b0",
+        exactKPct: 1.56,
+        rawCvar10: 1.7592,
+        repairedBest: -1.5216,
+        wallTimeS: 242.34,
+      },
+    ],
+    artifactPath:
+      "experiments/results/qpu_runs/live_mitigation_ablation_ibm_kingston_hardware_20261222T091307Z.json",
+  },
+};

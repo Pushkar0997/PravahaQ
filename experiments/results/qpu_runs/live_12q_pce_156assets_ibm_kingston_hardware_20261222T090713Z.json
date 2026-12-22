@@ -1,0 +1,170 @@
+{
+  "schema_version": "pravahaq.live_12q_pce_156assets_sp500.v1",
+  "timestamp_utc": "2026-12-22T09:07:13.378085+00:00",
+  "execution_mode": "HARDWARE",
+  "is_fallback": false,
+  "backend": {
+    "name": "ibm_kingston",
+    "num_qubits_on_chip": 156,
+    "median_2q_error": 0.001882
+  },
+  "problem": {
+    "market_source": "experiments/data/sp156_real_market_20261222.json",
+    "num_assets": 156,
+    "budget_k": 50,
+    "num_physical_qubits_used": 12,
+    "compression_ratio": 13.0,
+    "full_dense_covariance_pairs": 12090,
+    "empirical_3body_triads": 69,
+    "measurement_bases": [
+      "Z (66 pairs)",
+      "X (66 pairs)",
+      "Y (24 pairs)"
+    ],
+    "native_12_cycle_layout": [
+      3,
+      16,
+      23,
+      24,
+      25,
+      26,
+      27,
+      17,
+      7,
+      6,
+      5,
+      4
+    ]
+  },
+  "training_and_equivalence": {
+    "ansatz_layers": 5,
+    "num_parameters": 120,
+    "train_time_s": 21.12,
+    "qiskit_vs_numpy_max_correlator_diff": 4.777e-11,
+    "ideal_noiseless_scores": {
+      "correlator_mae_vs_ideal": 0.0,
+      "correlator_pearson_r": 1.0,
+      "correlator_sign_agreement_pct": 100.0,
+      "raw_sign_k_selected": 44,
+      "raw_sign_objective_unrepaired": 3.574201,
+      "repaired_sign_objective": 5.030499,
+      "repaired_sign_hamming_flips": 6,
+      "repaired_sign_stats": {
+        "annual_return": 9.632396,
+        "annual_vol": 5.401297,
+        "sharpe": 1.7833
+      },
+      "pure_quantum_topk_objective": 6.230374,
+      "pure_quantum_topk_stats": {
+        "annual_return": 9.214014,
+        "annual_vol": 5.544701,
+        "sharpe": 1.6618
+      },
+      "polished_25swap_objective": 3.345254,
+      "polished_25swap_sharpe": 2.071
+    }
+  },
+  "transpiled_circuits": {
+    "Z": {
+      "depth": 42,
+      "two_qubit_gate_count": 33,
+      "swap_count": 0,
+      "ops": {
+        "rz": 142,
+        "sx": 133,
+        "cz": 33,
+        "measure": 12,
+        "barrier": 1
+      }
+    },
+    "X": {
+      "depth": 42,
+      "two_qubit_gate_count": 33,
+      "swap_count": 0,
+      "ops": {
+        "rz": 142,
+        "sx": 133,
+        "cz": 33,
+        "measure": 12,
+        "barrier": 1
+      }
+    },
+    "Y": {
+      "depth": 42,
+      "two_qubit_gate_count": 33,
+      "swap_count": 0,
+      "ops": {
+        "rz": 148,
+        "sx": 139,
+        "cz": 33,
+        "measure": 12,
+        "barrier": 1
+      }
+    }
+  },
+  "hardware_arms": [
+    {
+      "arm": "raw_12q_pce",
+      "job_id": "dcl3r8cs3rfc73bd3sug",
+      "mitigation": "raw",
+      "shots_per_basis": 8192,
+      "total_shots_across_3_bases": 24576,
+      "wall_time_s": 15.24,
+      "correlator_mae_vs_ideal": 0.033703,
+      "correlator_pearson_r": 0.992071,
+      "correlator_sign_agreement_pct": 98.72,
+      "raw_sign_k_selected": 44,
+      "raw_sign_objective_unrepaired": 3.334618,
+      "repaired_sign_objective": 5.030499,
+      "repaired_sign_hamming_flips": 6,
+      "repaired_sign_stats": {
+        "annual_return": 9.632396,
+        "annual_vol": 5.401297,
+        "sharpe": 1.7833
+      },
+      "pure_quantum_topk_objective": 6.08665,
+      "pure_quantum_topk_stats": {
+        "annual_return": 9.636964,
+        "annual_vol": 5.596307,
+        "sharpe": 1.722
+      },
+      "polished_25swap_objective": 3.345254,
+      "polished_25swap_sharpe": 2.071
+    },
+    {
+      "arm": "mitigated_12q_pce_dd_twirl",
+      "job_id": "dcl3rcks3rfc73bd3t70",
+      "mitigation": "XY4_DD+Pauli_Twirling",
+      "shots_per_basis": 8192,
+      "total_shots_across_3_bases": 24576,
+      "wall_time_s": 16.38,
+      "correlator_mae_vs_ideal": 0.037093,
+      "correlator_pearson_r": 0.995796,
+      "correlator_sign_agreement_pct": 98.72,
+      "raw_sign_k_selected": 42,
+      "raw_sign_objective_unrepaired": 2.745899,
+      "repaired_sign_objective": 4.820832,
+      "repaired_sign_hamming_flips": 8,
+      "repaired_sign_stats": {
+        "annual_return": 9.689258,
+        "annual_vol": 5.377231,
+        "sharpe": 1.8019
+      },
+      "pure_quantum_topk_objective": 6.005411,
+      "pure_quantum_topk_stats": {
+        "annual_return": 9.417134,
+        "annual_vol": 5.542248,
+        "sharpe": 1.6992
+      },
+      "polished_25swap_objective": 3.345254,
+      "polished_25swap_sharpe": 2.071
+    }
+  ],
+  "reference_156q_full_chip_benchmarks": {
+    "full_chip_156q_cvar_best": 4.645882,
+    "uniform_random_156a_best_repaired": 5.380227,
+    "classical_sa_156a_full_cov": 3.345258,
+    "classical_highs_milp_156a_full_cov": 3.345258
+  },
+  "total_wall_time_s": 67.22
+}

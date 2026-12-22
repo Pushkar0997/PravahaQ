@@ -13,6 +13,7 @@ import {
   Terminal,
   Zap,
 } from "lucide-react";
+import { Frontier156qSiliconCard } from "./components/Frontier156qSiliconCard";
 import { IbmFezPostSelectionWidget } from "./components/IbmFezPostSelectionWidget";
 import { Utility100qCard } from "./components/Utility100qCard";
 import {
@@ -21,6 +22,7 @@ import {
 } from "./components/PipelineStageInspector";
 import { computeDeterministicPhysics } from "./data/livePhysicsEngine";
 import {
+  VERIFIED_FRONTIER_156Q_SILICON,
   VERIFIED_HARDWARE_BENCHMARKS,
   VERIFIED_UTILITY_100Q_BENCHMARK,
 } from "./data/verifiedHardwareBenchmarks";
@@ -1678,6 +1680,11 @@ export function App() {
 
               {hwTab === "qpu" && (
                 <div className="pq-panel-enter">
+                  <Frontier156qSiliconCard
+                    data={VERIFIED_FRONTIER_156Q_SILICON}
+                    audience={audience}
+                  />
+
                   <Utility100qCard
                     benchmark={VERIFIED_UTILITY_100Q_BENCHMARK}
                     audience={audience}

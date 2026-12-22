@@ -34,14 +34,14 @@
 
 ---
 
-Under the hood, **PravahaQ** is an open-source, domain-agnostic 3-Body HUBO compiler, Bias-Field Digitized Counterdiabatic (`BF-DCQO`), Multistage Pauli Correlation Encoding (`PCE`), and GPU Tensor-Network (`MPS`) benchmarking engine, verified live on **IBM Heron r2 (`ibm_marrakesh` 6Q, `ibm_fez` 10Q)**, **IQM Resonance (`garnet` 6Q)**, and **NVIDIA Tesla T4 GPUs** (up to 27Q statevectors, 24-asset 3-body portfolios, and `N=20, chi=128` dense-MPS).
+Under the hood, **PravahaQ** is an open-source, domain-agnostic 3-Body HUBO compiler, Bias-Field Digitized Counterdiabatic (`BF-DCQO`), Multistage Pauli Correlation Encoding (`PCE`), and GPU Tensor-Network (`MPS`) benchmarking engine, verified live across **four superconducting QPUs — IBM Heron r2 (`ibm_kingston` 100Q, `ibm_fez` 10Q, `ibm_marrakesh` 6Q) & IQM Resonance (`garnet` 6Q)** — and **NVIDIA Tesla T4 GPUs** (up to 100Q sparse MPS, 27Q statevectors, 24-asset 3-body portfolios, and `N=20, chi=128` dense-MPS).
 
 ### At a Glance — Verified Empirical Highlights
 
-| Live 10Q `ibm_fez` Discovery | Cross-Vendor 6Q QPU Parity | Tesla T4 GPU Scaling (`Tyrone`) | Engineering & Verification Bar |
+| Live 100Q `ibm_kingston` Portfolio | Live 10Q `ibm_fez` & 6Q Parity | Tesla T4 GPU Scaling (`Tyrone`) | Engineering & Verification Bar |
 | :---: | :---: | :---: | :---: |
-| **`4.15×` enrichment · `-37.0%` cost** | **Exact `"010101"` (`Hamming 0`)** | **`23.67×` 3-seed speedup (`N=22`)** | **`85 / 85` tests · `100%` feasible** |
-| `108/1,024` feasible shots (`25/26` valid states); validator post-selection beats blind `argmin(E_ising)` (`10.107 → 6.367`) | Matched exact global optimum on **IBM `ibm_marrakesh`** (`4.7%`) and **IQM `garnet`** (`9.4%` #1 mode, `-39.8%` depth) | Scales to **`N=27`** (`134.22M` amps, `63.23s`), **`24A`** 3-body portfolio (`38.80s`), **`χ=192`** & **`N=20, χ=128`** MPS | Deterministic HiGHS MILP repair, `0` synthetic paper figures, `0` `--strict-warn` UI findings, green CI + Vercel |
+| **`44.1×` exact-$K$ · depth `40`** | **`4.15×` / `-37.0%` & `"010101"`** | **`100Q` MPS · `23.67×` (`N=22`)** | **`110 / 110` tests · `100%` feasible** |
+| 100-asset 3-body portfolio (`K=35`, `0.188%` 2Q err): live 2-iter bias-field jumped exact-$K$ hits `19.5×` (`0.20% → 3.81%`) and cut repair flips `-44.6%` (`11.2 → 6.2`) | `ibm_fez` 10Q validator post-selection cut cost `-37.0%` (`10.107 → 6.367`); 6Q exact `"010101"` (`Hamming 0`) on `ibm_marrakesh` & `iqm_garnet` (`-39.8%` depth) | **100Q MPS** (`χ=64`, `71.3s`, `29.5 MiB`), **`N=27`** (`134.2M` amps, `63.23s`), **`24A`** 3-body portfolio (`38.80s`), **`χ=192`** dense-MPS | Deterministic HiGHS MILP repair, `0` synthetic paper figures, `0` `--strict-warn` findings, portable `ViniyoQ`/`PramitiQ` JSON export |
 
 ---
 
@@ -86,9 +86,16 @@ Every metric below is read verbatim from committed artifacts under `experiments/
 | **IBM Heron r2 (`ibm_marrakesh`)** | 6Q (`2N-3T-1R`), 156Q Heavy-Hex | `dcbrknco36ts73d685m0` | 512 | 108 / 241 | `24 / 512` (`4.7%`, `"010101"`) | `7.167322` | `0` | [`qpu_smoke_least_busy_20261208T080557Z.json`](experiments/results/qpu_runs/qpu_smoke_least_busy_20261208T080557Z.json) |
 | **IQM Resonance (`garnet`)** | 6Q (`2N-3T-1R`), 20Q Square-Lattice | `01a254c8-8f80-724c-b84c-0c87d9f11e2e` | 256 | 91 / 145 | **`24 / 256` (`9.4%`, #1 mode, `"010101"`)** | `7.167322` | `0` | [`iqm_smoke_garnet_20261208T083351Z.json`](experiments/results/qpu_runs/iqm_smoke_garnet_20261208T083351Z.json) |
 | **IBM Heron r2 (`ibm_fez`)** | **10Q (`2N-3T-2R`), 156Q Heavy-Hex** | `dcd696co4aoc73fh4c60` | 1,024 | 188 / 328 | **`108 / 1,024` (`10.55%`) feas (`4.15×` enrichment); opt `"0101011001"` (`4` sh), #2 `"0101101010"` (`9` sh)** | **`6.367322`** | `0` | [`qpu_smoke_least_busy_20261210T083928Z.json`](experiments/results/qpu_runs/qpu_smoke_least_busy_20261210T083928Z.json) |
+| **IBM Heron r2 (`ibm_kingston`)** | **100Q Portfolio (`N=100, K=35`), 156Q Heavy-Hex (`0.188%` 2Q err)** | `dcl38f4f4m3s73ch18h0` · `dcl38hcs3rfc73bd30gg` | 2,048 × 2 iters | **330 / 41 → 40** *(0 SWAPs)* | **Iter 0 → 1: exact-$K$ `0.20% → 3.81%` (`19.5×` jump, `44.1×` vs random); repair flips `11.18 → 6.20` (`-44.6%`)** | **`2.725`** *(Sharpe `1.250`)* | `6.20` mean | [`utility_100q_ibm_kingston_hardware_20261222T082655Z.json`](experiments/results/qpu_runs/utility_100q_ibm_kingston_hardware_20261222T082655Z.json) |
 
 > [!IMPORTANT]
-> **Live Hardware Finding (`ibm_fez` 10Q):** All three runs executed Paulihedral-compiled BF-DCQO circuits on live hardware (`ExecutionMode.HARDWARE`, `is_fallback=false`) with single-register measurement and big-endian bitstring decoding. On the 10-qubit `ibm_fez` run (`median_2q_error = 0.00268`), only `26 / 1,024` (`2.54%`) states are feasible, yet hardware sampled `108 / 1,024` (`10.55%`) raw feasible shots (`4.15×` enrichment across `25 / 26` distinct feasible states). Because an infeasible state (`"0101011010"`, $E_{\text{Ising}} = 3.091$) sat lower in unbalanced Ising penalty energy than the true feasible optimum ($E_{\text{Ising}} = 6.041$), deterministic validator-filtered post-selection cut operational cost by **`-37.0%`** vs. blind $\arg\min(E_{\text{Ising}})$ + MILP repair (`10.107 -> 6.367`).
+> **Live Hardware Findings (`ibm_kingston` 100Q & `ibm_fez` 10Q):** All four superconducting backends executed Paulihedral/native-compiled BF-DCQO circuits on live hardware (`ExecutionMode.HARDWARE`, `is_fallback=false`) with single-register measurement and big-endian bitstring decoding.
+> - **100-Qubit `ibm_kingston` Portfolio (`0.188%` median 2Q error, `107` native covariance edges + `30` degree-3 sector triads):** Closed-loop 2-iteration Bias-Field + Lagrange $\mu$ feedback (`0.092 → 0.371`) ran in `15.4s` total (`depth = 41 → 40`), lifting raw exact-$K$ (`K=35`) hits **`19.5×`** (`0.20% → 3.81%`, **`44.1×`** above uniform random `0.0864%`), cutting raw `CVaR-10%` by `-81.5%` (`9.517 → 1.765`), and slashing mean repair Hamming distance `-44.6%` (`11.18 → 6.20`). Honestly scored against the full dense $100 \times 100$ covariance matrix, classical `Simulated Annealing` / `HiGHS` still achieve `1.930` vs. `2.725` repaired QPU (`2.430` for 100Q `χ=64` T4 MPS) due to sparse heavy-hex edge truncation.
+> - **10-Qubit `ibm_fez` Coupled HUBO (`median_2q_error = 0.00268`):** Only `26 / 1,024` (`2.54%`) states are feasible, yet hardware sampled `108 / 1,024` (`10.55%`) raw feasible shots (`4.15×` enrichment across `25 / 26` distinct feasible states). Because an infeasible state (`"0101011010"`, $E_{\text{Ising}} = 3.091$) sat lower in unbalanced Ising penalty energy than the true feasible optimum ($E_{\text{Ising}} = 6.041$), deterministic validator-filtered post-selection cut operational cost by **`-37.0%`** vs. blind $\arg\min(E_{\text{Ising}})$ + MILP repair (`10.107 -> 6.367`).
+
+<p align="center">
+  <img src="docs/assets/fig11_ibm_100q_portfolio_utility.png" alt="Live 100-qubit ibm_kingston 2-iteration Bias-Field portfolio convergence and honest full-covariance comparison vs 100Q Tesla T4 MPS, Simulated Annealing, and HiGHS MILP" width="96%" />
+</p>
 
 <p align="center">
   <img src="docs/assets/fig8_ibm_fez_10q_enrichment_and_postselection.png" alt="Live 10-qubit ibm_fez 4.15x feasibility enrichment and -37.0% operational cost win from validator post-selection vs blind Ising argmin" width="96%" />
@@ -107,6 +114,7 @@ Every metric below is read verbatim from committed artifacts under `experiments/
 | **Dense-MPS Suite (16 runs)** | $N \in [10,16], \chi \in [16,128]$ | — | — | **`8.85×`** aggregate speedup | [`summary.json`](experiments/results/tyrone_runs_batch2/summary.json) |
 | **Dense-MPS Peak** | $N = 16, \chi = 128$ | `333.79 s` | `15.15 s` | **`22.03×`** ($E^* = -22.0112$ exact match) | [`summary.json`](experiments/results/tyrone_runs_batch2/summary.json) |
 | **Dense-MPS Stretch** | **$N = 16, \chi = 192$** / **$N = 20, \chi = 128$** | — | **`31.91 s`** / **`68.60 s`** | `10.09 GiB` (`trunc = 0.4103`) / `5.08 GiB` pool | [`batch3_gpu_stretch.json`](experiments/results/tyrone_runs_batch2/batch3_gpu_stretch.json) · [`batch5_portfolio_and_mps_stretch_gpu.json`](experiments/results/tyrone_runs_batch2/batch5_portfolio_and_mps_stretch_gpu.json) |
+| **100Q Sparse Heavy-Hex MPS** | **$N = 100, \chi \in \{16, 32, 64\}$ (`2,048` shots)** | — *(2¹⁰⁰ SV impossible)* | **`18.01 s` / `33.45 s` / `71.29 s`** | RCM bandwidth `79 → 9` (`8.78×`), `29.5 MiB` VRAM, repaired best **`2.430`** (`χ=64`) | [`tyrone_100q_mps_portfolio.json`](experiments/results/tyrone_runs_batch2/tyrone_100q_mps_portfolio.json) |
 | **5-Seed Multi-Scale Ablation** | `48V/6Q` (100 total runs) | — | — | **Adjoint `L-BFGS-B` PCE #1 (`67.720`)** vs. greedy (`68.030`), SA (`69.969`), random (`77.312`); `100%` repaired feasibility | [`summary.json`](experiments/results/tyrone_runs_batch2/summary.json) |
 | **Hardware-Calibrated ZNE** | $p_{2Q} \in [0.001, 0.005]$ (24 runs) | — | — | **`73.1%`** bias cut at $p_{2Q}=0.001$ (`19.540 -> 17.701` vs. ideal `17.023`); `52.2%` at $p_{2Q}=0.005$ | [`summary.json`](experiments/results/tyrone_runs/summary.json) |
 
@@ -231,7 +239,7 @@ Inequality constraints $g(\mathbf{x}) = C_{\max} - \sum_i w_i x_i \ge 0$ are com
 
 | Gate | Status | Verified Scope |
 | :--- | :---: | :--- |
-| **Python Test Suite (`pytest -q`)** | **PASS (`85/85`)** | Unit, integration, cross-SDK parity (Qiskit v2 / PennyLane / Cirq), property invariants, CLI UX, API CORS, and live-JSON paper sync (`0` COBYLA warnings) |
+| **Python Test Suite (`pytest -q`)** | **PASS (`110/110`)** | Unit, integration, cross-SDK parity (Qiskit v2 / PennyLane / Cirq), property invariants, 100Q portfolio/MPS utility suite, CLI UX, API CORS, and live-JSON paper sync (`0` COBYLA warnings) |
 | **GitHub Actions CI** | **GREEN** | [`ci-verification-matrix.yml`](.github/workflows/ci-verification-matrix.yml), [`benchmark-regression-guard.yml`](.github/workflows/benchmark-regression-guard.yml), and [`latex-paper-compiler.yml`](.github/workflows/latex-paper-compiler.yml) |
 | **Paper & Figures Integrity** | **PASS** | All 10 figures generated deterministically from committed JSONs under `experiments/results/` (`0` hardcoded synthetic arrays; escaped LaTeX tables) |
 | **Frontend Build & Typecheck** | **PASS** | `npx tsc --noEmit && npm run build` (`0` TypeScript errors, deployed live on Vercel) |

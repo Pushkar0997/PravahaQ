@@ -14,12 +14,16 @@ import {
   Zap,
 } from "lucide-react";
 import { IbmFezPostSelectionWidget } from "./components/IbmFezPostSelectionWidget";
+import { Utility100qCard } from "./components/Utility100qCard";
 import {
   PIPELINE_STAGE_DETAILS,
   PipelineStageInspector,
 } from "./components/PipelineStageInspector";
 import { computeDeterministicPhysics } from "./data/livePhysicsEngine";
-import { VERIFIED_HARDWARE_BENCHMARKS } from "./data/verifiedHardwareBenchmarks";
+import {
+  VERIFIED_HARDWARE_BENCHMARKS,
+  VERIFIED_UTILITY_100Q_BENCHMARK,
+} from "./data/verifiedHardwareBenchmarks";
 import {
   AlgorithmMode,
   ApiConnectionState,
@@ -1674,6 +1678,11 @@ export function App() {
 
               {hwTab === "qpu" && (
                 <div className="pq-panel-enter">
+                  <Utility100qCard
+                    benchmark={VERIFIED_UTILITY_100Q_BENCHMARK}
+                    audience={audience}
+                  />
+
                   <IbmFezPostSelectionWidget fez={fez} audience={audience} />
 
                   <div className="pq-hw-kpi-grid">

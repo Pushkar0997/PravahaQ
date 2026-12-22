@@ -1,0 +1,268 @@
+{
+  "schema_version": "viniyoq.hardware_benchmark.v1",
+  "source_schema_version": "pravahaq.utility_100q_portfolio.v1",
+  "exported_at_utc": "2026-12-22T08:30:00.566944+00:00",
+  "compatible_consumers": [
+    "ViniyoQ",
+    "PramitiQ"
+  ],
+  "provenance": {
+    "source_artifact_file": "utility_100q_ibm_kingston_hardware_20261222T082655Z.json",
+    "timestamp_utc": "2026-12-22T08:26:55.974171+00:00",
+    "execution_mode": "HARDWARE",
+    "is_fallback": false,
+    "backend_name": "ibm_kingston",
+    "num_qubits": 100,
+    "budget_k": 35,
+    "seed": 42,
+    "job_ids": [
+      "dcl38f4f4m3s73ch18h0",
+      "dcl38hcs3rfc73bd30gg"
+    ],
+    "hardware_metrics": {
+      "median_2q_error": 0.001882,
+      "native_edge_count": 107,
+      "native_triad_count": 30
+    }
+  },
+  "iterations": [
+    {
+      "iteration": 0,
+      "job_id": "dcl38f4f4m3s73ch18h0",
+      "shots": 2048,
+      "transpiled_depth": 41,
+      "transpiled_2q_gates": 330,
+      "lagrange_mu": 0.092122,
+      "raw_mean_cardinality": 46.168,
+      "raw_exact_k_rate_pct": 0.1953,
+      "raw_best_objective": 5.653596,
+      "raw_mean_objective": 15.366873,
+      "raw_cvar10_objective": 9.517181,
+      "repaired_best_objective": 2.725132,
+      "repaired_mean_objective": 5.138947,
+      "repaired_cvar10_objective": 3.614219,
+      "repaired_best_bitstring": "0000100010100010000000001111000011001011100100100100000010100010000110110111100000011100011010000010",
+      "repaired_best_return": 4.845224,
+      "repaired_best_vol": 3.877169,
+      "repaired_best_sharpe": 1.249681,
+      "mean_repair_hamming": 11.1836,
+      "elapsed_s": 7.3127
+    },
+    {
+      "iteration": 1,
+      "job_id": "dcl38hcs3rfc73bd30gg",
+      "shots": 2048,
+      "transpiled_depth": 40,
+      "transpiled_2q_gates": 330,
+      "lagrange_mu": 0.371321,
+      "raw_mean_cardinality": 29.2119,
+      "raw_exact_k_rate_pct": 3.8086,
+      "raw_best_objective": 0.17757,
+      "raw_mean_objective": 4.988772,
+      "raw_cvar10_objective": 1.765101,
+      "repaired_best_objective": 2.905164,
+      "repaired_mean_objective": 5.979043,
+      "repaired_cvar10_objective": 4.032844,
+      "repaired_best_bitstring": "0100100011000010010100000101100011010000100000100101000010110000000110100011100011010100100000011110",
+      "repaired_best_return": 4.716589,
+      "repaired_best_vol": 3.894988,
+      "repaired_best_sharpe": 1.210938,
+      "mean_repair_hamming": 6.1982,
+      "elapsed_s": 8.0894
+    }
+  ],
+  "classical_baselines": {
+    "uniform_random": {
+      "best_objective": 7.487018,
+      "mean_objective": 19.036607,
+      "repaired_best_objective": 2.647295,
+      "repaired_mean_objective": 4.851129
+    },
+    "greedy_return_to_vol": {
+      "objective_value": 1.930126,
+      "expected_return": 4.410243,
+      "portfolio_vol": 3.542272,
+      "sharpe_proxy": 1.245032,
+      "elapsed_ms": 1.751
+    },
+    "simulated_annealing": {
+      "best_objective": 1.930126,
+      "mean_objective": 1.93386,
+      "expected_return": 4.410243,
+      "portfolio_vol": 3.542272,
+      "sharpe_proxy": 1.245032,
+      "elapsed_ms": 193.676
+    },
+    "highs_linearized_milp": {
+      "objective_value": 1.930126,
+      "expected_return": 4.410243,
+      "portfolio_vol": 3.542272,
+      "sharpe_proxy": 1.245032,
+      "elapsed_ms": 81.577
+    }
+  },
+  "honest_gap_analysis": {
+    "evaluated_iteration": 1,
+    "evaluated_job_id": "dcl38hcs3rfc73bd30gg",
+    "repaired_best_objective": 2.905164,
+    "repaired_best_sharpe": 1.210938,
+    "cardinality_convergence": {
+      "budget_k": 35,
+      "iter_first_raw_mean_cardinality": 46.168,
+      "iter_last_raw_mean_cardinality": 29.2119,
+      "abs_error_reduction_toward_k": 5.3799
+    },
+    "vs_simulated_annealing": {
+      "abs_diff": 0.975038,
+      "ratio_quantum_to_baseline": 1.505168,
+      "pct_diff_vs_baseline": 50.5168
+    },
+    "vs_highs_linearized_milp": {
+      "abs_diff": 0.975038,
+      "ratio_quantum_to_baseline": 1.505168,
+      "pct_diff_vs_baseline": 50.5168
+    },
+    "vs_greedy_return_to_vol": {
+      "abs_diff": 0.975038,
+      "ratio_quantum_to_baseline": 1.505168,
+      "pct_diff_vs_baseline": 50.5168
+    },
+    "vs_uniform_random_mean": {
+      "abs_diff": -1.945965,
+      "ratio_quantum_to_baseline": 0.598863,
+      "pct_diff_vs_baseline": -40.1137
+    },
+    "vs_uniform_random_best": {
+      "abs_diff": 0.257869,
+      "ratio_quantum_to_baseline": 1.097408,
+      "pct_diff_vs_baseline": 9.7408
+    }
+  },
+  "mps_surrogate": {
+    "schema_version": "pravahaq.tyrone_100q_mps.v1",
+    "mode": "full",
+    "timestamp_utc": "2026-12-22T07:06:39.496436+00:00",
+    "provenance": {
+      "git_commit": "6fe4551",
+      "git_branch": "main",
+      "hostname": "Tyrone",
+      "platform": "Linux-5.15.0-139-generic-x86_64-with-glibc2.31",
+      "python_version": "3.11.18",
+      "numpy_version": "2.4.6",
+      "scipy_version": "1.17.1",
+      "cupy_version": "14.2.0",
+      "gpu_model": "Tesla T4",
+      "pravaha_q_version": "0.1.0",
+      "utility_portfolio_100q_available": true
+    },
+    "problem": {
+      "num_qubits": 100,
+      "num_edges": 107,
+      "target_cardinality": 35,
+      "risk_aversion": 0.5,
+      "topology": "heavy_hex",
+      "source": "pravaha_q.domain.utility_portfolio_100q",
+      "ordering_method": "rcm",
+      "original_max_bandwidth": 79,
+      "reordered_max_bandwidth": 9,
+      "bandwidth_reduction_ratio": 8.7778,
+      "seed": 42
+    },
+    "execution_stats": {
+      "total_wall_clock_s": 126.939876,
+      "newly_executed_runs": 3,
+      "skipped_resumed_runs": 0,
+      "total_runs": 3
+    },
+    "chi_runs": [
+      {
+        "num_qubits": 100,
+        "chi": 16,
+        "backend": "cupy",
+        "backend_requested": "cupy",
+        "dtype": "complex128",
+        "shots": 2048,
+        "elapsed_s": 18.010903,
+        "evolve_s": 17.608572,
+        "sample_s": 0.40233,
+        "peak_vram_mib": 18.129,
+        "achieved_max_bond": 16,
+        "truncation_error": 4.32280674,
+        "swap_gate_count": 6708,
+        "circuit_1q_gates": 1447,
+        "circuit_2q_gates": 1122,
+        "circuit_depth": 336,
+        "raw_mean_cardinality": 40.3081,
+        "best_objective": 1.953447,
+        "mean_objective": 10.668977,
+        "best_ising_energy": -0.862426,
+        "mean_ising_energy": -0.287436,
+        "repaired_best_objective": 2.480448,
+        "repaired_mean_objective": 5.741861,
+        "unique_bitstrings": 2048
+      },
+      {
+        "num_qubits": 100,
+        "chi": 32,
+        "backend": "cupy",
+        "backend_requested": "cupy",
+        "dtype": "complex128",
+        "shots": 2048,
+        "elapsed_s": 33.448376,
+        "evolve_s": 33.06035,
+        "sample_s": 0.388026,
+        "peak_vram_mib": 21.728,
+        "achieved_max_bond": 32,
+        "truncation_error": 4.86767408,
+        "swap_gate_count": 6708,
+        "circuit_1q_gates": 1447,
+        "circuit_2q_gates": 1122,
+        "circuit_depth": 336,
+        "raw_mean_cardinality": 40.6133,
+        "best_objective": 2.318094,
+        "mean_objective": 10.657093,
+        "best_ising_energy": -0.827904,
+        "mean_ising_energy": -0.319907,
+        "repaired_best_objective": 2.728434,
+        "repaired_mean_objective": 5.615474,
+        "unique_bitstrings": 2048
+      },
+      {
+        "num_qubits": 100,
+        "chi": 64,
+        "backend": "cupy",
+        "backend_requested": "cupy",
+        "dtype": "complex128",
+        "shots": 2048,
+        "elapsed_s": 71.291638,
+        "evolve_s": 70.905557,
+        "sample_s": 0.386081,
+        "peak_vram_mib": 29.489,
+        "achieved_max_bond": 64,
+        "truncation_error": 4.59019535,
+        "swap_gate_count": 6708,
+        "circuit_1q_gates": 1447,
+        "circuit_2q_gates": 1122,
+        "circuit_depth": 336,
+        "raw_mean_cardinality": 40.5308,
+        "best_objective": 2.458607,
+        "mean_objective": 10.597409,
+        "best_ising_energy": -0.911293,
+        "mean_ising_energy": -0.355669,
+        "repaired_best_objective": 2.430376,
+        "repaired_mean_objective": 5.587198,
+        "unique_bitstrings": 2048
+      }
+    ]
+  },
+  "mps_summary": {
+    "max_chi": 64,
+    "backend": "cupy",
+    "best_repaired_objective": 2.430376,
+    "vs_quantum_evaluated": {
+      "abs_diff": 0.474788,
+      "ratio_quantum_to_baseline": 1.195356,
+      "pct_diff_vs_baseline": 19.5356
+    }
+  }
+}

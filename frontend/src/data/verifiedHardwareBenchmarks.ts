@@ -1,4 +1,5 @@
 import { VerifiedHardwareBenchmarks } from "../types/engine";
+import { Utility100qBenchmark } from "../types/utility100q";
 
 /**
  * Verified Hardware Telemetry Artifacts (2026-12-08 & 2026-12-10)
@@ -659,4 +660,120 @@ export const VERIFIED_HARDWARE_BENCHMARKS: VerifiedHardwareBenchmarks = {
       zneErrorReductionPct: -4.59,
     },
   ],
+};
+
+/**
+ * Live 100-Qubit IBM Heron r2 (`ibm_kingston`) + 100Q Tyrone Tesla T4 MPS Portfolio Utility
+ * -----------------------------------------------------------------------------------------
+ * Transcribed verbatim from:
+ *   - experiments/results/qpu_runs/utility_100q_ibm_kingston_hardware_20261222T082655Z.json
+ *   - experiments/results/tyrone_runs_batch2/tyrone_100q_mps_portfolio.json
+ */
+export const VERIFIED_UTILITY_100Q_BENCHMARK: Utility100qBenchmark = {
+  schema_version: "pravahaq.utility_100q_portfolio.v1",
+  timestamp_utc: "2026-12-22T08:26:55.974171+00:00",
+  execution_mode: "HARDWARE",
+  is_fallback: false,
+  backend_name: "ibm_kingston",
+  num_qubits: 100,
+  budget_k: 35,
+  seed: 42,
+  hardware_metrics: {
+    median_2q_error: 0.001882,
+    native_edge_count: 107,
+    native_triad_count: 30,
+  },
+  iterations: [
+    {
+      iteration: 0,
+      job_id: "dcl38f4f4m3s73ch18h0",
+      shots: 2048,
+      transpiled_depth: 41,
+      transpiled_2q_gates: 330,
+      lagrange_mu: 0.092122,
+      raw_mean_cardinality: 46.168,
+      raw_exact_k_rate_pct: 0.1953,
+      raw_best_objective: 5.653596,
+      raw_mean_objective: 15.366873,
+      raw_cvar10_objective: 9.517181,
+      repaired_best_objective: 2.725132,
+      repaired_mean_objective: 5.138947,
+      repaired_cvar10_objective: 3.614219,
+      repaired_best_return: 4.845224,
+      repaired_best_vol: 3.877169,
+      repaired_best_sharpe: 1.249681,
+      mean_repair_hamming: 11.1836,
+      elapsed_s: 7.3127,
+    },
+    {
+      iteration: 1,
+      job_id: "dcl38hcs3rfc73bd30gg",
+      shots: 2048,
+      transpiled_depth: 40,
+      transpiled_2q_gates: 330,
+      lagrange_mu: 0.371321,
+      raw_mean_cardinality: 29.2119,
+      raw_exact_k_rate_pct: 3.8086,
+      raw_best_objective: 0.17757,
+      raw_mean_objective: 4.988772,
+      raw_cvar10_objective: 1.765101,
+      repaired_best_objective: 2.905164,
+      repaired_mean_objective: 5.979043,
+      repaired_cvar10_objective: 4.032844,
+      repaired_best_return: 4.716589,
+      repaired_best_vol: 3.894988,
+      repaired_best_sharpe: 1.210938,
+      mean_repair_hamming: 6.1982,
+      elapsed_s: 8.0894,
+    },
+  ],
+  classical_baselines: {
+    uniform_random: {
+      repaired_mean_objective: 4.851129,
+      repaired_best_objective: 2.647295,
+    },
+    greedy_return_to_vol: {
+      objective_value: 1.930126,
+      sharpe_proxy: 1.245032,
+    },
+    simulated_annealing: {
+      best_objective: 1.930126,
+      mean_objective: 1.93386,
+      sharpe_proxy: 1.245032,
+      elapsed_ms: 193.676,
+    },
+    highs_linearized_milp: {
+      objective_value: 1.930126,
+      sharpe_proxy: 1.245032,
+      elapsed_ms: 81.577,
+    },
+  },
+  mps_surrogate: {
+    chi_runs: [
+      {
+        chi: 16,
+        backend: "cupy (Tesla T4)",
+        elapsed_s: 18.010903,
+        vram_mib: 18.129,
+        truncation_error: 4.32280674,
+        best_repaired_objective: 2.480448,
+      },
+      {
+        chi: 32,
+        backend: "cupy (Tesla T4)",
+        elapsed_s: 33.448376,
+        vram_mib: 21.728,
+        truncation_error: 4.86767408,
+        best_repaired_objective: 2.728434,
+      },
+      {
+        chi: 64,
+        backend: "cupy (Tesla T4)",
+        elapsed_s: 71.291638,
+        vram_mib: 29.489,
+        truncation_error: 4.59019535,
+        best_repaired_objective: 2.430376,
+      },
+    ],
+  },
 };

@@ -98,6 +98,15 @@ def _extract_mps_surrogate(
     return None
 
 
+def _mps_best_repaired(run: dict[str, Any]) -> float:
+    """Resolve repaired best objective key across v1 MPS schema aliases."""
+    if "best_repaired_objective" in run and run["best_repaired_objective"] is not None:
+        return float(run["best_repaired_objective"])
+    if "repaired_best_objective" in run and run["repaired_best_objective"] is not None:
+        return float(run["repaired_best_objective"])
+    return float(run["best_objective"])
+
+
 def _select_best_mps_run(mps_surrogate: dict[str, Any] | None) -> dict[str, Any] | None:
     """Select the highest-bond-dimension (chi) run from an MPS surrogate block."""
     if not mps_surrogate:
@@ -268,22 +277,24 @@ def generate_100q_utility_figure(
     card_min = min(raw_card + [float(budget_k)])
     card_max = max(raw_card + [float(budget_k)])
     card_span = max(card_max - card_min, 2.0)
-    ax1_r.set_ylim(max(0.0, card_min - 0.35 * card_span), card_max + 0.45 * card_span)
+    ax1_r.set_ylim(max(0.0, card_min - 0.65 * card_span), card_max + 0.45 * card_span)
     ax1_r.set_ylabel("Raw Sampled Cardinality (# Assets)", fontsize=9.0, color=AMBER, fontweight="bold")
     ax1_r.tick_params(axis="y", colors=AMBER, labelsize=8.5)
     ax1_r.spines["top"].set_visible(False)
 
     for xi, c_val in zip(x_pos, raw_card, strict=True):
+        below = c_val < float(budget_k)
         ax1_r.annotate(
             f"k={c_val:.2f}",
             xy=(xi, c_val),
-            xytext=(0, 10),
+            xytext=(14, -22) if below else (0, 10),
             textcoords="offset points",
-            ha="center",
-            va="bottom",
+            ha="left" if below else "center",
+            va="top" if below else "bottom",
             fontsize=8.0,
             fontweight="bold",
             color=AMBER,
+            arrowprops={"arrowstyle": "-", "color": AMBER, "lw": 0.8} if below else None,
             bbox={"boxstyle": "round,pad=0.22", "facecolor": "#FFFBEB", "edgecolor": AMBER, "lw": 0.9},
             zorder=7,
         )
@@ -336,7 +347,7 @@ def generate_100q_utility_figure(
         bench_entries.append(
             (
                 f"{num_qubits}Q {mps_backend}\n(MPS chi={mps_chi}, Rep. Best)",
-                float(best_mps["best_repaired_objective"]),
+                _mps_best_repaired(best_mps),
                 "#0D9488",
             )
         )
@@ -521,9 +532,9 @@ def export_portable_viniyoq_pramitiq_benchmark(
             {
                 "max_chi": int(best_mps["chi"]),
                 "backend": str(best_mps["backend"]),
-                "best_repaired_objective": float(best_mps["best_repaired_objective"]),
+                "best_repaired_objective": _mps_best_repaired(best_mps),
                 "vs_quantum_evaluated": _safe_gap_metrics(
-                    quantum_obj, float(best_mps["best_repaired_objective"])
+                    quantum_obj, _mps_best_repaired(best_mps)
                 ),
             }
             if best_mps is not None

@@ -310,77 +310,59 @@ def _try_load_utility_portfolio_100q(
     except ModuleNotFoundError:
         return None
 
-    # Look for a standard generator callable in the merged module
-    builder = (
-        getattr(mod, "build_utility_portfolio_100q", None)
-        or getattr(mod, "generate_utility_portfolio_100q", None)
-        or getattr(mod, "create_utility_portfolio_problem", None)
-    )
-    if not callable(builder):
+    gen_fn = getattr(mod, "generate_100_asset_market_universe", None)
+    emb_fn = getattr(mod, "embed_portfolio_onto_heavy_hex", None)
+    eval_fn = getattr(mod, "evaluate_full_covariance_portfolio", None)
+    rep_fn = getattr(mod, "repair_cardinality_deterministic", None)
+    if not (callable(gen_fn) and callable(emb_fn) and callable(eval_fn) and callable(rep_fn)):
         return None
 
-    try:
-        inst = builder(num_assets=num_qubits, seed=seed)
-    except TypeError:
-        try:
-            inst = builder(num_qubits=num_qubits, seed=seed)
-        except TypeError:
-            inst = builder(seed=seed)
-
-    ising = getattr(inst, "ising", None)
-    if ising is None and hasattr(inst, "to_ising"):
-        ising = inst.to_ising()
-    if not isinstance(ising, IsingSpinGlass):
-        return None
-
-    edges = tuple(sorted((min(u, v), max(u, v)) for u, v in ising.j_quadratic))
-    expected_returns = np.asarray(
-        getattr(inst, "expected_returns", np.zeros(ising.num_qubits, dtype=np.float64)),
-        dtype=np.float64,
+    target_k = 35 if num_qubits == 100 else max(2, int(round(0.35 * num_qubits)))
+    num_sectors = 10 if num_qubits >= 10 else max(2, num_qubits // 2)
+    market = gen_fn(
+        num_assets=int(num_qubits),
+        budget_k=target_k,
+        num_sectors=num_sectors,
+        seed=int(seed),
     )
-    diag_risk = np.asarray(
-        getattr(inst, "diagonal_risk", np.ones(ising.num_qubits, dtype=np.float64) * 0.04),
-        dtype=np.float64,
+    emb = emb_fn(market)
+    ising = IsingSpinGlass(
+        num_qubits=int(num_qubits),
+        h_linear={int(k): float(v) for k, v in emb["ising_h"].items()},
+        j_quadratic={(int(u), int(v)): float(val) for (u, v), val in emb["ising_J"].items()},
+        k_cubic={(int(a), int(b), int(c)): float(val) for (a, b, c), val in emb["ising_K"].items()},
+        constant_offset=float(emb["constant_offset"]),
     )
-    edge_risk = dict(getattr(inst, "edge_risk", {e: abs(float(v)) for e, v in ising.j_quadratic.items()}))
-    risk_aversion = float(getattr(inst, "risk_aversion", 0.5))
-    target_k = int(getattr(inst, "target_cardinality", max(2, ising.num_qubits // 5)))
+    edges = tuple(sorted((min(int(u), int(v)), max(int(u), int(v))) for u, v in emb["native_edges"]))
+    diag_risk = np.diag(market.covariance_matrix).astype(np.float64)
+    edge_risk = {
+        (u, v): float(market.covariance_matrix[u, v]) for u, v in edges
+    }
 
-    raw_repair = (
-        getattr(inst, "repair_bitstring", None)
-        or getattr(mod, "repair_portfolio_bitstring", None)
-        or getattr(mod, "repair_cardinality_bitstring", None)
-    )
-    raw_obj = getattr(inst, "evaluate_objective", None) or getattr(mod, "evaluate_portfolio_objective", None)
+    def _bits_to_str(bits: np.ndarray) -> str:
+        return "".join("1" if int(b) else "0" for b in bits)
 
-    repair_fn: Callable[[np.ndarray], np.ndarray] | None = None
-    if callable(raw_repair):
-        def _repair_wrapper(bits: np.ndarray) -> np.ndarray:
-            repaired = raw_repair(bits)
-            if isinstance(repaired, tuple):
-                repaired = repaired[0]
-            return np.asarray(repaired, dtype=np.uint8)
-        repair_fn = _repair_wrapper
+    def _repair_wrapper(bits: np.ndarray) -> np.ndarray:
+        rep = rep_fn(_bits_to_str(bits), market, polish_swaps=0)
+        return np.fromiter((1 if ch == "1" else 0 for ch in rep["bitstring"]), dtype=np.uint8)
 
-    objective_fn: Callable[[np.ndarray], float] | None = None
-    if callable(raw_obj):
-        def _obj_wrapper(bits: np.ndarray) -> float:
-            return float(raw_obj(bits))
-        objective_fn = _obj_wrapper
+    def _obj_wrapper(bits: np.ndarray) -> float:
+        ev = eval_fn(_bits_to_str(bits), market)
+        return float(ev["objective_value"])
 
     return PortfolioMPSProblem(
-        num_qubits=ising.num_qubits,
+        num_qubits=int(num_qubits),
         edges=edges,
-        expected_returns=expected_returns,
+        expected_returns=np.asarray(market.expected_returns, dtype=np.float64),
         diagonal_risk=diag_risk,
         edge_risk=edge_risk,
-        risk_aversion=risk_aversion,
+        risk_aversion=float(market.risk_aversion),
         target_cardinality=target_k,
         ising=ising,
-        topology=str(getattr(inst, "topology", "heavy_hex")),
+        topology="heavy_hex",
         source="pravaha_q.domain.utility_portfolio_100q",
-        repair_fn=repair_fn,
-        objective_fn=objective_fn,
+        repair_fn=_repair_wrapper,
+        objective_fn=_obj_wrapper,
     )
 
 

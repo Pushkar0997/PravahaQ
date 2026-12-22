@@ -91,6 +91,11 @@ class UtilityPortfolio100QInstance:
     risk_aversion: float = 0.75
     tail_risk_weight: float = 0.20
     source_module: str = "internal_fallback"
+    market: Any | None = None
+    initial_lagrange_mu: float = 0.12
+    base_ising_h: dict[int, float] | None = None
+    base_ising_J: dict[tuple[int, int], float] | None = None
+    base_ising_K: dict[tuple[int, int, int], float] | None = None
 
     def evaluate_portfolio(
         self, bitstring: str
@@ -100,6 +105,19 @@ class UtilityPortfolio100QInstance:
         Returns `(objective_value, expected_return, portfolio_vol, sharpe_proxy)`.
         Lower `objective_value` is better.
         """
+        if self.market is not None:
+            from pravaha_q.domain.utility_portfolio_100q import (
+                evaluate_full_covariance_portfolio,
+            )
+
+            ev = evaluate_full_covariance_portfolio(bitstring, self.market)
+            return (
+                float(ev["objective_value"]),
+                float(ev["expected_return"]),
+                float(ev["portfolio_vol"]),
+                float(ev["sharpe_proxy"]),
+            )
+
         x = np.fromiter((1.0 if ch == "1" else 0.0 for ch in bitstring), dtype=np.float64)
         k_sel = max(float(np.sum(x)), 1.0)
         weights = x / k_sel
@@ -146,6 +164,18 @@ class UtilityPortfolio100QInstance:
         belongs to `native_edges` and every `(c, u, v)` in `K` is a native
         degree-3 star triad, ensuring zero SWAP overhead on IBM Heron r2.
         """
+        if (
+            self.base_ising_h is not None
+            and self.base_ising_J is not None
+            and self.base_ising_K is not None
+        ):
+            delta_mu = float(lagrange_mu) - float(self.initial_lagrange_mu)
+            h_shifted = {
+                i: float(self.base_ising_h.get(i, 0.0)) - 0.5 * delta_mu
+                for i in range(self.num_assets)
+            }
+            return h_shifted, dict(self.base_ising_J), dict(self.base_ising_K)
+
         h: dict[int, float] = {}
         for i in range(self.num_assets):
             lin_i = (
@@ -223,7 +253,10 @@ def build_heavy_hex_sparse_graph(
 
 
 def _try_load_external_domain_instance(
-    num_assets: int, budget_k: int, seed: int
+    num_assets: int,
+    budget_k: int,
+    seed: int,
+    coupling_edges: list[tuple[int, int]] | None = None,
 ) -> UtilityPortfolio100QInstance | None:
     """
     Integrate cleanly with `pravaha_q.domain.utility_portfolio_100q` if merged,
@@ -234,49 +267,67 @@ def _try_load_external_domain_instance(
     except ImportError:
         return None
 
-    for fn_name in (
-        "build_utility_portfolio_100q",
-        "generate_utility_portfolio_100q",
-        "build_100q_utility_portfolio",
-    ):
-        builder = getattr(mod, fn_name, None)
-        if callable(builder):
-            raw = builder(num_assets=num_assets, budget_k=budget_k, seed=seed)
-            if isinstance(raw, UtilityPortfolio100QInstance):
-                return raw
-            if (
-                hasattr(raw, "expected_returns")
-                and hasattr(raw, "asset_vols")
-                and hasattr(raw, "native_edges")
-                and hasattr(raw, "native_triads")
-            ):
-                edges = tuple((int(u), int(v)) for u, v in raw.native_edges)
-                triads = tuple(
-                    (int(c), int(u), int(v)) for c, u, v in raw.native_triads
-                )
-                return UtilityPortfolio100QInstance(
-                    num_assets=int(num_assets),
-                    budget_k=int(budget_k),
-                    seed=int(seed),
-                    expected_returns=np.asarray(raw.expected_returns, dtype=np.float64),
-                    asset_vols=np.asarray(raw.asset_vols, dtype=np.float64),
-                    native_edges=edges,
-                    native_triads=triads,
-                    edge_covariances=dict(getattr(raw, "edge_covariances", {})),
-                    triad_tail_couplings=dict(getattr(raw, "triad_tail_couplings", {})),
-                    physical_layout=list(
-                        getattr(raw, "physical_layout", list(range(num_assets)))
-                    ),
-                    source_module="pravaha_q.domain.utility_portfolio_100q",
-                )
+    gen_fn = getattr(mod, "generate_100_asset_market_universe", None)
+    emb_fn = getattr(mod, "embed_portfolio_onto_heavy_hex", None)
+    if callable(gen_fn) and callable(emb_fn):
+        num_sectors = 10 if num_assets >= 10 else max(2, num_assets // 2)
+        market = gen_fn(
+            num_assets=int(num_assets),
+            budget_k=int(budget_k),
+            num_sectors=num_sectors,
+            seed=int(seed),
+        )
+        emb = emb_fn(market, coupling_edges=coupling_edges)
+        edges = tuple((int(u), int(v)) for u, v in emb["native_edges"])
+        triads = tuple((int(c), int(u), int(v)) for c, u, v in emb["native_triads"])
+        edge_covs = {
+            (u, v): float(market.covariance_matrix[u, v]) for u, v in edges
+        }
+        triad_couplings = {
+            (c, u, v): float(
+                market.cubic_sector_triads.get(tuple(sorted((c, u, v))), 0.0)
+            )
+            for c, u, v in triads
+        }
+        return UtilityPortfolio100QInstance(
+            num_assets=int(num_assets),
+            budget_k=int(budget_k),
+            seed=int(seed),
+            expected_returns=np.asarray(market.expected_returns, dtype=np.float64),
+            asset_vols=np.sqrt(
+                np.maximum(np.diag(market.covariance_matrix), 1e-12)
+            ),
+            native_edges=edges,
+            native_triads=triads,
+            edge_covariances=edge_covs,
+            triad_tail_couplings=triad_couplings,
+            physical_layout=[int(q) for q in emb["physical_layout"]],
+            risk_aversion=float(market.risk_aversion),
+            source_module="pravaha_q.domain.utility_portfolio_100q",
+            market=market,
+            initial_lagrange_mu=float(emb["lagrange_mu"]),
+            base_ising_h={int(k): float(v) for k, v in emb["ising_h"].items()},
+            base_ising_J={
+                (int(u), int(v)): float(val) for (u, v), val in emb["ising_J"].items()
+            },
+            base_ising_K={
+                (int(a), int(b), int(c)): float(val)
+                for (a, b, c), val in emb["ising_K"].items()
+            },
+        )
     return None
 
 
 def build_portfolio_instance(
-    num_assets: int, budget_k: int, seed: int
+    num_assets: int,
+    budget_k: int,
+    seed: int,
+    coupling_edges: list[tuple[int, int]] | None = None,
 ) -> UtilityPortfolio100QInstance:
     """Build 100Q portfolio instance from domain module if available, else fallback."""
-    external = _try_load_external_domain_instance(num_assets, budget_k, seed)
+    external = _try_load_external_domain_instance(
+        num_assets, budget_k, seed, coupling_edges=coupling_edges
+    )
     if external is not None:
         return external
 
@@ -312,12 +363,22 @@ def build_portfolio_instance(
 
 
 def repair_bitstring_cardinality(
-    bitstring: str, instance: UtilityPortfolio100QInstance
+    bitstring: str, instance: UtilityPortfolio100QInstance, *, polish_swaps: int = 0
 ) -> tuple[str, int]:
     """
     Deterministic greedy cardinality repair to exact `budget_k` assets.
     Returns `(repaired_bitstring, hamming_distance)`.
     """
+    if instance.market is not None:
+        from pravaha_q.domain.utility_portfolio_100q import (
+            repair_cardinality_deterministic,
+        )
+
+        rep = repair_cardinality_deterministic(
+            bitstring, instance.market, polish_swaps=polish_swaps
+        )
+        return str(rep["bitstring"]), int(rep["hamming_distance"])
+
     bits = [1 if ch == "1" else 0 for ch in bitstring]
     n = instance.num_assets
     k_target = instance.budget_k
@@ -371,8 +432,60 @@ def _compute_weighted_cvar10(values_and_counts: list[tuple[float, int]]) -> floa
 
 def compute_classical_baselines(
     instance: UtilityPortfolio100QInstance,
+    *,
+    full_budget: bool = False,
 ) -> dict[str, Any]:
     """Compute fast, deterministic classical baselines for the 100Q instance."""
+    if instance.market is not None:
+        from pravaha_q.domain.utility_portfolio_100q import (
+            run_classical_100q_baselines,
+        )
+
+        raw = run_classical_100q_baselines(
+            instance.market,
+            num_random_samples=2048 if full_budget else 128,
+            sa_restarts=12 if full_budget else 2,
+            sa_steps=6000 if full_budget else 400,
+            seed=instance.seed,
+        )
+        ur = raw["uniform_random"]
+        gr = raw["greedy_return_to_vol"]
+        gr_ev = gr["polished_evaluation"]
+        sa = raw["simulated_annealing"]
+        sa_ev = sa["best_evaluation"]
+        hm = raw["highs_linearized_milp"]
+        hm_ev = hm["polished_evaluation"]
+        return {
+            "uniform_random": {
+                "best_objective": round(float(ur["raw_best_objective"]), 6),
+                "mean_objective": round(float(ur["raw_mean_objective"]), 6),
+                "repaired_best_objective": round(float(ur["repaired_best_objective"]), 6),
+                "repaired_mean_objective": round(float(ur["repaired_mean_objective"]), 6),
+            },
+            "greedy_return_to_vol": {
+                "objective_value": round(float(gr_ev["objective_value"]), 6),
+                "expected_return": round(float(gr_ev["expected_return"]), 6),
+                "portfolio_vol": round(float(gr_ev["portfolio_vol"]), 6),
+                "sharpe_proxy": round(float(gr_ev["sharpe_proxy"]), 6),
+                "elapsed_ms": round(float(gr["elapsed_ms"]), 3),
+            },
+            "simulated_annealing": {
+                "best_objective": round(float(sa["best_objective"]), 6),
+                "mean_objective": round(float(sa["mean_objective"]), 6),
+                "expected_return": round(float(sa_ev["expected_return"]), 6),
+                "portfolio_vol": round(float(sa_ev["portfolio_vol"]), 6),
+                "sharpe_proxy": round(float(sa_ev["sharpe_proxy"]), 6),
+                "elapsed_ms": round(float(sa["elapsed_ms"]), 3),
+            },
+            "highs_linearized_milp": {
+                "objective_value": round(float(hm_ev["objective_value"]), 6),
+                "expected_return": round(float(hm_ev["expected_return"]), 6),
+                "portfolio_vol": round(float(hm_ev["portfolio_vol"]), 6),
+                "sharpe_proxy": round(float(hm_ev["sharpe_proxy"]), 6),
+                "elapsed_ms": round(float(hm["elapsed_ms"]), 3),
+            },
+        }
+
     n = instance.num_assets
     k = instance.budget_k
     rng = np.random.default_rng(instance.seed + 1009)
@@ -538,17 +651,21 @@ def build_offline_heron_backend(
     num_qubits: int,
     native_edges: tuple[tuple[int, int], ...],
     seed: int = 42,
+    physical_layout: list[int] | None = None,
 ) -> Any:
     """Build an offline Qiskit GenericBackendV2 matching IBM Heron r2 ISA."""
     from qiskit.providers.fake_provider import GenericBackendV2
 
+    layout = physical_layout if physical_layout is not None else list(range(int(num_qubits)))
+    total_qubits = max(int(num_qubits), (max(layout) + 1) if layout else int(num_qubits))
     coupling_map: list[list[int]] = []
     for u, v in native_edges:
-        coupling_map.append([int(u), int(v)])
-        coupling_map.append([int(v), int(u)])
+        pu, pv = int(layout[u]), int(layout[v])
+        coupling_map.append([pu, pv])
+        coupling_map.append([pv, pu])
 
     return GenericBackendV2(
-        num_qubits=int(num_qubits),
+        num_qubits=total_qubits,
         basis_gates=["cz", "id", "rz", "sx", "x"],
         coupling_map=coupling_map,
         seed=int(seed),
@@ -566,10 +683,19 @@ def transpile_and_measure_circuit(
     """
     from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 
+    backend_nq = getattr(backend, "num_qubits", None)
+    layout_to_use = list(physical_layout)
+    if (
+        isinstance(backend_nq, int)
+        and layout_to_use
+        and max(layout_to_use) >= backend_nq
+    ):
+        layout_to_use = list(range(int(qc.num_qubits)))
+
     pm = generate_preset_pass_manager(
         optimization_level=3,
         backend=backend,
-        initial_layout=physical_layout,
+        initial_layout=layout_to_use,
     )
     transpiled = pm.run(qc)
     depth = int(transpiled.depth()) if callable(getattr(transpiled, "depth", None)) else 0
@@ -640,6 +766,7 @@ def _summarize_iteration_counts(
         num_qubits=instance.num_assets,
         budget_k=instance.budget_k,
         current_mu=lagrange_mu,
+        mu_step=0.025,
     )
     norm_counts: dict[str, int] = feedback["normalized_counts"]
     total_samples = max(int(feedback["total_shots"]), 1)
@@ -773,6 +900,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Transpile and verify closed-loop pipeline with 0 QPU shots (default behavior).",
     )
     parser.add_argument(
+        "--inspect-live-backend",
+        action="store_true",
+        help="In --dry-run mode, connect to live IBM backend coupling map & calibration (0 QPU shots).",
+    )
+    parser.add_argument(
         "--submit",
         action="store_true",
         help="Request live QPU submission (requires --confirm-live-qpu).",
@@ -835,12 +967,6 @@ def main(argv: list[str] | None = None) -> int:
         or "least_busy"
     )
 
-    instance = build_portfolio_instance(
-        num_assets=args.num_assets,
-        budget_k=args.budget_k,
-        seed=args.seed,
-    )
-
     session = IBMRuntimeHardwareSession(
         backend_name=backend_requested,
         shots=args.shots,
@@ -854,16 +980,20 @@ def main(argv: list[str] | None = None) -> int:
     backend: Any
     resolved_backend_name = backend_requested
     is_fallback = False
+    live_coupling_edges: list[tuple[int, int]] | None = None
 
-    if is_live_submit:
+    if is_live_submit or getattr(args, "inspect_live_backend", False):
         try:
             service = session._connect_service()
-            backend = session._resolve_backend(service, min_num_qubits=instance.num_assets)
+            backend = session._resolve_backend(service, min_num_qubits=args.num_assets)
             resolved_backend_name = (
                 backend.name
                 if isinstance(getattr(backend, "name", None), str)
                 else backend_requested
             )
+            cmap = getattr(backend, "coupling_map", None)
+            if cmap is not None and hasattr(cmap, "get_edges"):
+                live_coupling_edges = [(int(u), int(v)) for u, v in cmap.get_edges()]
         except (RuntimeError, ValueError) as exc:
             print(
                 f"[ERROR] Failed to connect to IBM Quantum backend: "
@@ -871,12 +1001,21 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 1
-    else:
+
+    instance = build_portfolio_instance(
+        num_assets=args.num_assets,
+        budget_k=args.budget_k,
+        seed=args.seed,
+        coupling_edges=live_coupling_edges,
+    )
+
+    if not (is_live_submit or getattr(args, "inspect_live_backend", False)):
         is_fallback = True
         backend = build_offline_heron_backend(
             num_qubits=instance.num_assets,
             native_edges=instance.native_edges,
             seed=args.seed,
+            physical_layout=instance.physical_layout,
         )
         if resolved_backend_name in ("", "auto", "least_busy"):
             resolved_backend_name = "offline_heron_r2_heavy_hex"
@@ -888,7 +1027,7 @@ def main(argv: list[str] | None = None) -> int:
     # Closed-loop BF-DCQO iterations (iter 0 pure CD -> iter 1+ feedback)
     iterations_output: list[dict[str, Any]] = []
     bias_fields: dict[int, float] | None = None
-    current_mu = 0.12
+    current_mu = float(instance.initial_lagrange_mu)
 
     for iter_idx in range(num_iterations):
         t_iter = time.perf_counter()
@@ -963,7 +1102,9 @@ def main(argv: list[str] | None = None) -> int:
         bias_fields = feedback["bias_fields"]
         current_mu = float(feedback["next_mu"])
 
-    classical_baselines = compute_classical_baselines(instance)
+    classical_baselines = compute_classical_baselines(
+        instance, full_budget=bool(is_live_submit)
+    )
 
     payload: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,

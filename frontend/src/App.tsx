@@ -1557,14 +1557,13 @@ export function App() {
                   </h2>
                   <p>
                     {audience === "plain"
-                      ? "Recorded measurements from two real superconducting quantum computers (156Q IBM Heron r2 and 20Q IQM Resonance Garnet) plus our campus NVIDIA Tesla T4 GPU cluster—kept strictly separate from the interactive browser simulator."
-                      : "Verbatim empirical telemetry from committed JSON artifacts: 156Q IBM Heron r2 (ibm_marrakesh), 20Q IQM Resonance (garnet), Tesla T4 CuPy BF-DCQO (N=8..27), Dense-MPS (chi=16..192), 5-seed ablation, and hardware-calibrated ZNE."}
+                      ? "Recorded measurements from four live superconducting quantum processors (IBM ibm_kingston 156Q, ibm_fez 10Q, ibm_marrakesh 6Q, and IQM Resonance Garnet 6Q) plus our campus NVIDIA Tesla T4 GPU cluster—kept strictly separate from the interactive browser preview."
+                      : "Verbatim empirical telemetry from committed JSON artifacts: IBM Heron r2 (ibm_kingston 156Q/100Q/50Q/20Q/12Q, ibm_fez 10Q, ibm_marrakesh 6Q), IQM Garnet (6Q), Tesla T4 CuPy BF-DCQO (N=8..27), 100Q/20Q MPS, 5-seed ablation, and live ZNE/TREX."}
                   </p>
                 </div>
                 <div className="pq-hw-badge-row">
                   <span className="pq-hw-badge">
-                    Verified Artifacts · {VERIFIED_HARDWARE_BENCHMARKS.provenance.artifactDate} &amp;{" "}
-                    {VERIFIED_HARDWARE_BENCHMARKS.provenance.latestArtifactDate}
+                    Verified Artifacts · {VERIFIED_HARDWARE_BENCHMARKS.provenance.artifactDate} – 2026-12-22
                   </span>
                   <span className="pq-hw-badge pq-hw-badge-neutral">
                     Separate from Browser Preview

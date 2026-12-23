@@ -9,7 +9,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from qiskit.quantum_info import Statevector
+
+pytest.importorskip("qiskit", reason="qiskit optional quantum extra required for 100Q runner tests")
+from qiskit.quantum_info import Statevector  # noqa: E402
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 if str(ROOT_DIR) not in sys.path:

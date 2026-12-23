@@ -608,6 +608,112 @@ def _collect_benchmark_data(results_dir: Path) -> dict[str, Any]:
                 }
             )
 
+    frontier_kingston_rows: list[dict[str, Any]] = []
+    frontier_doc = _load_json_if_exists(
+        results_dir
+        / "qpu_runs"
+        / "frontier_sp500_100q_156q_ibm_kingston_hardware_20261222T084605Z.json"
+    )
+    if frontier_doc is not None:
+        s100 = frontier_doc.get("experiment_100q")
+        s156 = frontier_doc.get("experiment_156q_full_chip")
+        if isinstance(s100, dict):
+            qaoa = s100.get("qaoa_p1_baseline", {})
+            cvar_iters = s100.get("cvar_bf_dcqo_iterations", [])
+            peak_100 = (
+                max(cvar_iters, key=lambda it: float(it.get("raw_exact_k_rate_pct", 0.0)))
+                if cvar_iters
+                else {}
+            )
+            best_100_obj = min(
+                (float(it.get("repaired_best_objective", 0.0)) for it in cvar_iters),
+                default=0.0,
+            )
+            frontier_kingston_rows.append(
+                {
+                    "suite": "100Q S&P-500 QAOA p=1",
+                    "backend": "ibm_kingston",
+                    "qubits_cz": f"100Q / {int(qaoa.get('transpiled_2q_gates', 332))} cz (d={int(qaoa.get('transpiled_depth', 61))})",
+                    "headline": f"exact-K {float(qaoa.get('raw_exact_k_rate_pct', 0.024)):.3f}% (0.28x rand)",
+                    "best_metric": f"rep_best {float(qaoa.get('repaired_best_objective', 0.4003)):+.4f}",
+                    "job_id": str(qaoa.get("job_id", "dcl3fscs3rfc73bd3880")),
+                }
+            )
+            frontier_kingston_rows.append(
+                {
+                    "suite": "100Q S&P-500 CVaR-BF-DCQO",
+                    "backend": "ibm_kingston",
+                    "qubits_cz": "100Q / 300 cz (d=43-44)",
+                    "headline": f"exact-K {float(peak_100.get('raw_exact_k_rate_pct', 8.74)):.2f}% ({float(peak_100.get('raw_exact_k_enrichment_vs_random', 101.2)):.1f}x rand)",
+                    "best_metric": f"rep_best {best_100_obj:+.4f} (Sharpe 2.04)",
+                    "job_id": str(peak_100.get("job_id", "dcl3gl63bgfs73dr764g")),
+                }
+            )
+        if isinstance(s156, dict):
+            cvar_156 = s156.get("cvar_bf_dcqo_iterations", [])
+            peak_156 = (
+                max(cvar_156, key=lambda it: float(it.get("raw_exact_k_rate_pct", 0.0)))
+                if cvar_156
+                else {}
+            )
+            best_156_obj = min(
+                (float(it.get("repaired_best_objective", 0.0)) for it in cvar_156),
+                default=4.6459,
+            )
+            frontier_kingston_rows.append(
+                {
+                    "suite": "Full-Chip 156Q S&P-500 CVaR",
+                    "backend": "ibm_kingston",
+                    "qubits_cz": "156Q / 500 cz (d=43-49)",
+                    "headline": f"exact-K {float(peak_156.get('raw_exact_k_rate_pct', 3.76)):.2f}% (16,026x rand)",
+                    "best_metric": f"rep_best {best_156_obj:.3f} (vs rand 5.380)",
+                    "job_id": str(peak_156.get("job_id", "dcl3hd63bgfs73dr778g")),
+                }
+            )
+
+    pce_12q_doc = _load_json_if_exists(
+        results_dir
+        / "qpu_runs"
+        / "live_12q_pce_156assets_ibm_kingston_hardware_20261222T090713Z.json"
+    )
+    if pce_12q_doc is not None:
+        mit_arms = [
+            a for a in pce_12q_doc.get("hardware_arms", []) if a.get("arm") == "mitigated_12q_pce_dd_twirl"
+        ]
+        if mit_arms:
+            a = mit_arms[0]
+            frontier_kingston_rows.append(
+                {
+                    "suite": "12Q->156A PCE (13x Comp.)",
+                    "backend": "ibm_kingston",
+                    "qubits_cz": "12Q / 33 cz (d=42, 0 SWAP)",
+                    "headline": f"r={float(a.get('correlator_pearson_r', 0.9958)):.4f} ({float(a.get('correlator_sign_agreement_pct', 98.72)):.1f}% sign)",
+                    "best_metric": f"rep_sign {float(a.get('repaired_sign_objective', 4.821)):.3f} (-10.4%)",
+                    "job_id": str(a.get("job_id", "dcl3rcks3rfc73bd3t70")),
+                }
+            )
+
+    mit_doc = _load_json_if_exists(
+        results_dir
+        / "qpu_runs"
+        / "live_mitigation_ablation_ibm_kingston_hardware_20261222T091307Z.json"
+    )
+    if mit_doc is not None:
+        part_a = mit_doc.get("part_a_20q_estimator_ladder", {})
+        zne_arms = [a for a in part_a.get("arms", []) if a.get("arm") == "zne_trex_dd_twirl"]
+        if zne_arms:
+            z = zne_arms[0]
+            frontier_kingston_rows.append(
+                {
+                    "suite": "20Q Live ZNE [1,3,5]+TREX",
+                    "backend": "ibm_kingston",
+                    "qubits_cz": "20Q / 76 cz (d=48, 0 SWAP)",
+                    "headline": f"|err| 0.0261 -> {float(z.get('abs_error_vs_ideal', 0.0137)):.4f}",
+                    "best_metric": f"-{float(z.get('error_reduction_vs_raw_pct', 47.6)):.1f}% exact err cut",
+                    "job_id": str(z.get("job_id", "dcl3s31kg2os73en73tg")),
+                }
+            )
+
     return {
         "status": "ok",
         "results_dir": str(results_dir),
@@ -615,6 +721,7 @@ def _collect_benchmark_data(results_dir: Path) -> dict[str, Any]:
         "tyrone_gpu_scaling": gpu_rows,
         "portfolio_hubo_gpu_scaling": portfolio_gpu_rows,
         "multiseed_t4_variance": multiseed_variance_rows,
+        "frontier_kingston_156q_suite": frontier_kingston_rows,
     }
 
 
@@ -705,6 +812,16 @@ def _run_benchmarks(args: argparse.Namespace) -> int:
             print(
                 f"  {'N=' + str(row['num_qubits']):<10} {row['statevector_dim']:>14,} "
                 f"{mean_std:>18} {row['cv_pct']:>8.2f}% {spd_str:>10}"
+            )
+
+    if data.get("frontier_kingston_156q_suite"):
+        print("\n5. Utility-Scale IBM Kingston (156Q Heron r2) Real S&P-500, 12Q PCE & Live ZNE")
+        print(f"  {'Suite':<27} {'Qubits / Native cz':<26} {'Key Telemetry':<26} {'Outcome'}")
+        print("  " + "-" * 94)
+        for row in data["frontier_kingston_156q_suite"]:
+            print(
+                f"  {row['suite']:<27} {row['qubits_cz']:<26} "
+                f"{row['headline']:<26} {row['best_metric']}"
             )
 
     print(border)

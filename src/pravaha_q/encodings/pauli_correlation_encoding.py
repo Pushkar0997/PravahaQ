@@ -560,14 +560,14 @@ def _apply_rz_axis(psi: np.ndarray, qubit: int, angle: float) -> np.ndarray:
     rz_vec = np.array([e_m, e_p], dtype=np.complex128)
     shape = [1] * psi.ndim
     shape[qubit] = 2
-    return psi * rz_vec.reshape(shape)
+    return np.asarray(psi * rz_vec.reshape(shape), dtype=np.complex128)
 
 
 def _apply_pauli_z_axis(psi: np.ndarray, qubit: int) -> np.ndarray:
     z_vec = np.array([1.0, -1.0], dtype=np.complex128)
     shape = [1] * psi.ndim
     shape[qubit] = 2
-    return psi * z_vec.reshape(shape)
+    return np.asarray(psi * z_vec.reshape(shape), dtype=np.complex128)
 
 
 def _apply_pauli_y_axis(psi: np.ndarray, qubit: int) -> np.ndarray:

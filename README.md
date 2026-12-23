@@ -4,7 +4,7 @@
 
 **प्रवाह (Pravaha) · `v0.1.0`**
 
-### Solve hard scheduling, energy-grid, and portfolio constraints across GPUs and real superconducting quantum computers — with a mathematical safety check that never deploys an invalid solution.
+### Hybrid quantum & GPU combinatorial candidate generator paired with a deterministic classical feasibility verifier — tested live on 4 superconducting QPUs (up to 156 qubits) and NVIDIA Tesla T4 GPUs.
 
 [![CI Verification Matrix](https://github.com/Pushkar0997/PravahaQ/actions/workflows/ci-verification-matrix.yml/badge.svg)](https://github.com/Pushkar0997/PravahaQ/actions/workflows/ci-verification-matrix.yml)
 [![Benchmark Regression Guard](https://github.com/Pushkar0997/PravahaQ/actions/workflows/benchmark-regression-guard.yml/badge.svg)](https://github.com/Pushkar0997/PravahaQ/actions/workflows/benchmark-regression-guard.yml)
@@ -15,32 +15,64 @@
 
 <p>
   <a href="https://pravaha-q.vercel.app"><strong>Live Interactive Showcase &amp; Hardware Proof</strong></a> ·
-  <a href="#30-second-interactive-walkthrough-zero-login">30-Second Walkthrough</a> ·
+  <a href="#run-in-60-seconds">60-Second Quickstart</a> ·
   <a href="#verified-cross-vendor-qpu--tesla-t4-gpu-benchmarks">Hardware Benchmarks</a> ·
-  <a href="#60-second-quickstart">60-Second Quickstart</a> ·
   <a href="paper/main.tex">LaTeX Paper &amp; Figure Builder</a> ·
   <a href="docs/03_MATHEMATICAL_SPECIFICATION.md">Mathematical Specification</a> ·
   <a href="docs/01_VISUAL_MATH_WALKTHROUGH.md">Worked 3-Qubit Math Walkthrough</a> ·
   <a href="#executable-quick-demo-notebooks">12 Executable Quick-Demo Notebooks</a>
 </p>
 
+</div>
+
+---
+
+## What This Is / What This Is Not
+
+| What PravahaQ **Is** | What PravahaQ **Is Not** |
+| :--- | :--- |
+| A **domain-agnostic 3-body HUBO compiler & hybrid solver engine** (`BF-DCQO`, `CVaR-BF-DCQO`, `Multistage PCE`, `IQO-BnB`, CuPy `MPS`) with an independent **HiGHS MILP feasibility validator & repair layer**. | **Not** a claim of quantum advantage over classical MILP/SA (every live QPU benchmark reports exact classical `HiGHS`/`SA` bounds side by side). |
+| **Verified on live silicon & GPUs** — committed verbatim JSON artifacts from **4 superconducting QPUs** (`ibm_kingston` 156Q/100Q/50Q/20Q/12Q, `ibm_fez` 10Q, `ibm_marrakesh` 6Q, `iqm_garnet` 6Q) + NVIDIA Tesla T4 GPUs. | **Not** a hosted SaaS or BYOK web dashboard — [`pravaha-q.vercel.app`](https://pravaha-q.vercel.app) is a zero-login technical showcase + browser heuristic preview; heavy solving runs locally via Python/CLI. |
+| Targets **diagonal combinatorial HUBOs** (Edge-AI/Microgrid dispatch, Markowitz portfolios with 3-body coskewness triads, Max-Cut, custom JSON). | **Not** a non-diagonal electronic-structure quantum chemistry solver (VQE/SQD). |
+
+---
+
+## Run in 60 Seconds
+
+```bash
+git clone https://github.com/Pushkar0997/PravahaQ.git
+cd PravahaQ
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  Linux/macOS: source .venv/bin/activate
+pip install -e ".[dev,quantum]"
+
+# 1. Zero-config 2-domain guided tour (<3s: 6Q Edge-AI + 6-asset 3-body Portfolio)
+pravaha-q demo
+
+# 2. Print verbatim committed IBM/IQM QPU & Tesla T4 GPU benchmark tables (--json supported)
+pravaha-q benchmarks
+
+# 3. Verify local Python, SDKs, CUDA GPU, and QPU env-var readiness (zero secret leakage)
+pravaha-q doctor
+```
+
+<div align="center">
+
 <a href="https://pravaha-q.vercel.app">
   <img src="frontend/public/og-pravahaq.png" alt="PravahaQ — Hybrid HPC-Quantum Optimization Engine verified on IBM Heron r2, IQM Garnet, and NVIDIA Tesla T4 GPUs" width="100%" />
 </a>
 
-*Click the preview above to open the zero-login showcase at [**pravaha-q.vercel.app**](https://pravaha-q.vercel.app) — toggle **Plain English** or **Quantum & Math** views, test 4 live constraint scenarios, and audit every raw QPU Job ID.*
+*Open the zero-login showcase at [**pravaha-q.vercel.app**](https://pravaha-q.vercel.app) — toggle **Plain English** or **Quantum & Math**, test 4 live constraint scenarios, and audit every raw QPU Job ID.*
 
 </div>
 
 ---
 
-Under the hood, **PravahaQ** is an open-source, domain-agnostic 3-Body HUBO compiler, Bias-Field Digitized Counterdiabatic (`BF-DCQO` / `CVaR-BF-DCQO`), Multistage Pauli Correlation Encoding (`PCE`), and GPU Tensor-Network (`MPS`) benchmarking engine, verified live across **four superconducting QPUs up to full-chip 156 qubits — IBM Heron r2 (`ibm_kingston` 100Q & 156Q full-chip, `ibm_fez` 10Q, `ibm_marrakesh` 6Q) & IQM Resonance (`garnet` 6Q)** — and **NVIDIA Tesla T4 GPUs** (100Q sparse MPS, 27Q statevectors, 24-asset 3-body portfolios, and `N=20, chi=128` dense-MPS).
-
 ### At a Glance — Verified Empirical Highlights
 
 | Full-Chip 156Q & 100Q S&P-500 (`ibm_kingston`) | Live 10Q `ibm_fez` & 6Q Parity | Tesla T4 GPU Scaling (`Tyrone`) | Engineering & Verification Bar |
 | :---: | :---: | :---: | :---: |
-| **`16,026×` (156Q) · `101.2×` (100Q) exact-$K$** | **`4.15×` / `-37.0%` & `"010101"`** | **`100Q` MPS · `23.67×` (`N=22`)** | **`110 / 110` tests · `100%` feasible** |
+| **`16,026×` (156Q) · `101.2×` (100Q) exact-$K$** | **`4.15×` / `-37.0%` & `"010101"`** | **`100Q` MPS · `23.67×` (`N=22`)** | **`111 / 111` tests · `100%` feasible** |
 | Real S&P-500 equities (`0.188%` 2Q err, `XY4` DD + Twirling, depth `43–49`, `0` SWAPs): `CVaR-BF-DCQO` crushed live `100Q QAOA` (`-0.004` vs `+0.400`, Sharpe `2.04`) and converged `-80.9%` on all **156 qubits** | `ibm_fez` 10Q validator post-selection cut cost `-37.0%` (`10.107 → 6.367`); 6Q exact `"010101"` (`Hamming 0`) on `ibm_marrakesh` & `iqm_garnet` (`-39.8%` depth) | **100Q MPS** (`χ=64`, `71.3s`, `29.5 MiB`), **`N=27`** (`134.2M` amps, `63.23s`), **`24A`** 3-body portfolio (`38.80s`), **`χ=192`** dense-MPS | Deterministic HiGHS MILP repair, `0` synthetic paper figures, `0` `--strict-warn` findings, real S&P-500 snapshot for `ViniyoQ`/`PramitiQ` |
 
 ---
@@ -137,18 +169,9 @@ Every metric below is read verbatim from committed artifacts under `experiments/
 
 ---
 
-## 60-Second Quickstart
+## Python SDK & CLI Reference
 
-### 1. Install
-```bash
-git clone https://github.com/Pushkar0997/PravahaQ.git
-cd PravahaQ
-python -m venv .venv
-# Windows: .venv\Scripts\activate | Linux/Mac: source .venv/bin/activate
-pip install -e ".[dev,quantum]"
-```
-
-### 2. 5-Line Domain-Agnostic Python Quickstart (Portfolio HUBO with 3-Body Sector Triads)
+### 1. 5-Line Domain-Agnostic Python SDK (Portfolio HUBO with 3-Body Sector Triads)
 ```python
 from pravaha_q.sdk.client import PravahaClient
 
@@ -163,7 +186,7 @@ res = client.optimize_portfolio(
 print(res.portfolio_metrics)
 ```
 
-### 3. Tested CLI Quickstart (`pravaha-q`)
+### 2. Tested CLI Commands (`pravaha-q`)
 Start with the zero-configuration onboarding commands (`demo`, `benchmarks`, `doctor`), then run custom optimizations or circuit exports:
 ```bash
 # 1. Fast (<3s) 2-part guided tour (6Q Edge-AI + 6-asset Markowitz Portfolio HUBO)
@@ -252,7 +275,7 @@ Inequality constraints $g(\mathbf{x}) = C_{\max} - \sum_i w_i x_i \ge 0$ are com
 
 | Gate | Status | Verified Scope |
 | :--- | :---: | :--- |
-| **Python Test Suite (`pytest -q`)** | **PASS (`110/110`)** | Unit, integration, cross-SDK parity (Qiskit v2 / PennyLane / Cirq), property invariants, 100Q portfolio/MPS utility suite, CLI UX, API CORS, and live-JSON paper sync (`0` COBYLA warnings) |
+| **Python Test Suite (`pytest -q`)** | **PASS (`111/111`)** | Unit, integration, cross-SDK parity (Qiskit v2 / PennyLane / Cirq), property invariants, 100Q portfolio/MPS utility suite, CLI UX, API CORS, and live-JSON paper sync (`0` COBYLA warnings) |
 | **GitHub Actions CI** | **GREEN** | [`ci-verification-matrix.yml`](.github/workflows/ci-verification-matrix.yml), [`benchmark-regression-guard.yml`](.github/workflows/benchmark-regression-guard.yml), and [`latex-paper-compiler.yml`](.github/workflows/latex-paper-compiler.yml) |
 | **Paper & Figures Integrity** | **PASS** | All 10 figures generated deterministically from committed JSONs under `experiments/results/` (`0` hardcoded synthetic arrays; escaped LaTeX tables) |
 | **Frontend Build & Typecheck** | **PASS** | `npx tsc --noEmit && npm run build` (`0` TypeScript errors, deployed live on Vercel) |
@@ -303,7 +326,7 @@ PravahaQ/
 ├── experiments/         # Tyrone GPU suite, IBM & IQM QPU smoke CLIs, committed JSON results
 ├── notebooks/           # 12 executable quick-demo Jupyter notebooks
 ├── docs/                # Specifications, 6 ADRs, 3 RFCs, and empirical PNG assets
-├── tests/               # 85 unit, integration, cross-SDK, and property tests
+├── tests/               # 111 unit, integration, cross-SDK, and property tests
 ├── DESIGN.md            # Locked UI/UX design tokens, layout budgets, and QA criteria
 └── AGENTS.md            # Engineering invariants, compute tiers, and verification gates
 ```

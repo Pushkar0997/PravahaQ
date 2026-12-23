@@ -579,7 +579,7 @@ def _apply_cnot_tensor(
     psi: np.ndarray, control: int, target: int, num_qubits: int
 ) -> np.ndarray:
     out = psi.copy()
-    idx_ctrl_1 = [slice(None)] * num_qubits
+    idx_ctrl_1: list[int | slice] = [slice(None)] * num_qubits
     idx_ctrl_1[control] = 1
 
     idx_flipped = list(idx_ctrl_1)

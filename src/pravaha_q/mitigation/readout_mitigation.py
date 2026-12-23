@@ -115,7 +115,7 @@ def _project_onto_simplex(v: np.ndarray) -> np.ndarray:
     ind = np.arange(1, n + 1)
     cond = u - cssv / ind > 0.0
     if not np.any(cond):
-        return np.ones(n, dtype=np.float64) / n
+        return np.asarray(np.ones(n, dtype=np.float64) / n, dtype=np.float64)
     rho = int(ind[cond][-1])
     theta = float(cssv[rho - 1] / rho)
-    return np.maximum(v - theta, 0.0)
+    return np.asarray(np.maximum(v - theta, 0.0), dtype=np.float64)

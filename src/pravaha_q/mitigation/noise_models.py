@@ -31,7 +31,7 @@ def apply_depolarizing_noise_to_probs(
     """Mix ideal probability vector with uniform depolarizing noise channel."""
     dim = probs.shape[0]
     uniform = np.ones(dim, dtype=np.float64) / dim
-    return (1.0 - error_rate) * probs + error_rate * uniform
+    return np.asarray((1.0 - error_rate) * probs + error_rate * uniform, dtype=np.float64)
 
 
 def apply_hardware_noise_channel(

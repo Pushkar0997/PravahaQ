@@ -20,9 +20,9 @@ Given a candidate bitstring x_hat in {0, 1}^N:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import time
-from typing import Iterable
+from collections.abc import Iterable
+from dataclasses import dataclass
 
 import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp
@@ -153,7 +153,7 @@ class FeasibilityRepairEngine:
             if self.hubo is not None
             else (rep_report.operational_cost_f or 0.0)
         )
-        hamming = int(sum(abs(a - b) for a, b in zip(repaired_bits, x_hat)))
+        hamming = int(sum(abs(a - b) for a, b in zip(repaired_bits, x_hat, strict=True)))
         fixed_count = (
             len(raw_val_report.violations) - len(rep_report.violations)
             if rep_report.is_valid
@@ -264,8 +264,8 @@ class FeasibilityRepairEngine:
 
         A_mat = np.vstack(rows)
         constraints = LinearConstraint(A_mat, lbs, ubs)
-        integrality = np.ones(N, dtype=np.float64)
-        bounds = Bounds(np.zeros(N, dtype=np.float64), var_ub)
+        integrality = np.ones(N, dtype=np.int8)
+        bounds: Bounds = Bounds(np.zeros(N, dtype=np.float64), var_ub)
 
         res = milp(
             c=c_obj,

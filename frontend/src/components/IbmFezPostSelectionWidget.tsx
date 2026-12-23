@@ -113,7 +113,7 @@ export function IbmFezPostSelectionWidget({
               <div className="pq-hw-kpi-sub">
                 {isValidator
                   ? `Exact #1 global optimum (${post.rawHits} raw shots; #2 "${post.secondOptimumBitstring}" hit ${post.secondOptimumRawHits} shots, F = ${post.secondOptimumCostF.toFixed(6)})`
-                  : `Raw infeasible (${blind.rawHits} shots) -> MILP repaired to "${blind.repairedBitstring}"`}
+                  : `Raw infeasible (${blind.rawHits} shots) → MILP repaired to "${blind.repairedBitstring}"`}
               </div>
             </div>
 

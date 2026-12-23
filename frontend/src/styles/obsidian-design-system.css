@@ -53,6 +53,12 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+code,
+pre {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
 ::selection {
   background: rgba(15, 118, 110, 0.18);
   color: var(--text-primary);
@@ -454,7 +460,7 @@ body {
   font-weight: 600;
   color: var(--text-primary);
   cursor: pointer;
-  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 150ms var(--ease-out);
+  transition: background-color 90ms var(--ease-out), border-color 90ms var(--ease-out), color 90ms var(--ease-out);
 }
 
 .pq-preset-btn:hover {
@@ -471,6 +477,10 @@ body {
   background: var(--rose-soft);
   border-color: var(--rose);
   color: var(--rose);
+}
+
+.pq-preset-btn.overload.active:focus-visible {
+  outline-color: var(--rose);
 }
 
 .pq-control {
@@ -513,10 +523,15 @@ body {
 .pq-canvas-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.75rem;
   margin-bottom: 1rem;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.pq-canvas-header > div {
+  flex: 1 1 240px;
+  min-width: 0;
 }
 
 .pq-verdict-badge {
@@ -525,8 +540,10 @@ body {
   gap: 0.4rem;
   padding: 0.3rem 0.75rem;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .pq-verdict-badge.valid {
@@ -591,7 +608,7 @@ body {
 .pq-bar-fill {
   height: 100%;
   border-radius: 999px;
-  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+  transition: width 80ms linear, background-color 80ms linear;
 }
 
 /* Insights Grid (Baselines + Charts) */
@@ -1523,8 +1540,10 @@ input:focus-visible {
 
 .pq-code-panel pre {
   color-scheme: dark;
-  white-space: pre-wrap;
-  word-break: break-word;
+  white-space: pre;
+  overflow-x: auto;
+  word-break: normal;
+  overflow-wrap: normal;
   scrollbar-width: thin;
   scrollbar-color: #334155 #0f172a;
 }

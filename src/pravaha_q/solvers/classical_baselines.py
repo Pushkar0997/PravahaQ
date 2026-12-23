@@ -13,8 +13,8 @@ Establishes ground-truth operational solutions before evaluating quantum heurist
 
 from __future__ import annotations
 
-from itertools import product
 import time
+from itertools import product
 
 import numpy as np
 

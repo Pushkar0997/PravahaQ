@@ -48,7 +48,7 @@ export function Frontier156qSiliconCard({ data, audience }: Frontier156qSiliconC
           <h3 style={{ margin: "0.45rem 0 0.25rem", fontSize: "1.12rem", color: "var(--text-primary)" }}>
             {audience === "plain"
               ? "Live 156-Stock S&P-500 Quantum Proof: Full-Chip 156Q, 12Q Compression & Real Error Cleanup"
-              : "Live IBM Kingston (156Q) S&P-500 Frontier: CVaR-BF-DCQO vs QAOA, 12Q->156-Asset PCE & ZNE/TREX Ladder"}
+              : "Live IBM Kingston (156Q) S&P-500 Frontier: CVaR-BF-DCQO vs QAOA, 12Q → 156-Asset PCE & ZNE/TREX Ladder"}
           </h3>
           <p style={{ margin: 0, fontSize: "0.84rem", color: "var(--text-secondary)" }}>
             {data.marketProvenance}. All classical HiGHS/SA full-covariance bounds are reported alongside every live QPU run.
@@ -63,7 +63,7 @@ export function Frontier156qSiliconCard({ data, audience }: Frontier156qSiliconC
           {(
             [
               { id: "fullchip", label: "156Q & 100Q S&P-500", icon: Cpu },
-              { id: "pce12q", label: "12Q PCE (13x Comp.)", icon: Layers },
+              { id: "pce12q", label: "12Q PCE (13× Comp.)", icon: Layers },
               { id: "mitigation", label: "20Q/50Q Live ZNE", icon: ShieldCheck },
             ] as const
           ).map(({ id, label, icon: Icon }) => {
@@ -104,10 +104,10 @@ export function Frontier156qSiliconCard({ data, audience }: Frontier156qSiliconC
             <div className="pq-hw-kpi highlight">
               <div className="pq-hw-kpi-label">Full-Chip 156Q Exact-K Enrichment</div>
               <div className="pq-hw-kpi-value" style={TABULAR}>
-                {s156.enrichmentVsRandom.toLocaleString()}x
+                {s156.enrichmentVsRandom.toLocaleString()}×
               </div>
               <div className="pq-hw-kpi-sub">
-                Raw exact K=50: 0.0% -&gt; {s156.exactKPct.toFixed(2)}% | 500 cz, d={s156.depthRange}, 0 SWAPs
+                Raw exact K=50: 0.0% → {s156.exactKPct.toFixed(2)}% | 500 cz, d={s156.depthRange}, 0 SWAPs
               </div>
             </div>
             <div className="pq-hw-kpi highlight">
@@ -116,7 +116,7 @@ export function Frontier156qSiliconCard({ data, audience }: Frontier156qSiliconC
                 -{s156.cvarDropPct.toFixed(1)}%
               </div>
               <div className="pq-hw-kpi-sub">
-                {s156.cvarRawStart.toFixed(2)} -&gt; {s156.cvarRawEnd.toFixed(2)} | Flips -{s156.flipsDropPct.toFixed(1)}% ({s156.flipsStart} -&gt; {s156.flipsEnd})
+                {s156.cvarRawStart.toFixed(2)} → {s156.cvarRawEnd.toFixed(2)} | Flips -{s156.flipsDropPct.toFixed(1)}% ({s156.flipsStart} → {s156.flipsEnd})
               </div>
             </div>
             <div className="pq-hw-kpi highlight">
@@ -125,7 +125,7 @@ export function Frontier156qSiliconCard({ data, audience }: Frontier156qSiliconC
                 {s100.cvarExactKPct.toFixed(2)}% vs {s100.qaoaExactKPct.toFixed(3)}%
               </div>
               <div className="pq-hw-kpi-sub">
-                360x exact-K vs QAOA | Best {s100.cvarRepairedBest.toFixed(4)} (Sharpe {s100.cvarSharpe}) vs QAOA +{s100.qaoaRepairedBest.toFixed(3)}
+                360× exact-K vs QAOA | Best {s100.cvarRepairedBest.toFixed(4)} (Sharpe {s100.cvarSharpe}) vs QAOA +{s100.qaoaRepairedBest.toFixed(3)}
               </div>
             </div>
             <div className="pq-hw-kpi">
@@ -154,23 +154,31 @@ export function Frontier156qSiliconCard({ data, audience }: Frontier156qSiliconC
                 <tr>
                   <td><strong>100Q Live QAOA p=1</strong></td>
                   <td>100Q / {s100.qaoaCz} cz (d={s100.qaoaDepth})</td>
-                  <td>{s100.qaoaExactKPct.toFixed(3)}% (0.28x rand)</td>
+                  <td>{s100.qaoaExactKPct.toFixed(3)}% (0.28× rand)</td>
                   <td>+{s100.qaoaRepairedBest.toFixed(4)} (mean {s100.qaoaRepairedMean.toFixed(3)})</td>
-                  <td><code>{s100.qaoaJobId}</code></td>
+                  <td style={{ whiteSpace: "nowrap" }}><code translate="no">{s100.qaoaJobId}</code></td>
                 </tr>
                 <tr>
                   <td><strong>100Q Live CVaR-BF-DCQO (4 iters)</strong></td>
                   <td>100Q / {s100.cvarCz} cz (d={s100.cvarDepthRange})</td>
-                  <td><strong>{s100.cvarExactKPct.toFixed(2)}% ({s100.cvarEnrichmentVsRandom}x rand)</strong></td>
+                  <td><strong>{s100.cvarExactKPct.toFixed(2)}% ({s100.cvarEnrichmentVsRandom}× rand)</strong></td>
                   <td><strong>{s100.cvarRepairedBest.toFixed(4)}</strong> (Sharpe {s100.cvarSharpe})</td>
-                  <td><code>{s100.cvarJobIds[0]}</code> .. <code>{s100.cvarJobIds[3]}</code></td>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    <code translate="no">{s100.cvarJobIds[0]}</code>
+                    <span style={{ margin: "0 0.35rem", color: "var(--text-muted)" }}>→</span>
+                    <code translate="no">{s100.cvarJobIds[3]}</code>
+                  </td>
                 </tr>
                 <tr>
                   <td><strong>Full-Chip 156Q CVaR-BF-DCQO (4 iters)</strong></td>
                   <td>156Q / {s156.czCount} cz (d={s156.depthRange})</td>
-                  <td><strong>{s156.exactKPct.toFixed(2)}% ({s156.enrichmentVsRandom.toLocaleString()}x rand)</strong></td>
+                  <td><strong>{s156.exactKPct.toFixed(2)}% ({s156.enrichmentVsRandom.toLocaleString()}× rand)</strong></td>
                   <td><strong>{s156.repairedBest.toFixed(3)}</strong> (vs Random {s156.uniformRandomBest.toFixed(3)})</td>
-                  <td><code>{s156.jobIds[0]}</code> .. <code>{s156.jobIds[3]}</code></td>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    <code translate="no">{s156.jobIds[0]}</code>
+                    <span style={{ margin: "0 0.35rem", color: "var(--text-muted)" }}>→</span>
+                    <code translate="no">{s156.jobIds[3]}</code>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -235,7 +243,7 @@ export function Frontier156qSiliconCard({ data, audience }: Frontier156qSiliconC
                 -47.6% Error
               </div>
               <div className="pq-hw-kpi-sub">
-                |err| dropped 0.0261 -&gt; 0.0137 vs exact Statevector &lt;H&gt;={mit.exactIdeal20q.toFixed(4)}
+                |err| dropped 0.0261 → 0.0137 vs exact Statevector &lt;H&gt;={mit.exactIdeal20q.toFixed(4)}
               </div>
             </div>
             <div className="pq-hw-kpi">
@@ -253,7 +261,7 @@ export function Frontier156qSiliconCard({ data, audience }: Frontier156qSiliconC
                 +47% Exact-K
               </div>
               <div className="pq-hw-kpi-sub">
-                1.98% -&gt; 2.91% exact-K | Raw CVaR-10% -18.3% (1.481 -&gt; 1.211) in 10.8s
+                1.98% → 2.91% exact-K | Raw CVaR-10% -18.3% (1.481 → 1.211) in 10.8s
               </div>
             </div>
             <div className="pq-hw-kpi">
@@ -272,7 +280,7 @@ export function Frontier156qSiliconCard({ data, audience }: Frontier156qSiliconC
               <thead>
                 <tr>
                   <th>20Q EstimatorV2 Live Arm (d={mit.depth20q}, {mit.cz20q} cz)</th>
-                  <th>Measured &lt;H&gt; +/- std</th>
+                  <th>Measured &lt;H&gt; ± std</th>
                   <th>|&lt;H&gt; - &lt;H&gt;_ideal|</th>
                   <th>Error Change vs Raw</th>
                   <th>IBM Kingston Job ID</th>
@@ -282,7 +290,7 @@ export function Frontier156qSiliconCard({ data, audience }: Frontier156qSiliconC
                 {mit.arms20q.map((arm) => (
                   <tr key={arm.id}>
                     <td><strong>{arm.label}</strong></td>
-                    <td>{arm.measured.toFixed(5)} +/- {arm.stdErr.toFixed(5)}</td>
+                    <td>{arm.measured.toFixed(5)} ± {arm.stdErr.toFixed(5)}</td>
                     <td><strong>{arm.absErr.toFixed(5)}</strong></td>
                     <td>
                       {arm.id === "raw"

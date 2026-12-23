@@ -16,19 +16,114 @@ body {
   flex-wrap: wrap;
 }
 
-/* Fix STEP 03 quickstart command box crowding/clipping on narrow & mobile viewports */
+/* Fix STEP 01-03 quickstart command box: full-width command bar, Copy sits in step header */
+.pq-qs-step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.pq-qs-step-head .pq-step-num {
+  margin-bottom: 0;
+  gap: 0.45rem;
+}
+
+.pq-qs-step-head .pq-copy-btn {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--border-light);
+}
+
+.pq-qs-step-head .pq-copy-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .pq-cmd-line {
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  padding: 0.65rem 0.75rem;
+  display: block;
+  padding: 0.65rem 0.8rem;
   min-width: 0;
   max-width: 100%;
-  overflow: visible;
+  overflow-x: auto;
+  white-space: nowrap;
 }
 
 .pq-cmd-line code {
-  flex: 1 1 180px;
-  padding-bottom: 2px;
+  display: inline-block;
+  white-space: nowrap;
+  font-size: 0.73rem;
+}
+
+.pq-code-panel pre.pq-cli-wrap-pre {
+  white-space: normal;
+  line-height: 1.75;
+}
+
+/* Ising Heatmap axes & color scale legend */
+.pq-heatmap-axis-cell {
+  width: 42px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.pq-heatmap-row-label {
+  width: 28px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.pq-heatmap-legend {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.pq-heatmap-legend-bar {
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: linear-gradient(90deg, rgba(225, 29, 72, 0.72) 0%, #f8fafc 50%, rgba(15, 118, 110, 0.78) 100%);
+}
+
+.pq-heatmap-legend-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.pq-stage-artifact-bar {
+  justify-content: space-between;
+}
+
+.pq-stage-artifact-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+@media (max-width: 640px) {
+  .pq-canvas-header {
+    flex-wrap: wrap;
+  }
 }
 
 /* Interactive Overview Stage Inspector */
@@ -336,7 +431,7 @@ body {
 }
 
 .pq-panel-enter {
-  animation: pqPanelEnter 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: pqPanelEnter 140ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 /* Studio Craft Details: Optical Depth, Tabular Numerals, Focus, Touch & Job ID Copy */

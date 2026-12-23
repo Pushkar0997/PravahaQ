@@ -13,6 +13,7 @@ Provides one authoritative circuit definition used across:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+
 import networkx as nx
 import numpy as np
 

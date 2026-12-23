@@ -267,3 +267,46 @@ def test_cli_actionable_errors_for_json_and_pce_qubits(
     assert rc_pce == 2
     assert "--qubits 3" in err_pce
     assert "16 binary variables" in err_pce
+
+
+def test_cli_edge_ai_infeasible_handles_none_operational_cost(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify infeasible edge_ai repair (repaired_operational_cost_f=None) never raises TypeError."""
+    from types import SimpleNamespace
+
+    from pravaha_q.math_engine.feasibility_repair import FeasibilityRepairEngine
+
+    def _infeasible_repair(self: FeasibilityRepairEngine, bitstring: str) -> SimpleNamespace:
+        return SimpleNamespace(
+            repaired_bitstring=bitstring,
+            is_feasible=False,
+            repaired_operational_cost_f=None,
+            hamming_distance=0,
+        )
+
+    out_json = tmp_path / "infeasible_edge_ai.json"
+    monkeypatch.setattr(FeasibilityRepairEngine, "repair_and_decode", _infeasible_repair)
+    rc = cli.main(
+        [
+            "optimize",
+            "--domain",
+            "edge_ai",
+            "--nodes",
+            "2",
+            "--tasks",
+            "2",
+            "--power-states",
+            "1",
+            "--algorithm",
+            "bf_dcqo",
+            "--sdk",
+            "native",
+            "--json-out",
+            str(out_json),
+        ]
+    )
+    assert rc == 0
+    payload = json.loads(out_json.read_text(encoding="utf-8"))
+    assert payload["domain_metrics"]["is_feasible"] is False
+    assert payload["domain_metrics"]["operational_cost_f"] is None

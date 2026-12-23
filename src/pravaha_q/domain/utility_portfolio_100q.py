@@ -1053,7 +1053,7 @@ def run_classical_100q_baselines(
     c_linear = -mu + gamma * diag_cov
     constraints = LinearConstraint(np.ones((1, n), dtype=np.float64), float(k_target), float(k_target))
     integrality = np.ones(n, dtype=np.int8)
-    bounds = Bounds(np.zeros(n, dtype=np.float64), np.ones(n, dtype=np.float64))
+    bounds: Bounds = Bounds(np.zeros(n, dtype=np.float64), np.ones(n, dtype=np.float64))
 
     milp_res = milp(
         c=c_linear,

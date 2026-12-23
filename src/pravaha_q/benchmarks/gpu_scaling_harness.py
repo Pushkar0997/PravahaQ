@@ -868,6 +868,7 @@ def _build_task_plan(
             is_compressed = scale.get("pce_qubits") is not None or int(
                 scale.get("total_vars", 0)
             ) > 12
+            solvers: tuple[str, ...]
             if is_compressed:
                 solvers = (
                     "random_repair",

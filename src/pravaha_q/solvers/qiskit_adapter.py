@@ -13,7 +13,7 @@ import time
 from typing import Any
 
 from pravaha_q.algorithms.bf_dcqo import BFDCQOEngine
-from pravaha_q.compiler.circuit_ir import GateOp, QuantumCircuitIR
+from pravaha_q.compiler.circuit_ir import QuantumCircuitIR
 from pravaha_q.compiler.paulihedral_router import compile_paulihedral_schedule
 from pravaha_q.math_engine.ising_spin_glass import IsingSpinGlass
 from pravaha_q.math_engine.validator import SolverStatus

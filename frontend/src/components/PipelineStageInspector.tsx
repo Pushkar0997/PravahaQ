@@ -1,4 +1,5 @@
-import { ArrowRight, Terminal } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Check, Copy, Terminal } from "lucide-react";
 import { AudienceMode, HardwareProofTab, WorkspaceView } from "../types/engine";
 
 export interface PipelineStageDetail {
@@ -55,21 +56,21 @@ export const PIPELINE_STAGE_DETAILS: PipelineStageDetail[] = [
     plainDesc:
       "Explores thousands of discrete combinations in parallel using counterdiabatic impulses or tensor networks.",
     techDesc:
-      "Runs counterdiabatic bias-field impulses, sub-linear Pauli Correlation Encoding, or O(N chi^3) MPS chain sampling.",
+      "Runs counterdiabatic bias-field impulses, sub-linear Pauli Correlation Encoding, or O(N χ³) MPS chain sampling.",
     plainInput:
       "The compiled energy landscape plus your target compute budget (local CPU, NVIDIA GPU, or real QPU).",
     techInput:
-      "Ising Hamiltonian H_C with automatic backend routing: CuPy complex64 statevector, Dense-MPS (chi >= 64 -> GPU), or Multistage PCE.",
+      "Ising Hamiltonian H_C with automatic backend routing: CuPy complex64 statevector, Dense-MPS (χ ≥ 64 → GPU), or Multistage PCE.",
     plainTransform:
       "Uses short counterdiabatic quantum impulses to steer probability mass toward low-cost states without deep circuit noise.",
     techTransform:
-      "On-device xp diagonal BF-DCQO impulses, analytical adjoint L-BFGS-B Multistage PCE (48V -> 6Q), or O(N chi^3) SVD MPS sweeps.",
+      "On-device xp diagonal BF-DCQO impulses, analytical adjoint L-BFGS-B Multistage PCE (48V → 6Q), or O(N χ³) SVD MPS sweeps.",
     plainOutput:
       "Ranked candidate bitstrings measured in seconds: 23.67× faster on Tesla T4 at N=22 and 24-asset 3-body portfolios in 38.80s.",
     techOutput:
-      "Verified T4 telemetry: N=22 1.46 +/- 0.01s (0.68% CV, 23.67× vs Xeon), N=27 (134.22M amps) in 63.23s, N=20 chi=128 MPS in 68.60s.",
+      "Verified T4 telemetry: N=22 1.46 ± 0.01s (0.68% CV, 23.67× vs Xeon), N=27 (134.22M amps) in 63.23s, N=20 χ=128 MPS in 68.60s.",
     artifactSnippet:
-      "N=22 BF-DCQO: 1.46 +/- 0.01s (23.67x T4) | 24A 3-Body Portfolio: 38.80s (1.06 GiB)",
+      "N=22 BF-DCQO: 1.46 ± 0.01s (23.67× T4) | 24A 3-Body Portfolio: 38.80s (1.06 GiB)",
     ctaLabel: "Inspect Tesla T4 GPU Proof",
     targetView: "hardware",
     targetHwTab: "gpu",
@@ -88,15 +89,15 @@ export const PIPELINE_STAGE_DETAILS: PipelineStageDetail[] = [
     techInput:
       "Canonical QuantumCircuitIR with Paulihedral 2Q/3Q gate blocks compiled across Qiskit, PennyLane, or Cirq emitters.",
     plainTransform:
-      "Cancels adjacent two-qubit gates algebraically and extrapolates folded noise scales (c = 1, 3, 5 -> 0) while reporting honest saturation limits.",
+      "Cancels adjacent two-qubit gates algebraically and extrapolates folded noise scales (c = 1, 3, 5 → 0) while reporting honest saturation limits.",
     techTransform:
       "Statevector-verified CX cancellation + Richardson ZNE + CVaR_0.25 tail filtering under depolarizing + T1/T2 + readout noise.",
     plainOutput:
       "Shorter hardware circuits (-39.8% depth on IQM Garnet vs Heavy-Hex) and -73.1% noise bias reduction at p_2Q = 0.001.",
     techOutput:
-      "IQM Garnet: depth 145, 91 2Q gates (#1 mode 9.38%); ZNE p_2Q=0.001: 19.540 -> 17.701 (-73.1%), honest saturation at p_2Q=0.035.",
+      "IQM Garnet: depth 145, 91 2Q gates (#1 mode 9.38%); ZNE p_2Q=0.001: 19.540 → 17.701 (-73.1%), honest saturation at p_2Q=0.035.",
     artifactSnippet:
-      "ZNE (p_2Q=0.005): 22.691 raw -> 19.734 Richardson ZNE (-52.2% bias)",
+      "ZNE (p_2Q=0.005): 22.691 raw → 19.734 Richardson ZNE (-52.2% bias)",
     ctaLabel: "Inspect ZNE Noise Limits",
     targetView: "hardware",
     targetHwTab: "zne",
@@ -141,8 +142,17 @@ export function PipelineStageInspector({
   audience,
   onNavigate,
 }: PipelineStageInspectorProps) {
+  const [copiedId, setCopiedId] = useState<number | null>(null);
   const stage =
     PIPELINE_STAGE_DETAILS[activeStep] ?? PIPELINE_STAGE_DETAILS[0];
+
+  const handleCopySnippet = () => {
+    navigator.clipboard?.writeText(stage.artifactSnippet);
+    setCopiedId(stage.id);
+    window.setTimeout(() => {
+      setCopiedId((current) => (current === stage.id ? null : current));
+    }, 1500);
+  };
 
   return (
     <div
@@ -200,8 +210,23 @@ export function PipelineStageInspector({
       </div>
 
       <div className="pq-stage-artifact-bar">
-        <span className="pq-stage-artifact-tag">Verified Reference</span>
-        <code translate="no">{stage.artifactSnippet}</code>
+        <div className="pq-stage-artifact-content">
+          <span className="pq-stage-artifact-tag">Verified Reference</span>
+          <code translate="no">{stage.artifactSnippet}</code>
+        </div>
+        <button
+          type="button"
+          className="pq-copy-btn dark"
+          onClick={handleCopySnippet}
+          aria-label="Copy verified reference"
+        >
+          {copiedId === stage.id ? (
+            <Check size={13} strokeWidth={2} className="pq-icon" aria-hidden="true" />
+          ) : (
+            <Copy size={13} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+          )}
+          <span>{copiedId === stage.id ? "Copied" : "Copy"}</span>
+        </button>
       </div>
     </div>
   );

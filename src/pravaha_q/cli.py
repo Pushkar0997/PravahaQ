@@ -1047,7 +1047,11 @@ def _run_optimize(args: argparse.Namespace) -> int:
             "num_variables": hubo.num_variables,
             "repaired_bitstring": repair.repaired_bitstring,
             "is_feasible": repair.is_feasible,
-            "operational_cost_f": round(float(repair.repaired_operational_cost_f), 6),
+            "operational_cost_f": (
+                round(float(repair.repaired_operational_cost_f), 6)
+                if repair.repaired_operational_cost_f is not None
+                else None
+            ),
             "hamming_distance": repair.hamming_distance,
         }
     elif args.domain == "portfolio":

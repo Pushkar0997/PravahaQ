@@ -38,6 +38,7 @@ def compile_parity_mapping(
     term_to_p: dict[tuple[int, ...], int] = {}
 
     p_idx = 0
+    term: tuple[int, ...]
     for i, val in sorted(ising.h_linear.items()):
         term = (i,)
         term_to_p[term] = p_idx

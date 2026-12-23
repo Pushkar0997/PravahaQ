@@ -43,7 +43,7 @@ import {
 
 const ALGORITHM_LABELS: Record<AlgorithmMode, { plain: string; tech: string }> = {
   bf_dcqo: {
-    plain: "Counterdiabatic Quantum Search (Default)",
+    plain: "Counterdiabatic Quantum (Default)",
     tech: "BF-DCQO (Bias-Field Counterdiabatic)",
   },
   pce: {
@@ -51,8 +51,8 @@ const ALGORITHM_LABELS: Record<AlgorithmMode, { plain: string; tech: string }> =
     tech: "Multistage PCE (Sub-Linear Qubits)",
   },
   mps: {
-    plain: "Tensor-Network Simulator (No 2^N Blowup)",
-    tech: "MPS Simulator (O(N chi^3) SVD Sampling)",
+    plain: "Tensor-Network Simulator (No 2ᴺ Blowup)",
+    tech: "MPS Simulator (O(N χ³) SVD Sampling)",
   },
   iqo_bnb: {
     plain: "Correlation Tree Search",
@@ -124,8 +124,10 @@ function buildQuickstartSnippets(
         "from pravaha_q import PravahaClient",
         "",
         `client = PravahaClient(default_sdk="${sdk}")`,
-        `res = client.optimize_cluster(num_nodes=2, num_tasks=3, algorithm="${algorithm}"${pceKwarg})`,
-        'print(res.best_bitstring, res.best_energy, res.execution_mode.value)',
+        "res = client.optimize_cluster(",
+        `    num_nodes=2, num_tasks=3, algorithm="${algorithm}"${pceKwarg}`,
+        ")",
+        "print(res.best_bitstring, res.best_energy)",
       ].join("\n"),
     };
   }
@@ -135,12 +137,19 @@ function buildQuickstartSnippets(
       cli: `pravaha-q optimize --domain portfolio --assets 6 --budget 3 --algorithm ${algorithm} --sdk ${sdk}${pceFlag}`,
       python: [
         "from pravaha_q import PravahaClient",
-        "from pravaha_q.domain.generic_hubo import generate_sample_portfolio",
+        "from pravaha_q.domain.generic_hubo import (",
+        "    generate_sample_portfolio,",
+        ")",
         "",
-        "mu, cov, k, triads = generate_sample_portfolio(num_assets=6, budget_k=3, seed=42)",
+        "mu, cov, k, triads = generate_sample_portfolio(",
+        "    num_assets=6, budget_k=3, seed=42",
+        ")",
         `client = PravahaClient(default_sdk="${sdk}")`,
-        `out = client.optimize_portfolio(mu, cov, budget_k=k, cubic_sector_triads=triads, algorithm="${algorithm}"${pceKwarg})`,
-        "print(out.portfolio_metrics.selected_assets, out.portfolio_metrics.is_valid)",
+        "out = client.optimize_portfolio(",
+        "    mu, cov, budget_k=k, cubic_sector_triads=triads,",
+        `    algorithm="${algorithm}"${pceKwarg},`,
+        ")",
+        "print(out.portfolio_metrics.selected_assets)",
       ].join("\n"),
     };
   }
@@ -150,11 +159,14 @@ function buildQuickstartSnippets(
       cli: `pravaha-q optimize --domain maxcut --nodes 6 --algorithm ${algorithm} --sdk ${sdk}${pceFlag}`,
       python: [
         "from pravaha_q import PravahaClient",
-        "from pravaha_q.domain.generic_hubo import build_maxcut_hubo, generate_sample_maxcut",
+        "from pravaha_q.domain.generic_hubo import (",
+        "    build_maxcut_hubo, generate_sample_maxcut,",
+        ")",
         "",
         "edges = generate_sample_maxcut(num_nodes=6, seed=42)",
         "inst = build_maxcut_hubo(num_nodes=6, edges=edges)",
-        `res = PravahaClient(default_sdk="${sdk}").solve_hubo(inst.hubo, algorithm="${algorithm}"${pceKwarg})`,
+        `client = PravahaClient(default_sdk="${sdk}")`,
+        `res = client.solve_hubo(inst.hubo, algorithm="${algorithm}"${pceKwarg})`,
         "print(res.best_bitstring, res.best_energy)",
       ].join("\n"),
     };
@@ -167,7 +179,8 @@ function buildQuickstartSnippets(
       "from pravaha_q.domain.generic_hubo import load_hubo_from_json",
       "",
       'inst = load_hubo_from_json("my_hubo.json")',
-      `res = PravahaClient(default_sdk="${sdk}").solve_hubo(inst.hubo, algorithm="${algorithm}"${pceKwarg})`,
+      `client = PravahaClient(default_sdk="${sdk}")`,
+      `res = client.solve_hubo(inst.hubo, algorithm="${algorithm}"${pceKwarg})`,
       "print(res.best_bitstring, res.best_energy)",
     ].join("\n"),
   };
@@ -210,31 +223,18 @@ export function App() {
   });
 
   const navigateTo = (view: WorkspaceView, targetHwTab?: HardwareProofTab) => {
-    const applySwitch = () => {
-      setActiveView(view);
-      if (targetHwTab) {
-        setHwTab(targetHwTab);
-      }
-    };
+    setActiveView(view);
+    if (targetHwTab) {
+      setHwTab(targetHwTab);
+    }
 
     if (typeof window !== "undefined") {
       const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      const docWithVt = document as Document & {
-        startViewTransition?: (cb: () => void) => void;
-      };
-      if (!reducedMotion && typeof docWithVt.startViewTransition === "function") {
-        docWithVt.startViewTransition(applySwitch);
-      } else {
-        applySwitch();
-      }
-
       const nextHash = VIEW_HASH_MAP[view];
       if (window.location.hash !== nextHash) {
         window.history.replaceState(null, "", nextHash);
       }
       window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
-    } else {
-      applySwitch();
     }
   };
 
@@ -460,13 +460,6 @@ export function App() {
   // Convergence SVG geometry
   const convMin = Math.min(...physics.bfIterations.map((p) => p.energy)) - 0.5;
   const convMax = Math.max(...physics.bfIterations.map((p) => p.energy)) + 0.5;
-  const convPoints = physics.bfIterations
-    .map((pt, idx) => {
-      const x = 44 + (idx / Math.max(physics.bfIterations.length - 1, 1)) * 270;
-      const y = 115 - ((pt.energy - convMin) / Math.max(convMax - convMin, 0.1)) * 90;
-      return `${x},${y}`;
-    })
-    .join(" ");
 
   const ibm = VERIFIED_HARDWARE_BENCHMARKS.ibmQpu;
   const iqm = VERIFIED_HARDWARE_BENCHMARKS.iqmQpu;
@@ -577,13 +570,13 @@ export function App() {
                 </div>
                 <h1>
                   {audience === "plain"
-                    ? "Solve hard scheduling & portfolio limits across GPUs and real QPUs."
+                    ? "Hybrid quantum & GPU search paired with a strict mathematical safety net."
                     : "Domain-agnostic 3-body HUBO, BF-DCQO, Multistage PCE, and cross-vendor QPU benchmarks."}
                 </h1>
                 <p>
                   {audience === "plain"
-                    ? "PravahaQ routes server workloads, power budgets, and multi-asset portfolios with a strict mathematical safety check—backed by live runs on IBM Heron r2, IQM Garnet, and Tesla T4 GPUs."
-                    : "Compile arbitrary QUBO or 3-body HUBO problems (Edge-AI dispatch, Markowitz portfolios, Max-Cut, custom JSON) to canonical Paulihedral IR, solve on CuPy GPU or superconducting QPUs, and certify feasibility via constrained MILP projection."}
+                    ? "PravahaQ uses GPUs and live quantum processors to generate high-quality scheduling and portfolio candidates, then verifies every hard limit with classical optimization—backed by live runs on IBM Heron r2, IQM Garnet, and Tesla T4 GPUs."
+                    : "Compile arbitrary QUBO or 3-body HUBO problems (Edge-AI dispatch, Markowitz portfolios, Max-Cut, custom JSON) to canonical Paulihedral IR, sample on CuPy GPU or superconducting QPUs, and certify feasibility via deterministic HiGHS MILP projection."}
                 </p>
                 <div className="pq-cta-row">
                   <button
@@ -608,52 +601,76 @@ export function App() {
               {/* 4 Verified Headline KPI Cards pulled verbatim from VERIFIED_HARDWARE_BENCHMARKS */}
               <div className="pq-hero-metrics" aria-label="Verified hardware headline metrics">
                 <div className="pq-metric-box highlight">
-                  <div className="pq-metric-label">Live IBM 10Q + Cross-Vendor</div>
+                  <div className="pq-metric-label">
+                    {audience === "plain" ? "Live Quantum Safety Gain" : "Live IBM 10Q + Cross-Vendor"}
+                  </div>
                   <div className="pq-metric-val">
                     {fez.feasibilityEnrichmentVsRandom.toFixed(2)}× / -{fez.validatorPostSelection.costReductionPctVsBlind.toFixed(0)}%
                   </div>
                   <div className="pq-metric-sub">
-                    <code>{fez.backend}</code> 10Q hits exact <code>{fez.validatorPostSelection.bitstring}</code> (F={fez.validatorPostSelection.operationalCostF.toFixed(3)}); 6Q IBM+IQM both hit <code>{iqm.bestBitstring}</code>
+                    {audience === "plain" ? (
+                      <>
+                        IBM 10-qubit runs find 4.15× more valid schedules and cut cost 37% via safety filtering; 6-qubit IBM &amp; IQM chips match exact optima.
+                      </>
+                    ) : (
+                      <>
+                        <code>{fez.backend}</code> 10Q hits exact <code>{fez.validatorPostSelection.bitstring}</code> (F={fez.validatorPostSelection.operationalCostF.toFixed(3)}); 6Q IBM+IQM both hit <code>{iqm.bestBitstring}</code>
+                      </>
+                    )}
                   </div>
                 </div>
 
                 <div className="pq-metric-box highlight">
-                  <div className="pq-metric-label">3-Seed T4 Mean Speedup</div>
+                  <div className="pq-metric-label">
+                    {audience === "plain" ? "GPU Search Speedup" : "3-Seed T4 Mean Speedup"}
+                  </div>
                   <div className="pq-metric-val">
                     {multiseedN22.meanSpeedupVsCpu?.toFixed(2)}×
                   </div>
                   <div className="pq-metric-sub">
-                    N=22: {(multiseedN22.meanElapsedMs / 1000).toFixed(2)} ± {(multiseedN22.stdElapsedMs / 1000).toFixed(2)}s ({multiseedN22.cvPct.toFixed(2)}% CV); N=24: {(multiseedN24.meanElapsedMs / 1000).toFixed(2)} ± {(multiseedN24.stdElapsedMs / 1000).toFixed(2)}s
+                    {audience === "plain"
+                      ? `22-qubit simulation runs in ${(multiseedN22.meanElapsedMs / 1000).toFixed(2)}s on Tesla T4 (${multiseedN22.cvPct.toFixed(2)}% variance) vs. 34.6s on a 96-core Xeon CPU.`
+                      : `N=22: ${(multiseedN22.meanElapsedMs / 1000).toFixed(2)} ± ${(multiseedN22.stdElapsedMs / 1000).toFixed(2)}s (${multiseedN22.cvPct.toFixed(2)}% CV); N=24: ${(multiseedN24.meanElapsedMs / 1000).toFixed(2)} ± ${(multiseedN24.stdElapsedMs / 1000).toFixed(2)}s`}
                   </div>
                 </div>
 
                 <div className="pq-metric-box">
-                  <div className="pq-metric-label">3-Body HUBO &amp; MPS GPU</div>
+                  <div className="pq-metric-label">
+                    {audience === "plain" ? "Large-Scale GPU Capacity" : "3-Body HUBO & MPS GPU"}
+                  </div>
                   <div className="pq-metric-val">
-                    {portfolio24A.numAssets}A / N=27
+                    {portfolio24A.numAssets}A / 27Q
                   </div>
                   <div className="pq-metric-sub">
-                    {portfolio24A.numAssets}-asset Portfolio in {(portfolio24A.gpuC64Ms / 1000).toFixed(2)}s; N=20 chi=128 MPS in {(mpsN20.elapsedMs / 1000).toFixed(2)}s
+                    {audience === "plain"
+                      ? `Solves a ${portfolio24A.numAssets}-stock portfolio in ${(portfolio24A.gpuC64Ms / 1000).toFixed(2)}s and 20-qubit dense tensor networks in ${(mpsN20.elapsedMs / 1000).toFixed(2)}s on one T4.`
+                      : `${portfolio24A.numAssets}-asset Portfolio in ${(portfolio24A.gpuC64Ms / 1000).toFixed(2)}s; N=20 χ=128 MPS in ${(mpsN20.elapsedMs / 1000).toFixed(2)}s`}
                   </div>
                 </div>
 
                 <div className="pq-metric-box">
-                  <div className="pq-metric-label">ZNE Bias Reduction</div>
+                  <div className="pq-metric-label">
+                    {audience === "plain" ? "Hardware Error Cleanup" : "ZNE Bias Reduction"}
+                  </div>
                   <div className="pq-metric-val">-{zne001.zneErrorReductionPct.toFixed(1)}%</div>
                   <div className="pq-metric-sub">
-                    At p_2Q={zne001.p2q.toFixed(3)} ({zne001.rawFold1.toFixed(3)} &rarr; {zne001.zneExtrapolated.toFixed(3)}); honest saturation at {zne035.p2q.toFixed(3)}
+                    {audience === "plain"
+                      ? `Noise extrapolation removes 73.1% of error at 0.1% gate noise—and honestly reports breakdown at 3.5% noise.`
+                      : `At p_2Q=${zne001.p2q.toFixed(3)} (${zne001.rawFold1.toFixed(3)} → ${zne001.zneExtrapolated.toFixed(3)}); honest saturation at ${zne035.p2q.toFixed(3)}`}
                   </div>
                 </div>
               </div>
             </section>
 
-            {/* 3 "Choose Your Path" Cards */}
+            {/* 3 "Choose Your Path" Cards — Ordered to Match Top Nav (Playground | Hardware Proof | Quickstart & CLI) */}
             <section className="pq-section">
               <div className="pq-section-header">
                 <div>
                   <h2>Choose Your Path</h2>
                   <p>
-                    Jump straight to empirical hardware artifacts, the 60-second CLI, or the zero-setup browser simulator.
+                    {audience === "plain"
+                      ? "Start with the browser simulator, review real quantum and GPU measurements, or run it on your own machine in 60 seconds."
+                      : "Jump straight to the browser preview, empirical QPU/GPU JSON telemetry, or the 60-second CLI & SDK."}
                   </p>
                 </div>
               </div>
@@ -661,14 +678,55 @@ export function App() {
               <div className="pq-path-grid">
                 <article className="pq-path-card">
                   <div className="pq-path-head">
-                    <div className="pq-path-tag">Researchers &amp; Physicists</div>
+                    <div className="pq-path-tag">
+                      {audience === "plain" ? "1 · Interactive Preview" : "1 · Interactive Exploration"}
+                    </div>
+                    <span className="pq-path-icon" aria-hidden="true">
+                      <SlidersHorizontal size={15} strokeWidth={1.75} />
+                    </span>
+                  </div>
+                  <h3>
+                    {audience === "plain"
+                      ? "Test 4 Live Constraint Scenarios"
+                      : "Stress-Test 4 Live Scenarios"}
+                  </h3>
+                  <p>
+                    {audience === "plain"
+                      ? "Try balanced traffic, heavy AI spikes, multi-rack heat coupling, and an impossible overload that gets safely rejected in-browser."
+                      : "Test balanced traffic, peak AI load, 3-body cubic thermal spikes, and PROVEN_INFEASIBLE overload rejection directly in-browser."}
+                  </p>
+                  <button
+                    type="button"
+                    className="pq-path-action"
+                    onClick={() => navigateTo("playground")}
+                  >
+                    <span>Open Playground</span>
+                    <ArrowRight size={14} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
+                  </button>
+                </article>
+
+                <article className="pq-path-card">
+                  <div className="pq-path-head">
+                    <div className="pq-path-tag">
+                      {audience === "plain" ? "2 · Real Hardware Data" : "2 · Researchers & Physicists"}
+                    </div>
                     <span className="pq-path-icon" aria-hidden="true">
                       <FlaskConical size={15} strokeWidth={1.75} />
                     </span>
                   </div>
-                  <h3>Inspect Verified QPU &amp; GPU Proof</h3>
+                  <h3>
+                    {audience === "plain"
+                      ? "Audit Live Quantum & GPU Results"
+                      : "Inspect Verified QPU & GPU Proof"}
+                  </h3>
                   <p>
-                    Compare IBM Heron r2 (<code translate="no">{fez.backend}</code> 10Q &amp; <code translate="no">{ibm.backend}</code> 6Q) vs. IQM Garnet, Tesla T4 scaling to N=27, and honest ZNE limits.
+                    {audience === "plain"
+                      ? "Review real measurements from four IBM & IQM quantum processors (up to 156 qubits), Tesla T4 GPU scaling, and honest classical baselines."
+                      : (
+                        <>
+                          Compare IBM Heron r2 (<code translate="no">ibm_kingston</code> 156Q, <code translate="no">{fez.backend}</code> 10Q, <code translate="no">{ibm.backend}</code> 6Q) vs. IQM Garnet, Tesla T4 scaling to N=27, and honest ZNE limits.
+                        </>
+                      )}
                   </p>
                   <button
                     type="button"
@@ -682,14 +740,18 @@ export function App() {
 
                 <article className="pq-path-card">
                   <div className="pq-path-head">
-                    <div className="pq-path-tag">Engineers &amp; Builders</div>
+                    <div className="pq-path-tag">
+                      {audience === "plain" ? "3 · Run Locally" : "3 · Engineers & Builders"}
+                    </div>
                     <span className="pq-path-icon" aria-hidden="true">
                       <Terminal size={15} strokeWidth={1.75} />
                     </span>
                   </div>
                   <h3>Run CLI &amp; Python SDK in 60s</h3>
                   <p>
-                    Generate copy-ready commands for Edge-AI, 3-body Portfolio, Max-Cut, or JSON HUBOs across Native, Qiskit, PennyLane, and Cirq.
+                    {audience === "plain"
+                      ? "Copy a 3-step install and command builder to run exact server scheduling, portfolio, or graph solvers locally in Python."
+                      : "Generate copy-ready commands for Edge-AI, 3-body Portfolio, Max-Cut, or JSON HUBOs across Native, Qiskit, PennyLane, and Cirq."}
                   </p>
                   <button
                     type="button"
@@ -697,27 +759,6 @@ export function App() {
                     onClick={() => navigateTo("quickstart")}
                   >
                     <span>Open Quickstart &amp; CLI</span>
-                    <ArrowRight size={14} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
-                  </button>
-                </article>
-
-                <article className="pq-path-card">
-                  <div className="pq-path-head">
-                    <div className="pq-path-tag">Interactive Exploration</div>
-                    <span className="pq-path-icon" aria-hidden="true">
-                      <SlidersHorizontal size={15} strokeWidth={1.75} />
-                    </span>
-                  </div>
-                  <h3>Stress-Test 4 Live Scenarios</h3>
-                  <p>
-                    Test balanced traffic, peak AI load, 3-body cubic thermal spikes, and infeasible overload rejection directly in-browser.
-                  </p>
-                  <button
-                    type="button"
-                    className="pq-path-action"
-                    onClick={() => navigateTo("playground")}
-                  >
-                    <span>Open Playground</span>
                     <ArrowRight size={14} strokeWidth={1.75} className="pq-icon" aria-hidden="true" />
                   </button>
                 </article>
@@ -862,7 +903,7 @@ export function App() {
 
               <div className="pq-hw-kpi">
                 <div className="pq-hw-kpi-label">
-                  {audience === "plain" ? "Quantum Footprint" : "Vars -> Qubits"}
+                  {audience === "plain" ? "Quantum Footprint" : "Vars → Qubits"}
                 </div>
                 <div className="pq-hw-kpi-value">{physics.qubitsExecuted}Q</div>
                 <div className="pq-hw-kpi-sub">
@@ -881,6 +922,7 @@ export function App() {
                   <div className="pq-presets">
                     <button
                       type="button"
+                      aria-pressed={preset === "balanced"}
                       className={`pq-preset-btn ${preset === "balanced" ? "active" : ""}`}
                       onClick={() => applyPreset("balanced")}
                     >
@@ -892,6 +934,7 @@ export function App() {
                     </button>
                     <button
                       type="button"
+                      aria-pressed={preset === "peak"}
                       className={`pq-preset-btn ${preset === "peak" ? "active" : ""}`}
                       onClick={() => applyPreset("peak")}
                     >
@@ -903,6 +946,7 @@ export function App() {
                     </button>
                     <button
                       type="button"
+                      aria-pressed={preset === "cubic_3body"}
                       className={`pq-preset-btn cubic ${preset === "cubic_3body" ? "active" : ""}`}
                       onClick={() => applyPreset("cubic_3body")}
                     >
@@ -914,6 +958,7 @@ export function App() {
                     </button>
                     <button
                       type="button"
+                      aria-pressed={preset === "overload"}
                       className={`pq-preset-btn overload ${preset === "overload" ? "active" : ""}`}
                       onClick={() => applyPreset("overload")}
                     >
@@ -1246,7 +1291,7 @@ export function App() {
                           : "var(--emerald)";
                       return (
                         <div
-                          key={node.id}
+                          key={`${preset}-${node.id}`}
                           className={`pq-node-tile ${node.overloaded ? "overloaded" : ""}`}
                         >
                           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", fontWeight: 700 }}>
@@ -1303,7 +1348,7 @@ export function App() {
                           </span>
                           <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.78rem", color: "var(--text-secondary)" }}>
                             ${row.operationalCost.toFixed(2)}{" "}
-                            {row.costDeltaPct > 0 ? `(+${row.costDeltaPct}%)` : "(Optimal)"}
+                            {row.costDeltaPct > 0 ? `(+${row.costDeltaPct.toFixed(1)}%)` : "(Optimal)"}
                           </span>
                         </div>
                         <div className="pq-compare-track">
@@ -1338,31 +1383,79 @@ export function App() {
                     </p>
                   </div>
 
-                  <svg viewBox="0 0 340 140" style={{ width: "100%", height: "auto" }}>
-                    <line x1="40" y1="118" x2="320" y2="118" stroke="#e2e8f0" strokeWidth="1" />
-                    <line x1="40" y1="20" x2="40" y2="118" stroke="#e2e8f0" strokeWidth="1" />
+                  <svg
+                    viewBox="0 0 360 154"
+                    style={{ width: "100%", height: "auto" }}
+                    role="img"
+                    aria-label="BF-DCQO surrogate energy convergence across 4 counterdiabatic steps"
+                  >
+                    {[0, 0.5, 1].map((frac) => {
+                      const tickY = 122 - frac * 86;
+                      const tickVal = convMin + frac * (convMax - convMin);
+                      return (
+                        <g key={frac}>
+                          <line
+                            x1="52"
+                            y1={tickY}
+                            x2="338"
+                            y2={tickY}
+                            stroke={frac === 0 ? "#cbd5e1" : "#e2e8f0"}
+                            strokeWidth="1"
+                            strokeDasharray={frac === 0 ? undefined : "3 3"}
+                          />
+                          <text
+                            x="46"
+                            y={tickY + 3.5}
+                            fontSize="9.5"
+                            fontFamily="var(--font-mono)"
+                            textAnchor="end"
+                            fill="#64748b"
+                          >
+                            {tickVal.toFixed(1)}
+                          </text>
+                        </g>
+                      );
+                    })}
+                    <line x1="52" y1="26" x2="52" y2="122" stroke="#cbd5e1" strokeWidth="1" />
                     <polyline
                       fill="none"
                       stroke="#0f766e"
                       strokeWidth="2.8"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      points={convPoints}
+                      points={physics.bfIterations
+                        .map((pt, idx) => {
+                          const x = 66 + (idx / Math.max(physics.bfIterations.length - 1, 1)) * 256;
+                          const y = 122 - ((pt.energy - convMin) / Math.max(convMax - convMin, 0.1)) * 86;
+                          return `${x},${y}`;
+                        })
+                        .join(" ")}
                     />
                     {physics.bfIterations.map((pt, idx) => {
-                      const x = 44 + (idx / Math.max(physics.bfIterations.length - 1, 1)) * 270;
-                      const y = 115 - ((pt.energy - convMin) / Math.max(convMax - convMin, 0.1)) * 90;
+                      const x = 66 + (idx / Math.max(physics.bfIterations.length - 1, 1)) * 256;
+                      const y = 122 - ((pt.energy - convMin) / Math.max(convMax - convMin, 0.1)) * 86;
                       return (
                         <g key={pt.iter}>
                           <circle cx={x} cy={y} r="4.5" fill="#ffffff" stroke="#0f766e" strokeWidth="2.5" />
-                          <text x={x} y="133" fontSize="10" textAnchor="middle" fill="#64748b">
+                          <text
+                            x={x}
+                            y={Math.max(24, y - 10)}
+                            fontSize="9.5"
+                            fontFamily="var(--font-mono)"
+                            fontWeight="700"
+                            textAnchor="middle"
+                            fill="#0f172a"
+                          >
+                            {pt.energy.toFixed(2)}
+                          </text>
+                          <text x={x} y="140" fontSize="10" textAnchor="middle" fill="#64748b">
                             Step {pt.iter}
                           </text>
                         </g>
                       );
                     })}
-                    <text x="44" y="14" fontSize="9.5" fontWeight="600" fill="#64748b">
-                      LOWER ENERGY = BETTER SCHEDULE
+                    <text x="52" y="15" fontSize="9.5" fontWeight="600" fill="#64748b">
+                      {audience === "plain" ? "ENERGY SCORE (LOWER = BETTER)" : "SURROGATE <H_C> (LOWER = BETTER)"}
                     </text>
                   </svg>
 
@@ -1379,7 +1472,7 @@ export function App() {
                     }}
                   >
                     <span style={{ color: "var(--text-secondary)" }}>
-                      {audience === "plain" ? "Noise-Cleaned Estimate (ZNE)" : "Richardson ZNE (c=1,3,5 -> 0)"}
+                      {audience === "plain" ? "Noise-Cleaned Estimate (ZNE)" : "Richardson ZNE (c=1,3,5 → 0)"}
                     </span>
                     <strong style={{ fontFamily: "var(--font-mono)" }}>
                       {physics.zneExtrapolated} ± {physics.zneStdError}
@@ -1477,37 +1570,55 @@ export function App() {
                       <div
                         className="pq-heatmap"
                         style={{
-                          gridTemplateColumns: `repeat(${physics.couplingMatrix.length}, 42px)`,
+                          gridTemplateColumns: `28px repeat(${physics.couplingMatrix.length}, 42px)`,
                         }}
                       >
-                        {physics.couplingMatrix.flatMap((row, rIdx) =>
-                          row.map((val, cIdx) => {
-                            const intensity = Math.min(1, Math.abs(val) / 2.2);
+                        <div className="pq-heatmap-axis-cell" style={{ width: "28px" }} aria-hidden="true" />
+                        {physics.couplingMatrix.map((_, cIdx) => (
+                          <div key={`col-${cIdx}`} className="pq-heatmap-axis-cell">
+                            q{cIdx}
+                          </div>
+                        ))}
+                        {physics.couplingMatrix.flatMap((row, rIdx) => [
+                          <div key={`row-${rIdx}`} className="pq-heatmap-row-label">
+                            q{rIdx}
+                          </div>,
+                          ...row.map((val, cIdx) => {
+                            const cleanVal = Math.abs(val) < 0.05 ? 0 : val;
+                            const intensity = Math.min(1, Math.abs(cleanVal) / 2.2);
                             const bg =
-                              val >= 0
-                                ? `rgba(15, 118, 110, ${0.08 + intensity * 0.65})`
-                                : `rgba(225, 29, 72, ${0.08 + intensity * 0.55})`;
-                            const textColor = intensity > 0.55 ? "#ffffff" : "#0f172a";
+                              cleanVal >= 0
+                                ? `rgba(15, 118, 110, ${0.07 + intensity * 0.72})`
+                                : `rgba(225, 29, 72, ${0.07 + intensity * 0.65})`;
+                            const textColor = intensity > 0.68 ? "#ffffff" : "#0f172a";
                             return (
                               <div
                                 key={`${rIdx}-${cIdx}`}
                                 className="pq-heat-cell"
                                 style={{ background: bg, color: textColor }}
-                                title={`Qubit (${rIdx}, ${cIdx}): ${val}`}
+                                title={`Qubit (q${rIdx}, q${cIdx}): ${cleanVal.toFixed(2)}`}
                               >
-                                {val.toFixed(1)}
+                                {cleanVal.toFixed(1)}
                               </div>
                             );
-                          })
-                        )}
+                          }),
+                        ])}
                       </div>
                     </div>
                     <div style={{ maxWidth: "38ch", fontSize: "0.84rem", color: "var(--text-secondary)" }}>
                       <strong style={{ color: "var(--text-primary)", display: "block", marginBottom: "0.35rem" }}>
                         Reading the Coupling Matrix
                       </strong>
-                      Diagonal entries represent single-qubit bias fields (local task/power cost), while off-diagonal
+                      Diagonal entries (q<sub>i</sub>, q<sub>i</sub>) represent single-qubit bias fields (local task/power cost), while off-diagonal
                       teal cells represent pairwise penalty couplings enforcing one-hot task assignment and capacity limits.
+                      <div className="pq-heatmap-legend" aria-label="Ising coupling color scale">
+                        <div className="pq-heatmap-legend-bar" />
+                        <div className="pq-heatmap-legend-ticks">
+                          <span>-2.2 (Attractive)</span>
+                          <span>0.0</span>
+                          <span>+2.2 (Penalty)</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1516,16 +1627,16 @@ export function App() {
                   <div className="pq-node-strip" style={{ marginTop: 0 }}>
                     <div className="pq-node-tile">
                       <div className="pq-metric-label">Oracle Test Suite</div>
-                      <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>72 Automated Checks</div>
+                      <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>110 Automated Checks</div>
                       <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: "0.2rem" }}>
                         Matrix-oracle verification for Pauli-Y indexing, AGP commutators, and rotated-Z mixers to 1e-13.
                       </div>
                     </div>
                     <div className="pq-node-tile">
                       <div className="pq-metric-label">Tensor Network</div>
-                      <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>O(N chi^3) MPS Simulator</div>
+                      <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>O(N χ³) MPS Simulator</div>
                       <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: "0.2rem" }}>
-                        Sequential chain-rule sampling and SVD truncation tracking with zero 2^N statevector allocation.
+                        Sequential chain-rule sampling and SVD truncation tracking with zero 2<sup>N</sup> statevector allocation.
                       </div>
                     </div>
                     <div className="pq-node-tile">
@@ -1627,8 +1738,8 @@ export function App() {
                   </button>
                 </span>
                 <span>
-                  <strong>GPU Node:</strong> {VERIFIED_HARDWARE_BENCHMARKS.provenance.tyroneHost} (
-                  {VERIFIED_HARDWARE_BENCHMARKS.provenance.gpuModel})
+                  <strong>GPU Node:</strong> {VERIFIED_HARDWARE_BENCHMARKS.provenance.tyroneHost} ·{" "}
+                  NVIDIA Tesla T4, 15 GiB VRAM
                 </span>
               </div>
 
@@ -2323,7 +2434,7 @@ export function App() {
                     <div className="pq-hw-kpi">
                       <div className="pq-hw-kpi-label">Ideal Reference &lt;H&gt;</div>
                       <div className="pq-hw-kpi-value">{zne001.idealExpectation.toFixed(3)}</div>
-                      <div className="pq-hw-kpi-sub">O(N * 2^N) depolarizing + T1/T2 + readout</div>
+                      <div className="pq-hw-kpi-sub">O(N · 2<sup>N</sup>) depolarizing + T1/T2 + readout</div>
                     </div>
                     <div className="pq-hw-kpi">
                       <div className="pq-hw-kpi-label">Honest Saturation Point</div>
@@ -2344,7 +2455,7 @@ export function App() {
                     <p className="pq-hw-panel-sub">
                       {audience === "plain"
                         ? "At realistic 0.1% two-qubit gate error, Zero-Noise Extrapolation cuts error by 73.1%. Under severe 3.5% noise, extrapolation saturates honestly."
-                        : "O(N * 2^N) depolarizing + T1/T2 + readout channel (ideal <H> = 17.023, folds c=1,3,5): ZNE cuts bias by 73.1% at p_2q=0.001 (19.540 -> 17.701) and 52.2% at p_2q=0.005, saturating at p_2q=0.035."}
+                        : "O(N · 2ᴺ) depolarizing + T1/T2 + readout channel (ideal <H> = 17.023, folds c=1,3,5): ZNE cuts bias by 73.1% at p_2q=0.001 (19.540 → 17.701) and 52.2% at p_2q=0.005, saturating at p_2q=0.035."}
                     </p>
                     <div className="pq-mobile-scroll-hint" aria-hidden="true">
                       Swipe table horizontally &rarr;
@@ -2422,13 +2533,11 @@ export function App() {
 
               <div className="pq-qs-steps">
                 <div className="pq-qs-step-card">
-                  <div className="pq-step-num">
-                    <span>Step 1</span>
-                    <span>Install</span>
-                  </div>
-                  <h3>Install Package &amp; Quantum Backends</h3>
-                  <div className="pq-cmd-line">
-                    <code translate="no">pip install -e &quot;.[dev,quantum]&quot;</code>
+                  <div className="pq-qs-step-head">
+                    <div className="pq-step-num">
+                      <span>Step 1</span>
+                      <span>Install</span>
+                    </div>
                     <button
                       type="button"
                       className="pq-copy-btn dark"
@@ -2442,16 +2551,18 @@ export function App() {
                       <span>{copiedKey === "install" ? "Copied" : "Copy"}</span>
                     </button>
                   </div>
+                  <h3>Install Package &amp; Quantum Backends</h3>
+                  <div className="pq-cmd-line">
+                    <code translate="no">pip install -e &quot;.[dev,quantum]&quot;</code>
+                  </div>
                 </div>
 
                 <div className="pq-qs-step-card">
-                  <div className="pq-step-num">
-                    <span>Step 2</span>
-                    <span>Guided Tour</span>
-                  </div>
-                  <h3>Run 2-Domain Guided Demo (&lt;3s)</h3>
-                  <div className="pq-cmd-line">
-                    <code translate="no">pravaha-q demo</code>
+                  <div className="pq-qs-step-head">
+                    <div className="pq-step-num">
+                      <span>Step 2</span>
+                      <span>Guided Tour</span>
+                    </div>
                     <button
                       type="button"
                       className="pq-copy-btn dark"
@@ -2465,16 +2576,18 @@ export function App() {
                       <span>{copiedKey === "demo" ? "Copied" : "Copy"}</span>
                     </button>
                   </div>
+                  <h3>Run 2-Domain Guided Demo (&lt;3s)</h3>
+                  <div className="pq-cmd-line">
+                    <code translate="no">pravaha-q demo</code>
+                  </div>
                 </div>
 
                 <div className="pq-qs-step-card">
-                  <div className="pq-step-num">
-                    <span>Step 3</span>
-                    <span>Verify</span>
-                  </div>
-                  <h3>Inspect Hardware Proof &amp; Diagnostics</h3>
-                  <div className="pq-cmd-line">
-                    <code translate="no">pravaha-q benchmarks &amp;&amp; pravaha-q doctor</code>
+                  <div className="pq-qs-step-head">
+                    <div className="pq-step-num">
+                      <span>Step 3</span>
+                      <span>Verify</span>
+                    </div>
                     <button
                       type="button"
                       className="pq-copy-btn dark"
@@ -2487,6 +2600,10 @@ export function App() {
                       )}
                       <span>{copiedKey === "bench" ? "Copied" : "Copy"}</span>
                     </button>
+                  </div>
+                  <h3>Inspect Hardware Proof &amp; Diagnostics</h3>
+                  <div className="pq-cmd-line">
+                    <code translate="no">pravaha-q benchmarks &amp;&amp; pravaha-q doctor</code>
                   </div>
                 </div>
               </div>
@@ -2572,7 +2689,14 @@ export function App() {
                         <span>{copiedKey === "qs-cli" ? "Copied" : "Copy"}</span>
                       </button>
                     </div>
-                    <pre translate="no">{quickstartSnippets.cli}</pre>
+                    <pre className="pq-cli-wrap-pre" translate="no">
+                      {quickstartSnippets.cli.split(" ").map((tok, i) => (
+                        <span key={`${tok}-${i}`}>
+                          {i > 0 ? " " : ""}
+                          <span style={{ whiteSpace: "nowrap" }}>{tok}</span>
+                        </span>
+                      ))}
+                    </pre>
                   </div>
 
                   <div className="pq-code-panel">

@@ -24,11 +24,11 @@ Implements the 6 mandatory experimental comparisons:
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import json
-from pathlib import Path
 import platform
 import time
+from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -52,7 +52,6 @@ from pravaha_q.math_engine.hubo_builder import (
 from pravaha_q.math_engine.ising_spin_glass import IsingSpinGlass, hubo_to_ising
 from pravaha_q.math_engine.validator import (
     ScheduleValidator,
-    ScheduleValidity,
     SolverStatus,
 )
 from pravaha_q.solvers.base import ExecutionMode

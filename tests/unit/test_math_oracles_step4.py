@@ -59,7 +59,7 @@ def test_1_pauli_expectations_match_explicit_kronecker_matrix_oracle() -> None:
     masks = [MultistagePCEEncoder._compile_pauli_mask(c, n) for c in correlators]
     fast_exps = MultistagePCEEncoder._evaluate_all_correlators(state, masks)
 
-    for corr, fast_val in zip(correlators, fast_exps):
+    for corr, fast_val in zip(correlators, fast_exps, strict=True):
         oracle_val = evaluate_pauli_string_matrix_oracle(state, corr, n)
         assert np.isclose(fast_val, oracle_val, rtol=0.0, atol=1e-13), (
             f"Mismatch on Pauli correlator {corr}: fast={fast_val}, oracle={oracle_val}"

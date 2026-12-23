@@ -7,7 +7,7 @@
 ## 1. Product Form Factor & Locked Strategic Scope
 - **Core Product:** Open-source domain-agnostic Python CLI (`pravaha-q`), SDK (`PravahaClient`), and cross-vendor QPU/GPU benchmarking engine (3-body HUBO, `BF-DCQO`, `Multistage PCE`, `IQO-BnB`, CuPy `MPS`, deterministic `scipy.optimize.milp` feasibility repair).
 - **Web Companion (`https://pravaha-q.vercel.app`):** Permanently a **zero-login Interactive Technical Showcase & Browser Heuristic Preview**. Do **NOT** add hosted user logins, multi-tenant SaaS billing, or BYOK QPU key submission forms.
-- **Locked Validation Gate:** Follow `docs/PRODUCT_DIRECTION_AND_OUTREACH.md` (`>= 3 / 8` researcher workflow-pull replies required before investing in PyPI + local MCP server packaging).
+- **Locked Validation Gate:** Follow `D:\Coding_Work\_AGENT_MEMORY\PravahaQ_archive\PRODUCT_DIRECTION_AND_OUTREACH.md` (`>= 3 / 8` researcher workflow-pull replies required before investing in PyPI + local MCP server packaging).
 
 ---
 
@@ -22,7 +22,7 @@
 - **Specs:** Ubuntu 20.04.6 LTS (`GLIBC 2.31`), 4× NVIDIA Tesla T4 (`15 GiB` VRAM each, Driver `580.126.09`, CUDA `13.0`), 96 cores (`Intel Xeon Gold 5220R @ 2.20 GHz`), `~446 GiB` available RAM, `2.5 TB` free on `/home`.
 - **Python & SSH Hygiene:** System `/usr/bin/python3` is older than `pyproject.toml`'s `requires-python = ">=3.10"` — use `uv` in user-space (Python `3.11.18` `.venv`). From Windows PowerShell, pipe multi-line bash via stdin (`Get-Content -Raw script.sh | ssh -o BatchMode=yes college-gpu "tr -d '\r' | bash -s"`), never nested inline double quotes.
 - **Shared Node Discipline:** Check `nvidia-smi` first, pin ONLY idle GPUs (`CUDA_VISIBLE_DEVICES=<free_gpu_id>`), and cap CPU threads politely (`OMP_NUM_THREADS=12`).
-- **Access Limitation (CRITICAL):** Reachable **only on college Ethernet** (intermittent during breaks). Never block off-campus work waiting for `Tyrone`; queue jobs in `GPU_QPU_BACKLOG.md` and `D:\Coding_Work\_AGENT_MEMORY\COMPUTE_AND_PROJECT_SYNERGY.md`.
+- **Access Limitation (CRITICAL):** Reachable **only on college Ethernet** (intermittent during breaks). Never block off-campus work waiting for `Tyrone`; queue jobs in `D:\Coding_Work\_AGENT_MEMORY\COMPUTE_AND_PROJECT_SYNERGY.md` (historical logs archived in `D:\Coding_Work\_AGENT_MEMORY\PravahaQ_archive\`).
 - **Credentials:** Stored locally in `C:\Users\Dell\.ssh\config` (never commit IPs, usernames, or passwords).
 
 ### Tier C — Cloud & Real QPU Pool (Remote / Off-Campus)
@@ -49,6 +49,6 @@
 ---
 
 ## 5. Parallel Multi-Agent Branch Isolation & Authorship Lock
-- **`main` is LOCKED** to the Lead Coordinator / Verifier (audit pushes, run live GPU/QPU/browser verifications, merge wins, update `AGENTS.md`, `DESIGN.md`, `GPU_QPU_BACKLOG.md`, `docs/SUMMARY_STATE.md`, and `docs/NEXT_DIRECTIONS_AGENT_HANDOFF.md`).
+- **`main` is LOCKED** to the Lead Coordinator / Verifier (audit pushes, run live GPU/QPU/browser verifications, merge wins, update `AGENTS.md`, `DESIGN.md`, and local `_AGENT_MEMORY/PravahaQ_archive/` logs — keep public `docs/` strictly free of internal agent sprint logs).
 - Parallel workers MUST work strictly inside their assigned feature branch (`exp/<track>`) and exclusively inside `Exclusively Owned Files`.
 - **Authorship Lock:** All commits and PRs MUST be authored solely as **Pushkar Kumar** — **NEVER** add `Co-Authored-By:` or any AI/agent attribution anywhere.
